@@ -23,6 +23,9 @@ _Last updated: 2026-11-28 (v0.171)_
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
   `public/icons/` to `/icons/` on the site.
 
+## v0.173: HERO screen on one grid
+MALE/FEMALE pills (72x20) now line up with the name and XP bar (x 100..250); TROPHIES / RANKS / ACHIEVEMENTS, LEFT / RIGHT and RESET / SPECIAL / GEAR share three columns (centres 64, 180, 296, 108 px wide, 10 px margins; before, ACHIEVEMENTS touched the right edge). Side switch `makeSideSwitch(..., 108, 24)`.
+
 ## v0.172: drawn pictures instead of letters (owner request 28.11)
 Goal: as few words and signs as possible, drawn padel pictures instead. Three versions per element were shown, the owner picked one each.
 - New `src/art/uiArt.ts` (pure Graphics drawing): `drawBall`, `drawBallTube` (pack; `lid` = rarity colour), `drawSparkle`, `drawStar`/`drawStarRow`, `drawMedal` (done / today / future / pack), `drawBallArrow`, `drawTileIcon` (racket, trophy, cog).

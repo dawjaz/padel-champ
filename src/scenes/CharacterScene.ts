@@ -88,12 +88,12 @@ export class CharacterScene extends Phaser.Scene {
     const edit = makeThemeButton(this, 306, 105, 52, 20, 'EDIT', () => this.scene.start('NameEditScene', { back: 'CharacterScene' }), 'secondary', 11);
     this.dyn.push(...(edit.parts as Phaser.GameObjects.GameObject[]));
     (['male', 'female'] as const).forEach((g, i) => {
-      const b = makeThemeButton(this, 132 + i * 66, 147, 62, 18, g === 'male' ? 'MALE' : 'FEMALE', () => {
+      const b = makeThemeButton(this, 136 + i * 78, 145, 72, 20, g === 'male' ? 'MALE' : 'FEMALE', () => {
         if (p.gender !== g) {
           updateSave((d) => ({ ...d, profile: withGender(d.profile, g) }));
           this.redraw();
         }
-      }, p.gender === g ? 'primary' : 'secondary', 10);
+      }, p.gender === g ? 'primary' : 'secondary', 11);
       this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
     });
     const xpIcon = this.add.graphics();
@@ -170,14 +170,16 @@ export class CharacterScene extends Phaser.Scene {
     // the player's records: trophies, the world ranking, achievements
     const links: Array<[string, string, object | undefined]> = [['TROPHIES', 'CupsScene', { from: 'CharacterScene' }], ['RANKS', 'RankingScene', { from: 'CharacterScene' }], ['ACHIEVEMENTS', 'AchievementsScene', { from: 'CharacterScene' }]];
     links.forEach(([label, scene, data], i) => {
-      const b = makeThemeButton(this, 12 + 56 + i * 118, 530, 112, 28, label, () => this.scene.start(scene, data), 'blue', label.length > 8 ? 10 : 12);
+      const b = makeThemeButton(this, 64 + i * 116, 528, 108, 26, label, () => this.scene.start(scene, data), 'blue', label.length > 8 ? 10 : 12);
       this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
     });
-    this.text(86, 580, 'I PLAY ON THE', 11, TC.navy, 0, true);
-    for (const b of makeSideSwitch(this, 238, 580, p.heroSide, (side) => {
+    // The three rows at the bottom share one grid (columns centred on 64, 180 and 296, 108 px wide).
+    const sideLabel = this.text(14, 573, 'I PLAY ON THE', 11, TC.navy, 0, true);
+    if (sideLabel.width > 108) sideLabel.setFontSize(10);
+    for (const b of makeSideSwitch(this, 238, 573, p.heroSide, (side) => {
       updateSave((d) => ({ ...d, profile: { ...d.profile, heroSide: side } }));
       this.redraw();
-    })) this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
-    this.text(WIDTH / 2, 557, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR UP TO {1}', nextCapLevel(level), gearCap(level)) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.sub);
+    }, 108, 24)) this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
+    this.text(WIDTH / 2, 551, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR UP TO {1}', nextCapLevel(level), gearCap(level)) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.sub);
   }
 }
