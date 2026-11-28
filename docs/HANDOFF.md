@@ -22,6 +22,9 @@ _Last updated: 2026-11-28 (v0.171)_
   because Coolify's default port was 3000). Updates are manual for now: press Redeploy in Coolify after pushing (no webhook yet).
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
   `public/icons/` to `/icons/` on the site.
+- 2026-11-28 evening: the site gave 502 because the Coolify app had Ports Exposes 3000 again, and the owner could not reach that field
+  in Coolify on his phone. nginx now **listens on 80 and 3000**, so the site works with either setting (Redeploy needed after the push).
+  The admin panel tool for social media (PorTres HQ) lives in its own repo `dawjaz/portres-hq` on `hq.portresgame.com`.
 
 ## v0.175: coin toss, crowd and special cut-in recordings
 - `sfx('coinFlip')` plays `coin_flip` (Freesound 677853, CC0, made louder with a soft limiter); the synthesised landing stays quiet 3 s after it.
