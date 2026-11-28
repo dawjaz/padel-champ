@@ -95,11 +95,19 @@ export function sfx(name: SfxName, pitch = 1): void {
   }
 }
 
-import type { RacketKind } from './sfxKind';
+import type { HitKind, RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
-export type ImpactKind = 'racket' | 'floor' | 'glass' | 'mesh' | 'net' | RacketKind;
+export type ImpactKind = 'racket' | 'floor' | 'glass' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind;
+
+/** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
+const HIT_FALLBACK: Record<HitKind, RacketKind> = {
+  hit_flat: 'racket_strong', hit_smash: 'racket_strong', hit_vibora: 'racket_spin', hit_bajada: 'racket_spin', hit_bandeja: 'racket_soft',
+  hit_dejada: 'racket_soft', hit_lob: 'racket_soft', hit_volley: 'racket_soft', hit_serve: 'racket_serve',
+};
+/** The Powerful Smash recording carries its own glass: the separate glass sound stays quiet until then (AudioContext time). */
+let glassQuietUntil = 0;
 
 // Real recordings: the files listed in public/assets/audio/sfx/manifest.json are used when there are any (several per kind are
 // chosen at random); otherwise the synthesised sounds below play. See docs/ASSETS.md.
@@ -211,8 +219,13 @@ export function impactSound(kind: ImpactKind, power: number): void {
     if (c.state === 'suspended') void c.resume();
     const p = Math.max(0.05, Math.min(1, power));
     loadSamples(c);
+    if (kind === 'glass' && c.currentTime < glassQuietUntil) return;
     if (playSample(c, kind, p)) return;
-    if (kind.startsWith('racket_')) kind = 'racket';
+    if (kind.startsWith('hit_')) {
+      kind = HIT_FALLBACK[kind as HitKind];
+      if (playSample(c, kind, p)) return;
+    }
+    if (kind.startsWith('racket_') || kind === 'power_smash') kind = 'racket';
     const jitter = 0.94 + Math.random() * 0.12;
     switch (kind) {
       case 'racket':
@@ -259,6 +272,11 @@ export function powerSmashSound(): void {
     const c = getContext();
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
+    loadSamples(c);
+    if (playSample(c, 'power_smash', 1)) {
+      glassQuietUntil = c.currentTime + 1.4;
+      return;
+    }
     // The wind-up: a sweep that climbs and a hiss that gets brighter.
     tone(c, 0, 0.16, 0.16, 180, 900, 'sawtooth');
     burst(c, 0, 0.16, 0.18, 'bandpass', 1800, 0.8);

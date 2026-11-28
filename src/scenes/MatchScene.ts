@@ -16,7 +16,7 @@ import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
 import { impactSound, powerSmashSound, sfx } from '../audio';
-import { racketKind } from '../sfxKind';
+import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
 import { applyHd } from '../hd';
@@ -2021,7 +2021,7 @@ export class MatchScene extends Phaser.Scene {
     const kmh = Math.round(shot.flight.speed * (probe.step.second ? SECOND_SERVE_SPEED : 1) * powerSpeedMul(server.stats.power) * 3.6);
 
     this.say(`${server.name}: ${shot.name}!`);
-    impactSound(racketKind(shot.id, true, shot.flight.speed), Math.max(0.15, Math.min(1, shot.flight.speed / 30)));
+    impactSound(hitKind(shot.id, true, shot.flight.speed), Math.max(0.15, Math.min(1, shot.flight.speed / 30)));
     this.swing(server.id, null, 0);
     const glassHit = flight.events.find((e) => e.kind === 'glass');
     const decisionMs = receiveDecisionMs(this.guts[receiver.id] ?? receiver.maxGuts, receiver.maxGuts);
@@ -2657,8 +2657,9 @@ export class MatchScene extends Phaser.Scene {
     const headline = `${attacker.name}: ${smashName}${way}!${step.tired ? ' (risky)' : ''}`;
     this.say(headline);
     if (from === 0) {
-      impactSound(
-        racketKind(baseId(step.shot), step.kind === 'serve', step.shot.flight.speed),
+      // A Powerful Smash has its own recording (hit, glass and all), played by powerSmashFx below.
+      if (!isPowerfulSmash(step)) impactSound(
+        hitKind(baseId(step.shot), step.kind === 'serve', step.shot.flight.speed),
         baseId(step.shot).startsWith('smash_') || step.shot.id === 'rulo' ? 1 : Math.max(0.15, Math.min(1, step.shot.flight.speed / 30)),
       );
       this.swing(attacker.id, step.kind === 'serve' ? null : step.shot, landX - this.pos[attacker.id].x);

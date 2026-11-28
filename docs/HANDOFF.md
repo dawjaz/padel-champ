@@ -23,6 +23,12 @@ _Last updated: 2026-11-28 (v0.171)_
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
   `public/icons/` to `/icons/` on the site.
 
+## v0.174: the owner's own hit sounds
+Two phone recordings from the owner (his own, WhatsApp 16 kHz) cut into single hits, labelled by the owner: flat a00/a01/a06, vibora b01/a02, bajada a02, dejada a03, smash b06/a06, bandeja b02, lob b03, volley b04, mesh a10 (lengthened, steady fade), glass b07 (longer echo), Powerful Smash = a 8.3-9.5 s (Por Tres: hit, glass, out) and a08. Every sound got a short echo tail.
+- Code: `hitKind(shotId, isServe, speed)` in `src/sfxKind.ts` (one kind per shot, tested); `src/audio.ts` falls back hit_* -> racket_* -> synth; `powerSmashSound` plays the recording and keeps the separate glass quiet 1.4 s; MatchScene skips the normal racket sound on a Powerful Smash.
+- Old Freesound #345759 cuts (licence never confirmed) removed, `tools/cut_sounds.py` deleted. Floor and net bounces are synthesised again (no recording yet). Serve uses a01 and b04 (no dedicated recording).
+- Limits: WhatsApp voice audio (no highs above 8 kHz) and talk in the background; each hit is gated after its peak. Better: original recorder files sent as documents.
+
 ## v0.173: HERO screen on one grid
 MALE/FEMALE pills (72x20) now line up with the name and XP bar (x 100..250); TROPHIES / RANKS / ACHIEVEMENTS, LEFT / RIGHT and RESET / SPECIAL / GEAR share three columns (centres 64, 180, 296, 108 px wide, 10 px margins; before, ACHIEVEMENTS touched the right edge). Side switch `makeSideSwitch(..., 108, 24)`.
 

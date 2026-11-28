@@ -35,7 +35,7 @@ public/assets/
   court, a glass door/wall knock, a chain-link fence rattle, a tennis net cord. Good sources: OpenGameArt ("100 CC0 metal and wood SFX",
   "100 CC0 SFX"), Kenney "Impact Sounds" (CC0), Freesound (filter by CC0).
 - **Full wish list (Polish, owner searches the libraries): `docs/SOUNDS.md`** (sections A-H, priorities 1-3, search terms; owner decided against synthesised and the old Freesound #345759 cuts).
-- Current recording: `sfx/*.wav` are cut from Freesound #345759 ("padel-practice" by refrain) by `tools/cut_sounds.py`; licence UNCONFIRMED. Kinds: racket_strong, racket_soft, racket_spin, racket_serve, floor, glass, mesh. Audition at `/sounds.html`.
+- Current recordings (v0.174): the owner's own padel recordings (Dawid Jaz, 28.11.2026; sources in `tools/sounds_src/`, processed by `tools/make_owner_sounds.py`). Kinds: hit_flat, hit_vibora, hit_bajada, hit_dejada, hit_smash, hit_bandeja, hit_lob, hit_volley, hit_serve, power_smash (Por Tres sequence a 8.3-9.5 s, ducks the glass sound 1.4 s), mesh, glass. Floor and net are still synthesised. The old Freesound #345759 cuts are removed. Audition at `/sounds.html`.
 - UI beeps (`sfx('select')`, `sfx('point')`, ...) are still square-wave placeholders.
 
 ## Licensing
