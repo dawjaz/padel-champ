@@ -41,5 +41,17 @@
   "glass": [
     "glass_01.wav"
   ],
-  "net": []
+  "net": [],
+  "coin_flip": [
+    "coin_flip_01.wav"
+  ],
+  "crowd_point": [
+    "crowd_point_01.wav"
+  ],
+  "crowd_match": [
+    "crowd_match_01.wav"
+  ],
+  "special": [
+    "special_01.wav"
+  ]
 }

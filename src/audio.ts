@@ -74,6 +74,13 @@ export function sfx(name: SfxName, pitch = 1): void {
     if (!c) return;
     // Browsers only allow audio after a user gesture; resume on the first tap.
     if (c.state === 'suspended') void c.resume();
+    // Recordings first (manifest kinds coin_flip): the recorded flip includes the landing, so the synthesised landing stays quiet.
+    loadSamples(c);
+    if (name === 'coinLand' && c.currentTime < coinQuietUntil) return;
+    if (name === 'coinFlip' && playSample(c, 'coin_flip', 1)) {
+      coinQuietUntil = c.currentTime + 3;
+      return;
+    }
     let t = c.currentTime;
     for (const [freq, ms] of NOTES[name]) {
       const dur = ms / 1000;
@@ -99,7 +106,10 @@ import type { HitKind, RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
-export type ImpactKind = 'racket' | 'floor' | 'glass' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind;
+export type ImpactKind = 'racket' | 'floor' | 'glass' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
+/** Recorded non-ball sounds (same manifest): the coin toss, the crowd after a point and at the end of a match, a special shot's cut-in. */
+export type UiSample = 'coin_flip' | 'crowd_point' | 'crowd_match' | 'special';
+let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
 const HIT_FALLBACK: Record<HitKind, RacketKind> = {
@@ -141,14 +151,14 @@ function loadSamples(c: AudioContext): void {
 }
 
 /** Plays a recording: louder and a little higher for a harder hit, with a small random change so repeats do not sound identical. */
-function playSample(c: AudioContext, kind: ImpactKind, power: number): boolean {
+function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1): boolean {
   const list = sampleBuffers[kind];
   if (!list || list.length === 0) return false;
   const src = c.createBufferSource();
   src.buffer = list[Math.floor(Math.random() * list.length)];
   src.playbackRate.value = (0.97 + 0.08 * power) * (0.97 + Math.random() * 0.06);
   const g = c.createGain();
-  g.gain.value = 0.2 + 0.8 * power;
+  g.gain.value = (0.2 + 0.8 * power) * boost;
   src.connect(g);
   g.connect(c.destination);
   src.start();
@@ -289,4 +299,35 @@ export function powerSmashSound(): void {
   } catch {
     // Audio is optional: never let a sound error break the game.
   }
+}
+
+/** The crowd after a point: the recording when there is one (louder after a long rally or a game), the match end has its own roar. */
+export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
+  if (!getSave().settings.sound) return;
+  try {
+    const c = getContext();
+    if (!c) return;
+    if (c.state === 'suspended') void c.resume();
+    loadSamples(c);
+    if (moment === 'match' && playSample(c, 'crowd_match', 1)) return;
+    if (playSample(c, 'crowd_point', moment === 'point' ? 0.55 : moment === 'rally' ? 0.8 : 1)) return;
+  } catch {
+    // Audio is optional.
+  }
+  sfx('point');
+}
+
+/** The cut-in of a special shot (the gold band): a recorded swell into a smash, or the old jingle without the recording. */
+export function specialSound(): void {
+  if (!getSave().settings.sound) return;
+  try {
+    const c = getContext();
+    if (!c) return;
+    if (c.state === 'suspended') void c.resume();
+    loadSamples(c);
+    if (playSample(c, 'special', 1)) return;
+  } catch {
+    // Audio is optional.
+  }
+  sfx('point', 0.8);
 }

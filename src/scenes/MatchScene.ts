@@ -15,7 +15,7 @@ import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { impactSound, powerSmashSound, sfx } from '../audio';
+import { crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -2491,7 +2491,7 @@ export class MatchScene extends Phaser.Scene {
     objs.push(tag);
     const skip = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(9805).setInteractive();
     objs.push(skip);
-    sfx('point', 0.8);
+    specialSound();
     this.tweens.add({ targets: dim, alpha: 1, duration: 160 });
     this.tweens.add({ targets: band, x: 0, duration: 220, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: lines, alpha: 1, delay: 120, duration: 160 });
@@ -3335,9 +3335,10 @@ export class MatchScene extends Phaser.Scene {
     }
     this.refreshScore();
     this.refreshGuts();
-    sfx('point');
+    const moment = this.matchScore.winner !== null ? 'match' : res.gameWon ? 'game' : this.point.hits >= 8 ? 'rally' : 'point';
+    crowdSound(moment);
     this.clearMenu();
-    this.crowdCheer(this.matchScore.winner !== null ? 'match' : res.gameWon ? 'game' : this.point.hits >= 8 ? 'rally' : 'point', winner === HUMAN_SIDE);
+    this.crowdCheer(moment, winner === HUMAN_SIDE);
 
     if (this.matchScore.winner !== null) {
       this.celebrate(this.matchScore.winner, true);

@@ -23,6 +23,12 @@ _Last updated: 2026-11-28 (v0.171)_
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
   `public/icons/` to `/icons/` on the site.
 
+## v0.175: coin toss, crowd and special cut-in recordings
+- `sfx('coinFlip')` plays `coin_flip` (Freesound 677853, CC0, made louder with a soft limiter); the synthesised landing stays quiet 3 s after it.
+- `crowdSound(moment)` replaces `sfx('point')` after a point: `crowd_point` (Freesound 859009, CC0, hall reverb, ~3.6 s with fade; quieter after a plain point, full after a game), `crowd_match` at the end of the match (the same applause layered four times, ~6 s).
+- `specialSound()` replaces the jingle of the special cut-in (gold band): `special_01`, the owner's smash reversed-reverb swell into the hit.
+- All fall back on the old synthesised sounds when a file is missing. Licences in docs/ASSETS.md.
+
 ## v0.174: the owner's own hit sounds
 Two phone recordings from the owner (his own, WhatsApp 16 kHz) cut into single hits, labelled by the owner: flat a00/a01/a06, vibora b01/a02, bajada a02, dejada a03, smash b06/a06, bandeja b02, lob b03, volley b04, mesh a10 (lengthened, steady fade), glass b07 (longer echo), Powerful Smash = a 8.3-9.5 s (Por Tres: hit, glass, out) and a08. Every sound got a short echo tail.
 - Code: `hitKind(shotId, isServe, speed)` in `src/sfxKind.ts` (one kind per shot, tested); `src/audio.ts` falls back hit_* -> racket_* -> synth; `powerSmashSound` plays the recording and keeps the separate glass quiet 1.4 s; MatchScene skips the normal racket sound on a Powerful Smash.

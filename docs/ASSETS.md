@@ -36,6 +36,7 @@ public/assets/
   "100 CC0 SFX"), Kenney "Impact Sounds" (CC0), Freesound (filter by CC0).
 - **Full wish list (Polish, owner searches the libraries): `docs/SOUNDS.md`** (sections A-H, priorities 1-3, search terms; owner decided against synthesised and the old Freesound #345759 cuts).
 - Current recordings (v0.174): the owner's own padel recordings (Dawid Jaz, 28.11.2026; sources in `tools/sounds_src/`, processed by `tools/make_owner_sounds.py`). Kinds: hit_flat, hit_vibora, hit_bajada, hit_dejada, hit_smash, hit_bandeja, hit_lob, hit_volley, hit_serve, power_smash (Por Tres sequence a 8.3-9.5 s, ducks the glass sound 1.4 s), mesh, glass. Floor and net are still synthesised. The old Freesound #345759 cuts are removed. Audition at `/sounds.html`.
+- Licence register (v0.175): `coin_flip_01` from Freesound 677853 "coin flip ping" by el_boss (CC0); `crowd_point_01` and `crowd_match_01` from Freesound 859009 "Small Auditorium Crowd Applause and Cheering" by ElevatorFan2020 (CC0), with a hall reverb (point: shortened, fades out; match: four layered copies, louder); `special_01` made from the owner's smash recording (reverse swell into the hit). Sources in `tools/sounds_src/`, scripts `tools/make_freesound_sounds.py`, `tools/make_special_sound.py`.
 - UI beeps (`sfx('select')`, `sfx('point')`, ...) are still square-wave placeholders.
 
 ## Licensing
