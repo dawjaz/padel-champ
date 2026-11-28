@@ -17,7 +17,7 @@ _Last updated: 2026-11-28 (v0.171)_
   link stays `../privacy.html`, which works both at the domain root and under `/landing/`.
 - Privacy policy: contact `portresgame@gmail.com` and website `https://portresgame.com` filled in (html, both md files); only the
   effective date is still a placeholder. Store listings: contact email filled in, Support URL `https://portresgame.com`.
-- Email signup form is still a placeholder (`action="#"`).
+- Email signup ("Get notified at launch") **removed** from the landing page (owner, 28.11: not needed, no mail service will be set up); contact is the mailto link only.
 - **Live** at https://portresgame.com since 2026-11-28 (Coolify app from this repo, Ports Exposes 80; the first try gave Bad Gateway
   because Coolify's default port was 3000). Updates are manual for now: press Redeploy in Coolify after pushing (no webhook yet).
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
@@ -1396,7 +1396,7 @@ Chats in Polish. Wants: Android + iPhone release, browser build for testing, eve
 the project can move between Claude accounts.
 
 ## Landing page + clips (2026-11-28, no version bump)
-- `public/landing/index.html` (live at `/landing/` after deploy): name, pitch, gameplay video, screenshots, email-signup PLACEHOLDER (form not connected; owner picks a mail service and sets `action`). Move to site root when a domain exists.
+- `public/landing/index.html` (live at `/landing/` after deploy): name, pitch, gameplay video, screenshots, no email signup (removed 28.11). Move to site root when a domain exists.
 - Social clips: recorded with Playwright (`scripts/recordClips.py`, needs dev server on :5199 and `/home/claude/store_shots/common.py`). NOTE: Playwright video ignores device scale factor, so crop `360:640` from the top-left and upscale to 720x1280 with ffmpeg.
 - Name check written to `docs/NAMING.md` ("por tres" is a padel term; no PorTres conflict found; not a formal trademark search).
 

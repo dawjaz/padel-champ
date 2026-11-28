@@ -33,10 +33,7 @@
   .features span { font-size:.95rem; }
   .shots { display:flex; gap:14px; overflow-x:auto; padding-bottom:10px; scroll-snap-type:x mandatory; }
   .shots img { height:420px; width:auto; border-radius:14px; scroll-snap-align:start; border:1px solid #243080; }
-  form { display:flex; flex-wrap:wrap; gap:10px; }
-  input[type=email] { flex:1 1 240px; padding:14px 16px; border-radius:12px; border:2px solid #243080; background:var(--card); color:var(--text); font-size:1rem; }
   button { padding:14px 22px; border:0; border-radius:12px; background:var(--orange); color:#fff; font-weight:800; font-size:1rem; cursor:pointer; }
-  .note { font-size:.85rem; opacity:.7; margin-top:8px; }
   .lang { max-width:960px; margin:0 auto; padding:14px 20px 0; display:flex; gap:6px; justify-content:flex-end; }
   .lang button { padding:8px 14px; min-height:40px; border-radius:10px; background:var(--card); color:var(--text); font-size:.9rem; }
   .lang button.on { background:var(--orange); }
@@ -95,16 +92,6 @@
 </section>
 
 <section>
-  <h2 data-i18n="h_notify">Get notified at launch</h2>
-  <!-- TODO(owner): pick a mail service (Buttondown, Formspree, MailerLite...) and put its form URL in action. -->
-  <form action="#" method="post" onsubmit="event.preventDefault(); document.getElementById('msg').textContent=T.nosignup[LANG];">
-    <input type="email" name="email" placeholder="your@email.com" required aria-label="Email">
-    <button type="submit" data-i18n="btn">NOTIFY ME</button>
-  </form>
-  <p class="note" id="msg" data-i18n="note">One email at launch, nothing else. No spam.</p>
-</section>
-
-<section>
   <h2 data-i18n="h_contact">Press and contact</h2>
   <p><span data-i18n="contact_t">Questions, press or testing? Write to</span> <a href="mailto:portresgame@gmail.com">portresgame@gmail.com</a>.</p>
   <p class="links left"><a class="btn2" href="portres-press-kit.zip" download data-i18n="presskit">Download the press kit (clips, screenshots, logo)</a></p>
@@ -136,10 +123,6 @@ var T = {
  contact_t:{en:'Questions, press or testing? Write to',pl:'Pytania, prasa albo testy? Napisz na',es:'¿Preguntas, prensa o pruebas? Escribe a'},
  presskit:{en:'Download the press kit (clips, screenshots, logo)',pl:'Pobierz zestaw prasowy (klipy, zrzuty, logo)',es:'Descarga el kit de prensa (clips, capturas, logo)'},
  h_shots:{en:'Screenshots',pl:'Zrzuty ekranu',es:'Capturas'},
- h_notify:{en:'Get notified at launch',pl:'Powiadom mnie o premierze',es:'Avísame del lanzamiento'},
- btn:{en:'NOTIFY ME',pl:'POWIADOM MNIE',es:'AVÍSAME'},
- note:{en:'One email at launch, nothing else. No spam.',pl:'Jeden e-mail w dniu premiery, nic więcej. Bez spamu.',es:'Un correo el día del lanzamiento, nada más. Sin spam.'},
- nosignup:{en:'Signup is not connected yet. Check back soon!',pl:'Zapis jeszcze nie działa. Wróć wkrótce!',es:'El registro aún no está activo. ¡Vuelve pronto!'},
  made:{en:'Made by',pl:'Autor:',es:'Creado por'},
  priv:{en:'Privacy policy',pl:'Polityka prywatności',es:'Política de privacidad'}
 };
