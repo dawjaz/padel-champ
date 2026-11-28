@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { T } from './i18n';
 import { drawIcon, type IconKind } from './art/icons';
+import { drawBallArrow, drawTileIcon, type TileIcon } from './art/uiArt';
 import { sfx } from './audio';
 import { HD_SCALE, HEIGHT, WIDTH } from './config';
 import { applyHd } from './hd';
@@ -323,4 +324,57 @@ export function makeSideSwitch(scene: Phaser.Scene, cx: number, y: number, curre
   return (['left', 'right'] as const).map((side, i) =>
     makeThemeButton(scene, cx + (i === 0 ? -(w / 2 + 3) : w / 2 + 3), y, w, h, side.toUpperCase(), () => { if (side !== current) onPick(side); }, current === side ? 'primary' : 'secondary', 12),
   );
+}
+
+/** A paging arrow: a ball with a chevron (replaces the "<" and ">" letter buttons). Same parts as a button, `text` is empty. */
+export function makeArrowButton(scene: Phaser.Scene, x: number, y: number, dir: 'left' | 'right', onClick: () => void, r = 17): ButtonParts {
+  const g = scene.add.graphics().setPosition(x, y);
+  g.fillStyle(TC.navy, 0.18);
+  g.fillEllipse(0, r + 1, r * 1.7, r * 0.45);
+  drawBallArrow(g, dir, r);
+  const side = Math.max(44, r * 2 + 8);
+  const zone = scene.add.zone(x, y, side, side).setInteractive({ useHandCursor: true });
+  const text = themeText(scene, x, y, '', { size: MIN_FONT }).setVisible(false);
+  zone.on('pointerdown', () => {
+    sfx('select');
+    scene.tweens.add({ targets: g, scale: 0.86, duration: 70, yoyo: true, ease: 'Quad.easeOut' });
+    scene.time.delayedCall(90, onClick);
+  });
+  return { bg: zone, text, parts: [g, zone, text], setAccent: () => undefined };
+}
+
+/** A court tile: blue slab with a thin court line and a drawn icon on the left, a short caption on the right. */
+export function makeIconTile(scene: Phaser.Scene, x: number, y: number, w: number, h: number, icon: TileIcon, label: string, onClick: () => void): ButtonParts {
+  let pressed = false;
+  const paint = (g: Phaser.GameObjects.Graphics): void => {
+    drawFaceButton(g, w, h, TC.blueLight, TC.blue, pressed);
+    const dy = pressed ? 3 : 0;
+    g.lineStyle(1, 0xffffff, 0.45);
+    g.strokeRoundedRect(5, 5 + dy, w - 10, h - 10, 6);
+  };
+  const baked = bakedShape(scene, x - w / 2, y - h / 2, w, h, paint);
+  const ic = scene.add.graphics();
+  const drawIc = (dy: number): void => {
+    ic.clear();
+    drawTileIcon(ic, icon, x - w / 2 + 22, y + 1 + dy, 19, TC.white, 0xd6e63a, TC.blue);
+  };
+  drawIc(0);
+  const text = themeText(scene, x - w / 2 + 40, y + 2, label, { size: 11, color: TC.white, font: 'display', origin: [0, 0.5] });
+  if (text.width > w - 48) text.setFontSize(MIN_FONT);
+  const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
+  zone.on('pointerdown', () => {
+    pressed = true;
+    baked.repaint(paint);
+    drawIc(3);
+    text.y += 3;
+    sfx('select');
+    scene.time.delayedCall(90, () => {
+      pressed = false;
+      baked.repaint(paint);
+      drawIc(0);
+      text.y -= 3;
+      onClick();
+    });
+  });
+  return { bg: zone, text, parts: [baked.rt, ic, text, zone], setAccent: () => undefined };
 }

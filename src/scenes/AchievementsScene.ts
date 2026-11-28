@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { ACHIEVEMENTS, progressOf } from '../career/achievements';
 import { getSave } from '../save';
-import { applyLightScreen, drawBar, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
+import { applyLightScreen, drawBar, drawCard, makeArrowButton, screenHeader, TC, themeText } from '../theme';
 
 const PER_PAGE = 6;
 
@@ -60,8 +60,8 @@ export class AchievementsScene extends Phaser.Scene {
       themeText(this, WIDTH - 24, y + 17, done ? 'DONE' : `${have}/${a.n}`, { size: 12, color: done ? TC.green : TC.blue, font: 'display', origin: [1, 0.5] });
       themeText(this, WIDTH - 24, y + 38, `+${a.coins} COINS`, { size: 10, color: TC.orange, origin: [1, 0.5] });
     });
-    makeThemeButton(this, 40, 610, 44, 40, '<', () => { this.page = (this.page + pages - 1) % pages; this.render(); }, 'secondary', 18);
+    makeArrowButton(this, 40, 610, 'left', () => { this.page = (this.page + pages - 1) % pages; this.render(); });
     themeText(this, 90, 610, `${this.page + 1}/${pages}`, { size: 13, color: TC.navy, font: 'display' });
-    makeThemeButton(this, 140, 610, 44, 40, '>', () => { this.page = (this.page + 1) % pages; this.render(); }, 'secondary', 18);
+    makeArrowButton(this, 140, 610, 'right', () => { this.page = (this.page + 1) % pages; this.render(); });
   }
 }

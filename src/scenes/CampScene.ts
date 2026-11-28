@@ -8,10 +8,10 @@ import { goalsWaiting } from '../career/campGoals';
 import { dayKey } from '../career/daily';
 import { weekKey } from '../career/weekly';
 import { getSave, updateSave } from '../save';
+import { drawStarRow } from '../art/uiArt';
 import { applyLightScreen, drawBar, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
 /** Stars as text (filled and empty). */
-export const starText = (n: number, of = 3): string => '★'.repeat(n) + '☆'.repeat(Math.max(0, of - n));
 
 /** The training camp: a few minigame tries a week without a tournament, best stars, fragments towards a Gear Pack. */
 export class CampScene extends Phaser.Scene {
@@ -43,7 +43,7 @@ export class CampScene extends Phaser.Scene {
       const card = this.add.graphics().setPosition(12, y);
       drawCard(card, WIDTH - 24, 94, { radius: 14 });
       themeText(this, 24, y + 18, game.name.toUpperCase(), { size: 15, color: TC.navy, font: 'display', origin: [0, 0.5] });
-      themeText(this, WIDTH - 24, y + 18, starText(c.best[game.id] ?? 0), { size: 16, color: TC.orange, origin: [1, 0.5] });
+      drawStarRow(this.add.graphics(), WIDTH - 24 - 31, y + 18, c.best[game.id] ?? 0, 3, 9, 4);
       themeText(this, 24, y + 44, game.desc, { size: 11, color: TC.sub, origin: [0, 0.5], wrap: 210 });
       themeText(this, 24, y + 76, T('{0} ROUNDS  ·  ★ {1}', game.rounds, game.stars.join(' / ')), { size: 9, color: TC.sub, origin: [0, 0.5] });
       const can = canTry(p);

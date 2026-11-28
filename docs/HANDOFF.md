@@ -23,6 +23,17 @@ _Last updated: 2026-11-28 (v0.171)_
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
   `public/icons/` to `/icons/` on the site.
 
+## v0.172: drawn pictures instead of letters (owner request 28.11)
+Goal: as few words and signs as possible, drawn padel pictures instead. Three versions per element were shown, the owner picked one each.
+- New `src/art/uiArt.ts` (pure Graphics drawing): `drawBall`, `drawBallTube` (pack; `lid` = rarity colour), `drawSparkle`, `drawStar`/`drawStarRow`, `drawMedal` (done / today / future / pack), `drawBallArrow`, `drawTileIcon` (racket, trophy, cog).
+- `src/theme.ts`: `makeArrowButton` (ball with chevron, replaces the "<" and ">" letter buttons in Achievements, Collection, Cups, Partner, Shop) and `makeIconTile` (blue court tile with drawn icon and short caption).
+- PackScene: face-down card = a tube of balls lying down with sparkles (same for every card, rarity stays hidden); "TAP TO REVEAL" replaced by a bouncing ball. ShopScene: a tube in each pack card, cap colour by tier (`TUBE_TINT`).
+- DailyScene: seven medals on a path (done = ball with tick, today = gold with dashed ring, later = white, pack day = purple), coins as numbers; "DAY n" and "OK" words gone (keys left in `es.ts`, harmless).
+- Camp: `starText` removed; stars drawn (CampScene rows, CampResultScene big stars and the star thresholds). The info lines in CampScene still contain the character "★" (translated keys), left on purpose.
+- TitleScene: Practice / Collection / Settings are court tiles (112x38 at y 603); the four big tiles above are slightly lower (62 px high, rows at 446 and 516), note at y 582.
+- Not done yet (ideas): CharacterScene (SPECIAL, GEAR, RESET, plus and minus), Result and SeasonEnd screens, Cups button ACHIEVEMENTS.
+- Checked on 360x640 with Playwright screenshots (Title, Daily, Camp, CampResult, Cups, Shop, Pack); tests 525 pass, typecheck clean. Not committed or pushed. Version 0.172 chosen because another chat already used 0.171.
+
 ## v0.169: Capacitor
 - `capacitor.config.ts`, `android/`, `ios/` (projects added, icons from `design/brand/`), `src/native.ts` (system browser for the privacy page, Android back button, splash hide).
   How to build and sign: `docs/APP.md`. The APK was NOT built here (no Android SDK or Gradle download in this workspace), so the first build on the owner's machine is untested.

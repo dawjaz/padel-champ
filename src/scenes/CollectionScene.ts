@@ -6,7 +6,7 @@ import { drawGear, shade } from '../art/gearArt';
 import { STAT_KEYS } from '../game/attributes';
 import { getSave } from '../save';
 import { showTip } from '../tutorial/tips';
-import { applyLightScreen, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
+import { applyLightScreen, drawCard, makeArrowButton, screenHeader, TC, themeText } from '../theme';
 
 const RARITY_COLOR: Record<Rarity, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
 const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
@@ -42,8 +42,8 @@ export class CollectionScene extends Phaser.Scene {
     };
 
     // Brand switcher.
-    makeThemeButton(this, 36, 90, 52, 40, '<', () => step(-1), 'blue', 22);
-    makeThemeButton(this, WIDTH - 36, 90, 52, 40, '>', () => step(1), 'blue', 22);
+    makeArrowButton(this, 36, 90, 'left', () => step(-1));
+    makeArrowButton(this, WIDTH - 36, 90, 'right', () => step(1));
     const head = this.add.graphics().setPosition(70, 70);
     drawCard(head, WIDTH - 140, 40, { radius: 12, fill: parseInt(br.colors[1].slice(1), 16), stroke: TC.navy });
     themeText(this, WIDTH / 2, 84, br.name.toUpperCase(), { size: 18, font: 'display', color: TC.white });

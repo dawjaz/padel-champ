@@ -8,7 +8,7 @@ import { BUILD_ID, GAME_SUBTITLE, GAME_TITLE, GAME_VERSION, HEIGHT, SHOW_FREE_PR
 import { dayKey, hasWaiting } from '../career/daily';
 import { weekKey, weeklyWaiting } from '../career/weekly';
 import { getSave, updateSave } from '../save';
-import { applyLightScreen, coinPill, drawBar, drawCard, drawStage, drawXp, iconChip, makeThemeButton, SPORT, TC, themeText } from '../theme';
+import { applyLightScreen, coinPill, drawBar, drawCard, drawStage, drawXp, iconChip, makeIconTile, makeThemeButton, SPORT, TC, themeText } from '../theme';
 
 
 export class TitleScene extends Phaser.Scene {
@@ -66,7 +66,7 @@ export class TitleScene extends Phaser.Scene {
     const career = makeThemeButton(this, WIDTH / 2, 410, 328, 60, 'CAREER', () => this.scene.start('CalendarScene'), 'primary', 30);
     (career.text as Phaser.GameObjects.Text).setFontFamily(SPORT).setFontStyle('italic').setLetterSpacing(2).setPadding(8, 4, 12, 4).setShadow(3, 3, '#a81f14', 0, true, true);
 
-    const note = themeText(this, WIDTH / 2, 586, '', { size: 12, color: TC.sub, origin: [0.5, 0.5] });
+    const note = themeText(this, WIDTH / 2, 582, '', { size: 12, color: TC.sub, origin: [0.5, 0.5] });
     const flash = (msg: string): void => {
       note.setText(msg).setColor('#d93f00');
       this.time.delayedCall(2200, () => note.setText('').setColor('#44566f'));
@@ -89,15 +89,15 @@ export class TitleScene extends Phaser.Scene {
     ];
     entries.forEach((e, i) => {
       const x = 16 + (i % 2) * 174;
-      const y = 452 + Math.floor(i / 2) * 78;
+      const y = 446 + Math.floor(i / 2) * 70;
       const isLocked = locked && e.lock;
       const g = this.add.graphics().setPosition(x, y);
-      drawCard(g, 154, 68);
+      drawCard(g, 154, 62);
       const chip = this.add.graphics();
-      iconChip(chip, x + 10, y + 14, 40, e.color, e.icon);
-      const t = themeText(this, x + 60, y + 36, e.label, { size: 16, font: 'display', origin: [0, 0.5] });
+      iconChip(chip, x + 10, y + 11, 40, e.color, e.icon);
+      const t = themeText(this, x + 60, y + 33, e.label, { size: 16, font: 'display', origin: [0, 0.5] });
       t.setWordWrapWidth(88);
-      const z = this.add.zone(x + 77, y + 34, 154, 68).setInteractive({ useHandCursor: true });
+      const z = this.add.zone(x + 77, y + 31, 154, 62).setInteractive({ useHandCursor: true });
       z.on('pointerdown', () => {
         if (isLocked) flash('FINISH THE TOURNAMENT FIRST');
         else e.go();
@@ -106,12 +106,12 @@ export class TitleScene extends Phaser.Scene {
       tiles.push(g, chip, t, z);
     });
 
-    // Practice Court, Collection and Settings: small buttons in a row at the bottom.
-    const prc = makeThemeButton(this, WIDTH / 2 - 104, 610, 92, 24, 'PRACTICE', () => this.scene.start('MatchScene', { practice: 'court', career: null }), 'secondary', 13);
+    // Practice Court, Collection and Settings: court tiles with a drawn icon in a row at the bottom.
+    const prc = makeIconTile(this, WIDTH / 2 - 118, 603, 112, 38, 'racket', 'PRACTICE', () => this.scene.start('MatchScene', { practice: 'court', career: null }));
     tiles.push(...prc.parts);
-    const col = makeThemeButton(this, WIDTH / 2, 610, 106, 24, 'COLLECTION', () => this.scene.start('CollectionScene'), 'secondary', 13);
+    const col = makeIconTile(this, WIDTH / 2, 603, 112, 38, 'trophy', 'COLLECTION', () => this.scene.start('CollectionScene'));
     tiles.push(...col.parts);
-    const set = makeThemeButton(this, WIDTH / 2 + 104, 610, 92, 24, 'SETTINGS', () => this.scene.start('SettingsScene'), 'secondary', 13);
+    const set = makeIconTile(this, WIDTH / 2 + 118, 603, 112, 38, 'cog', 'SETTINGS', () => this.scene.start('SettingsScene'));
     tiles.push(...set.parts);
 
     // Free Practice stays in the game but hidden (SHOW_FREE_PRACTICE in config.ts brings it back).

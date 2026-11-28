@@ -10,7 +10,7 @@ import { rewardedAd } from '../ads';
 import { getSave, updateSave } from '../save';
 import { sfx } from '../audio';
 import { applyLightScreen, drawCard, makeThemeButton, rewardRow, screenHeader, TC, themeText } from '../theme';
-import { starText } from './CampScene';
+import { drawStar, drawStarRow } from '../art/uiArt';
 
 /** The end of a minigame try: stars, then the reward collected as it is or doubled for a rewarded ad. */
 export class CampResultScene extends Phaser.Scene {
@@ -58,9 +58,17 @@ export class CampResultScene extends Phaser.Scene {
     const card = this.add.graphics().setPosition(16, 90);
     drawCard(card, WIDTH - 32, 250, { radius: 16 });
     themeText(this, WIDTH / 2, 118, g.name.toUpperCase(), { size: 18, color: TC.navy, font: 'display' });
-    themeText(this, WIDTH / 2, 166, starText(stars), { size: 44, color: stars > 0 ? TC.orange : TC.sub });
+    const bigStars = this.add.graphics();
+    drawStarRow(bigStars, WIDTH / 2, 166, stars, 3, 22, 8);
+    if (stars > 0) this.tweens.add({ targets: bigStars, scale: { from: 0.7, to: 1 }, duration: 260, ease: 'Back.easeOut' });
     themeText(this, WIDTH / 2, 212, T('SCORE {0}', this.score), { size: 16, color: TC.navy, font: 'display' });
-    themeText(this, WIDTH / 2, 236, `★ ${g.stars[0]}   ★★ ${g.stars[1]}   ★★★ ${g.stars[2]}`, { size: 10, color: TC.sub });
+    // What each star needs: one, two or three small stars over the score.
+    const need = this.add.graphics();
+    g.stars.forEach((v, k) => {
+      const cx = WIDTH / 2 + (k - 1) * 96;
+      for (let j = 0; j <= k; j++) drawStar(need, cx + (j - k / 2) * 12, 232, 5, true);
+      themeText(this, cx, 247, `${v}`, { size: 11, color: TC.sub, font: 'display' });
+    });
     if (this.collected) {
       const r = this.collected;
       rewardRow(this, WIDTH / 2, 270, [{ kind: 'coin', text: `+${r.coins}` }], { size: 16 });

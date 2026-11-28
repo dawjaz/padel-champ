@@ -7,9 +7,13 @@ import { tournamentActive } from '../career/careerFlow';
 import { getSave, updateSave } from '../save';
 import { showTip } from '../tutorial/tips';
 import { drawBoostIcon } from '../art/boostArt';
-import { applyLightScreen, drawCard, drawCoin, makeThemeButton, screenHeader, TC, themeText } from '../theme';
+import { drawBallTube } from '../art/uiArt';
+import { applyLightScreen, drawCard, drawCoin, makeArrowButton, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
 const RARITY_COLOR: Record<string, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
+
+/** Cap colour of the ball tube by pack tier (grey, blue, purple, gold). */
+const TUBE_TINT = [0x8d9bb0, 0x1e6bff, 0x9b3df0, 0xf2a900];
 
 const describe = (p: PackDef): string => {
   const parts: string[] = [];
@@ -88,8 +92,8 @@ export class ShopScene extends Phaser.Scene {
       this.brand = ids[(bi + d + ids.length) % ids.length];
       this.redraw();
     };
-    this.dyn.push(...makeThemeButton(this, 34, y + 18, 46, 34, '<', () => go(-1), 'blue', 20).parts);
-    this.dyn.push(...makeThemeButton(this, WIDTH - 34, y + 18, 46, 34, '>', () => go(1), 'blue', 20).parts);
+    this.dyn.push(...makeArrowButton(this, 34, y + 18, 'left', () => go(-1)).parts);
+    this.dyn.push(...makeArrowButton(this, WIDTH - 34, y + 18, 'right', () => go(1)).parts);
     const bg = this.add.graphics().setPosition(64, y + 1);
     drawCard(bg, WIDTH - 128, 34, { radius: 12 });
     this.dyn.push(bg);
@@ -107,6 +111,9 @@ export class ShopScene extends Phaser.Scene {
       const g = this.add.graphics().setPosition(x0, y0);
       drawCard(g, WIDTH - 24, cardH, { radius: 14 });
       this.dyn.push(g);
+      const tube = this.add.graphics().setPosition(190, cy - 6);
+      drawBallTube(tube, 68, TUBE_TINT[i % TUBE_TINT.length]);
+      this.dyn.push(tube);
       this.label(x0 + 14, y0 + 16, def.name.toUpperCase(), 16, TC.navy, 0, true);
       this.label(x0 + 14, y0 + 35, describe(def), 11, TC.sub, 0);
       if (def.odds) {

@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { T } from '../i18n';
 import { sfx } from '../audio';
 import { drawGear } from '../art/gearArt';
+import { drawBall, drawBallTube, drawSparkle } from '../art/uiArt';
 import { HEIGHT, WIDTH } from '../config';
 import { SLOT_LABEL } from '../career/gear';
 import type { Drop } from '../career/packs';
@@ -36,7 +37,10 @@ export class PackScene extends Phaser.Scene {
     const text = (x: number, y: number, s: string, size: number, c: number, bold = false, ox = 0): Phaser.GameObjects.Text =>
       themeText(this, x, y, s, { size, color: c, origin: [ox, 0.5], font: bold ? 'display' : 'body' });
 
-    const hint = text(WIDTH / 2, HEIGHT - 90, 'TAP TO REVEAL', 14, TC.navy, true, 0.5);
+    // A bouncing ball tells you to tap (no words).
+    const hint = this.add.graphics().setPosition(WIDTH / 2, HEIGHT - 92);
+    drawBall(hint, 0, 0, 11);
+    this.tweens.add({ targets: hint, y: HEIGHT - 104, duration: 380, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
     const done = makeThemeButton(this, WIDTH / 2, HEIGHT - 48, 200, 46, 'DONE', () => this.scene.start('ShopScene'), 'primary', 20);
     const doneParts = done.parts as Array<Phaser.GameObjects.GameObject & { setVisible: (v: boolean) => unknown }>;
     doneParts.forEach((o) => o.setVisible(false));
@@ -56,9 +60,17 @@ export class PackScene extends Phaser.Scene {
         g.strokeRoundedRect(-165, -cardH / 2, 330, cardH, 16);
       };
       frame(TC.navy, 3);
-      const q = text(WIDTH / 2, cy, '?', 40, TC.blue, true, 0.5);
+      // A face-down card shows a tube of balls lying down (the same for every card, so the rarity stays hidden).
+      const tube = this.add.graphics().setPosition(WIDTH / 2, cy).setRotation(Math.PI / 2);
+      drawBallTube(tube, 104, undefined, false);
+      const sparks = this.add.graphics().setPosition(WIDTH / 2, cy);
+      drawSparkle(sparks, -104, -14, 9);
+      drawSparkle(sparks, 108, 12, 11);
+      drawSparkle(sparks, -72, 22, 6);
+      drawSparkle(sparks, 74, -22, 6);
+      const faceDown = [tube, sparks];
       // A face-down card waits with a slow pulse.
-      const pulse = this.tweens.add({ targets: [g, q], scaleX: 1.02, scaleY: 1.04, duration: 700 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      const pulse = this.tweens.add({ targets: [g, ...faceDown], scaleX: 1.02, scaleY: 1.04, duration: 700 + i * 90, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       const burst = (color: number, strong: boolean): void => {
         const ring = this.add.ellipse(WIDTH / 2, cy, 40, 20, color, 0).setStrokeStyle(4, color, 1).setDepth(20);
         this.tweens.add({ targets: ring, scaleX: 9, scaleY: 5, alpha: 0, duration: 520, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
@@ -72,7 +84,7 @@ export class PackScene extends Phaser.Scene {
       return () => {
         pulse.stop();
         g.setScale(1);
-        q.destroy();
+        faceDown.forEach((o) => { o.setScale(1); o.destroy(); });
         const reveal = (): void => {
           const shine = d.kind === 'gear' && (d.item.rarity === 'epic' || d.item.rarity === 'legendary');
           const added: Phaser.GameObjects.GameObject[] = [];

@@ -6,6 +6,7 @@ import { weekKey, weeklyWaiting } from '../career/weekly';
 import { showTip } from '../tutorial/tips';
 import { getSave, updateSave } from '../save';
 import { sfx } from '../audio';
+import { drawMedal } from '../art/uiArt';
 import { applyLightScreen, drawBar, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
 /** Daily login reward (7-day streak) and the three tasks of the day with a bonus for all of them. */
@@ -34,21 +35,21 @@ export class DailyScene extends Phaser.Scene {
     themeText(this, 24, 90, 'DAILY LOGIN', { size: 18, font: 'display', origin: [0, 0.5] });
     themeText(this, WIDTH - 24, 90, T('STREAK {0}', s.claimable ? (s.streak > 1 ? s.streak - 1 : 0) : s.streak), { size: 12, color: TC.orange, font: 'display', origin: [1, 0.5] });
     const claimedDays = s.claimable ? (s.streak > 1 ? s.day - 1 : 0) : s.day;
+    // The seven days as medals on a path: done (ball and tick), today (gold, dashed ring), later (white) and the pack days (purple).
+    const MY = 134;
+    const MX = (i: number): number => 48 + (i - 1) * 44;
+    const path = this.add.graphics();
+    path.lineStyle(5, 0xb9c6da, 1);
+    path.lineBetween(MX(1), MY, MX(STREAK_LENGTH), MY);
     for (let i = 1; i <= STREAK_LENGTH; i++) {
-      const x = 22 + (i - 1) * 47;
-      const y = 108;
       const done = i <= claimedDays;
       const now = s.claimable && i === s.day;
-      const t = this.add.graphics();
-      t.fillStyle(done ? TC.gold : now ? 0xfff3d6 : TC.track, 1);
-      t.fillRoundedRect(x, y, 42, 60, 10);
-      t.lineStyle(now ? 3 : 2, now ? TC.orange : TC.navy, 1);
-      t.strokeRoundedRect(x, y, 42, 60, 10);
-      themeText(this, x + 21, y + 12, T('DAY {0}', i), { size: 9, font: 'display' });
       const rw = loginReward(i);
-      themeText(this, x + 21, y + 30, done ? 'OK' : rw.pack ? 'PACK' : `${rw.coins}`, { size: rw.pack && !done ? 11 : 14, font: 'display', color: done ? TC.navy : TC.orange });
-      if (rw.pack) themeText(this, x + 21, y + 49, `+${rw.coins}`, { size: 9, font: 'display', color: TC.sub });
-      if (now) this.tweens.add({ targets: t, alpha: 0.6, duration: 600, yoyo: true, repeat: -1 });
+      const medal = this.add.graphics();
+      drawMedal(medal, MX(i), MY, now ? 21 : 19, done ? 'done' : now ? 'today' : rw.pack ? 'pack' : 'future');
+      if (!done && !rw.pack) themeText(this, MX(i), MY + 1, `${rw.coins}`, { size: now ? 13 : 11, font: 'display', color: now ? TC.navy : TC.sub });
+      themeText(this, MX(i), MY + 31, `${i}`, { size: 10, font: 'display', color: now ? TC.orange : TC.sub });
+      if (now) this.tweens.add({ targets: medal, alpha: 0.65, duration: 600, yoyo: true, repeat: -1 });
     }
     if (s.claimable) {
       const rw = loginReward(s.day);

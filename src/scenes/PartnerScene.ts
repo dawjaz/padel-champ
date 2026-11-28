@@ -10,7 +10,7 @@ import { levelOf } from '../career/profile';
 import { shownStat, STAT_KEYS } from '../game/attributes';
 import { showTip } from '../tutorial/tips';
 import { getSave, updateSave } from '../save';
-import { applyLightScreen, drawBar, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
+import { applyLightScreen, drawBar, drawCard, makeArrowButton, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
 const SHOWN: Array<[IconKind, 'power' | 'technique' | 'speed' | 'defense', string]> = [
   ['power', 'power', 'POW'],
@@ -144,8 +144,8 @@ export class PartnerScene extends Phaser.Scene {
     foot.fillRect(0, 572, WIDTH, 68);
     foot.fillStyle(TC.navy, 1);
     foot.fillRect(0, 570, WIDTH, 3);
-    const prev = makeThemeButton(this, 30, 606, 40, 40, '<', () => { this.page = (this.page + pages - 1) % pages; this.redraw(); }, 'secondary', 18);
-    const next = makeThemeButton(this, 116, 606, 40, 40, '>', () => { this.page = (this.page + 1) % pages; this.redraw(); }, 'secondary', 18);
+    const prev = makeArrowButton(this, 30, 606, 'left', () => { this.page = (this.page + pages - 1) % pages; this.redraw(); });
+    const next = makeArrowButton(this, 116, 606, 'right', () => { this.page = (this.page + 1) % pages; this.redraw(); });
     this.dyn.push(...prev.parts, ...next.parts);
     text(73, 606, `${this.page + 1} / ${pages}`, 12, TC.navy);
     const def = PARTNERS.find((d) => d.id === this.sel) ?? PARTNERS[0];

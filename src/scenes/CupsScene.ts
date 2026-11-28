@@ -7,7 +7,7 @@ import { cityAccent, drawCup } from '../art/cupArt';
 import { drawIcon } from '../art/icons';
 import { getSave } from '../save';
 import { showTip } from '../tutorial/tips';
-import { applyLightScreen, bakedShape, drawBar, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
+import { applyLightScreen, bakedShape, drawBar, drawCard, makeArrowButton, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
 const COLS = 3;
 const ROWS = 4;
@@ -61,9 +61,9 @@ export class CupsScene extends Phaser.Scene {
     else if (this.mode === 'seasons') this.renderSeasons();
     else this.renderSets();
     const pages = this.pageCount();
-    makeThemeButton(this, 36, 614, 40, 36, '<', () => { this.page = (this.page + pages - 1) % pages; this.selected = null; this.render(); }, 'secondary', 16);
+    makeArrowButton(this, 36, 614, 'left', () => { this.page = (this.page + pages - 1) % pages; this.selected = null; this.render(); });
     themeText(this, 76, 614, `${this.page + 1}/${pages}`, { size: 12, color: TC.navy, font: 'display' });
-    makeThemeButton(this, 116, 614, 40, 36, '>', () => { this.page = (this.page + 1) % pages; this.selected = null; this.render(); }, 'secondary', 16);
+    makeArrowButton(this, 116, 614, 'right', () => { this.page = (this.page + 1) % pages; this.selected = null; this.render(); });
     makeThemeButton(this, 202, 614, 84, 36, MODE_LABEL[this.mode], () => { this.mode = NEXT_MODE[this.mode]; this.page = 0; this.selected = null; this.render(); }, 'blue', 13);
     makeThemeButton(this, 300, 614, 96, 36, 'ACHIEVEMENTS', () => this.scene.start('AchievementsScene', { from: this.from }), 'secondary', 9);
   }
