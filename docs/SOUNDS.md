@@ -10,6 +10,9 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 - v0.180: przyciski i przejścia między ekranami: ciepłe, stłumione „puk” (z nagrania uderzenia, mocno przytłumione) zamiast piknięcia (`ui_select`).
 - v0.180: serwis: piłka opadająca przed uderzeniem to cichy dźwięk odbicia od kortu (było piknięcie).
 - v0.180: uderzenia w obozie i przy wybieganiu za kort: nagranie flat zamiast dwóch syntetycznych nut (`sfx('hit')`).
+- v0.181: przyciski (np. SURE? w meczu) nigdy już nie piszczą: zanim nagranie się wczyta, jest cisza; pliki wczytują się równolegle, kliknięcie pierwsze.
+- v0.181: odliczanie 3, 2, 1, GO! w obozie i naliczanie punktów w obozie: ciepłe „puk” / podwójne „puk-puk” (drugie wyżej) z nagrania zamiast pisków (`sfx('point')`, tymczasowo, do czasu nagrania prawdziwego sygnału punktu). Szyba w minigrze: nagranie szyby zamiast piknięcia.
+- v0.181: litery w dymkach: bardzo cichy tyk z tego samego nagrania (było syntetyczne).
 
 **Do wymiany (potrzebne nowe nagrania, w kolejności ważności):**
 | Co | Teraz | Czego szukać | Odpowiednik na liście niżej |
@@ -20,8 +23,7 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 | Krata (siatka ogrodzenia) | nagranie właściciela | metaliczny grzechot luźnej kraty | A7 |
 | Rzut monetą | Freesound 677853 | rzut + wirowanie + lądowanie na stole, ciepły, nie „ping” | E5 |
 | Siatka (taśma) | syntetyczna | głuche uderzenie w linę i taśmę | A8 |
-| Punkt / gem / wygrana / przegrana (`point`, `win`, `lose`) | syntetyczne nuty | krótkie, ciepłe sygnały i fanfary (miękkie, nie 8-bitowe) | E7–E11 |
-| Litery w dymkach (`type`) | syntetyczny tyk | bardzo cichy, miękki tyk | E20 |
+| Punkt / gem / wygrana / przegrana (`point`, `win`, `lose`) | punkt: tymczasowe „puk-puk” z nagrania; gem, wygrana, przegrana: syntetyczne nuty (m.in. koniec obozu, koniec meczu) | krótkie, ciepłe sygnały i fanfary (miękkie, nie 8-bitowe) | E7–E11 |
 | Lądowanie monety (zapas, gdy brak nagrania) | syntetyczne | jak wyżej, rzut monetą | E5 |
 
 Zasady bez zmian: CC0, CC-BY (z autorem), licencja komercyjna potwierdzona przez właściciela, albo własne nagrania. Każde źródło trafia do `docs/ASSETS.md`.

@@ -77,8 +77,22 @@ export function sfx(name: SfxName, pitch = 1): void {
     // Recordings first (manifest kinds coin_flip): the recorded flip includes the landing, so the synthesised landing stays quiet.
     loadSamples(c);
     if (name === 'coinLand' && c.currentTime < coinQuietUntil) return;
-    // Buttons and screen changes: a soft recorded tap instead of the square-wave beep (synthesised beep only until it has loaded).
-    if (name === 'select' && playSample(c, 'ui_select', 0.6, 0.8 * pitch)) return;
+    // Buttons and screen changes: a soft recorded tap. Never the old square-wave beep (silent until the file has loaded).
+    if (name === 'select') {
+      playSample(c, 'ui_select', 0.6, 0.8 * pitch);
+      return;
+    }
+    // A letter of a speech bubble: the same tap, very quiet and a little higher (`pitch` is the caller's variation).
+    if (name === 'type') {
+      playSample(c, 'ui_select', 0.05, 0.5, 1.3 * pitch);
+      return;
+    }
+    // A point (camp score, GO! of the countdown, a point in a cut-in): two warm taps, the second higher, instead of three beeps.
+    if (name === 'point') {
+      playSample(c, 'ui_select', 0.7, 0.9 * pitch);
+      playSample(c, 'ui_select', 0.7, 1.0 * pitch, 1.33, 0.09);
+      return;
+    }
     // A racket hit outside the match engine (camp drills, run-outs): the flat-shot recording instead of two square-wave notes.
     if (name === 'hit' && (playSample(c, 'hit_flat', 0.8) || playSample(c, 'racket_strong', 0.8))) return;
     if (name === 'coinFlip' && playSample(c, 'coin_flip', 1)) {
@@ -137,17 +151,21 @@ function loadSamples(c: AudioContext): void {
       const res = await fetch(`${base}manifest.json`);
       if (!res.ok) return;
       const manifest = (await res.json()) as Partial<Record<ImpactKind, string[]>>;
-      for (const kind of Object.keys(manifest) as ImpactKind[]) {
-        for (const file of manifest[kind] ?? []) {
-          try {
-            const data = await (await fetch(base + file)).arrayBuffer();
-            const buffer = await c.decodeAudioData(data);
-            (sampleBuffers[kind] ??= []).push(buffer);
-          } catch {
-            // a missing or broken file is skipped
-          }
-        }
-      }
+      // All files at once (the small UI tap first), so a button never waits behind the long crowd recordings.
+      const kinds = (Object.keys(manifest) as ImpactKind[]).sort((a, b) => Number(b === 'ui_select') - Number(a === 'ui_select'));
+      await Promise.all(
+        kinds.flatMap((kind) =>
+          (manifest[kind] ?? []).map(async (file) => {
+            try {
+              const data = await (await fetch(base + file)).arrayBuffer();
+              const buffer = await c.decodeAudioData(data);
+              (sampleBuffers[kind] ??= []).push(buffer);
+            } catch {
+              // a missing or broken file is skipped
+            }
+          }),
+        ),
+      );
     } catch {
       // no manifest: synthesised sounds only
     }
@@ -155,17 +173,17 @@ function loadSamples(c: AudioContext): void {
 }
 
 /** Plays a recording: louder and a little higher for a harder hit, with a small random change so repeats do not sound identical. */
-function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1): boolean {
+function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1, rate = 1, delay = 0): boolean {
   const list = sampleBuffers[kind];
   if (!list || list.length === 0) return false;
   const src = c.createBufferSource();
   src.buffer = list[Math.floor(Math.random() * list.length)];
-  src.playbackRate.value = (0.97 + 0.08 * power) * (0.97 + Math.random() * 0.06);
+  src.playbackRate.value = (0.97 + 0.08 * power) * (0.97 + Math.random() * 0.06) * rate;
   const g = c.createGain();
   g.gain.value = (0.2 + 0.8 * power) * boost;
   src.connect(g);
   g.connect(c.destination);
-  src.start();
+  src.start(c.currentTime + delay);
   return true;
 }
 

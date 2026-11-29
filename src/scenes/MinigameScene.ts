@@ -21,7 +21,7 @@ import { NET_Z } from '../game/court';
 import type { PlayerDef, ShotDef } from '../game/types';
 import { getSave } from '../save';
 import { applyHd } from '../hd';
-import { sfx } from '../audio';
+import { impactSound, sfx } from '../audio';
 import { DISPLAY, makeThemeButton, TC, themeText } from '../theme';
 import { eventStamp, touchTime } from '../touchTime';
 
@@ -581,7 +581,7 @@ export class MinigameScene extends Phaser.Scene {
           if (e.t <= t && !seen.has(i)) {
             seen.add(i);
             onEvent(e.kind);
-            if (e.kind === 'glass') sfx('select');
+            if (e.kind === 'glass') impactSound('glass', 0.5);
           }
         });
       },

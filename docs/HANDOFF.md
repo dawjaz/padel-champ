@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.180)_
+_Last updated: 2026-11-29 (v0.181)_
+
+## v0.181: no square-wave beeps left on buttons, countdown, camp points, speech (owner, 29.11)
+- `sfx('select')` never falls back to the beep (silent until `ui_select` has loaded); all sample files now load in parallel,
+  the UI tap first (it used to wait behind the crowd recordings, so early taps beeped, e.g. SURE? in a match).
+- `sfx('point')` = two warm taps (second at 1.33x rate, 90 ms later): camp scoring, GO! of the camp countdown, cut-in points.
+  Interim until a real point jingle is recorded. `sfx('type')` = the tap at 5% gain, 1.3x rate. Camp glass hit = `impactSound('glass')`.
+- `playSample` got `rate` and `delay`. Still synthesised: `win`, `lose`, coin landing fallback, net, racket fallback (docs/SOUNDS.md).
+
 
 ## v0.180: warm UI tap, serve bounce, recorded camp hits (owner, 29.11: everything synthetic must go)
 - Buttons and screen changes (`sfx('select')`): two recorded "puk" taps (`ui_select_01/02`, first 90 ms of a soft hit, low-passed at
