@@ -230,7 +230,8 @@ export function impactSound(kind: ImpactKind, power: number): void {
     const p = Math.max(0.05, Math.min(1, power));
     loadSamples(c);
     if (kind === 'glass' && c.currentTime < glassQuietUntil) return;
-    if (playSample(c, kind, p)) return;
+    // The floor recordings are quieter than a racket hit: a bounce must not cover the shots.
+    if (playSample(c, kind, p, kind === 'floor' ? 0.6 : 1)) return;
     if (kind.startsWith('hit_')) {
       kind = HIT_FALLBACK[kind as HitKind];
       if (playSample(c, kind, p)) return;

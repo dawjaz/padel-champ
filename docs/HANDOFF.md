@@ -1,6 +1,17 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.178)_
+_Last updated: 2026-11-29 (v0.179)_
+
+## v0.179: new shot sounds from "Paddle SFX. Indoors reverb" (owner, 29.11)
+- Every shot kind (flat, smash, serve, vibora, bandeja, bajada, lob, volley, dejada) now plays cuts from the YouTube video
+  m0jBiL0jfMA; the ball also has real floor bounces (4 low thuds, at 0.6 volume so they never cover a shot).
+  **Licence: the owner says "free to use in commercial projects" and checked it himself; not verified here.** Recorded in docs/ASSETS.md.
+- Shots sorted by measured loudness, brightness and tail: loudest = smash, strong clean = flat, strong isolated = serve,
+  brightest = vibora, medium bright = bandeja, round = lob, short medium-soft = volley, softest = dejada.
+- Script `tools/make_paddle_sfx_sounds.py` (keeps the hall reverb of the recording, gates each tail). Power smash, glass, mesh and
+  the special cut-in are still the owner's recordings; net stays synthesised.
+- Owner to check by ear at `/sounds.html` and in a match; a clip in the wrong group moves in `manifest.json`.
+
 
 ## v0.178: social media icons in Settings (owner, 29.11)
 - A row of four brand icons at the bottom of Settings (Instagram, TikTok, YouTube, X), under a small "FOLLOW PORTRES" label

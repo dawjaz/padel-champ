@@ -2,7 +2,8 @@
   "hit_flat": [
     "flat_01.wav",
     "flat_02.wav",
-    "flat_03.wav"
+    "flat_03.wav",
+    "flat_04.wav"
   ],
   "hit_vibora": [
     "vibora_01.wav",
@@ -12,7 +13,8 @@
     "bajada_01.wav"
   ],
   "hit_dejada": [
-    "dejada_01.wav"
+    "dejada_01.wav",
+    "dejada_02.wav"
   ],
   "hit_smash": [
     "smash_01.wav",
@@ -29,11 +31,18 @@
     "lob_01.wav"
   ],
   "hit_volley": [
-    "volley_01.wav"
+    "volley_01.wav",
+    "volley_02.wav"
   ],
   "hit_serve": [
     "serve_01.wav",
     "serve_02.wav"
+  ],
+  "floor": [
+    "floor_01.wav",
+    "floor_02.wav",
+    "floor_03.wav",
+    "floor_04.wav"
   ],
   "mesh": [
     "mesh_01.wav"
