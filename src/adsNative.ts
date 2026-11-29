@@ -1,12 +1,13 @@
-// Google AdMob in the Android / iOS app (Capacitor plugin @capacitor-community/admob). Only rewarded ads.
+// Google AdMob in the Android / iOS app (Capacitor plugin @capacitor-community/admob): rewarded ads, plus one forced
+// full-screen ad after some tournaments (limits in monetization.ts). No banners.
 // Order (Google's rules for the EEA, UK, Switzerland): ask for consent with Google's UMP form first, start the ads SDK only when
 // `canRequestAds` is true. The player can change the choice later in Settings > PRIVACY OPTIONS.
 // Ad units: monetization.ts (Google's test units until the owner fills in the real ones).
 
 import { Capacitor } from '@capacitor/core';
-import { AdMob, AdmobConsentStatus, MaxAdContentRating, RewardAdPluginEvents, type AdmobConsentInfo } from '@capacitor-community/admob';
-import { setRewardedAd, type RewardedAd } from './ads';
-import { rewardedUnit, type AdPlatform } from './monetization';
+import { AdMob, AdmobConsentStatus, InterstitialAdPluginEvents, MaxAdContentRating, RewardAdPluginEvents, type AdmobConsentInfo } from '@capacitor-community/admob';
+import { setInterstitialAd, setRewardedAd, type InterstitialAd, type RewardedAd } from './ads';
+import { adUnit, rewardedUnit, type AdPlatform } from './monetization';
 
 let ready = false;
 let loaded = false;
@@ -30,6 +31,46 @@ async function preload(): Promise<void> {
     loading = false;
   }
 }
+
+let interLoaded = false;
+let interLoading = false;
+
+async function preloadInterstitial(): Promise<void> {
+  if (!ready || interLoaded || interLoading) return;
+  interLoading = true;
+  try {
+    await AdMob.prepareInterstitial(adUnit(platform(), 'interstitial'));
+    interLoaded = true;
+  } catch {
+    interLoaded = false;
+    setTimeout(() => void preloadInterstitial(), 120_000);
+  } finally {
+    interLoading = false;
+  }
+}
+
+/** The forced ad after a tournament: shown only if one is already loaded (never makes the player wait for a download). */
+const admobInterstitial: InterstitialAd = {
+  async show(): Promise<boolean> {
+    if (!ready || !interLoaded) return false;
+    interLoaded = false;
+    const closed = new Promise<void>((resolve) => {
+      const done = (): void => resolve();
+      void AdMob.addListener(InterstitialAdPluginEvents.Dismissed, done).then((h) => closed.finally(() => void h.remove()));
+      void AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, done).then((h) => closed.finally(() => void h.remove()));
+      setTimeout(done, 90_000); // safety: never leave the player stuck
+    });
+    try {
+      await AdMob.showInterstitial();
+      await closed;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      void preloadInterstitial();
+    }
+  },
+};
 
 const admobRewarded: RewardedAd = {
   available: () => ready && loaded,
@@ -58,6 +99,7 @@ export async function initAds(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   // In the app a reward always needs a real ad (or Pro): until one is loaded the buttons say "no ad right now".
   setRewardedAd(admobRewarded);
+  setInterstitialAd(admobInterstitial);
   try {
     await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.Teen });
     let info = await AdMob.requestConsentInfo();
@@ -66,6 +108,7 @@ export async function initAds(): Promise<void> {
     if (!info.canRequestAds) return;
     ready = true;
     void preload();
+    void preloadInterstitial();
   } catch {
     // no ads this session (offline, SDK error): the reward buttons say "no ad right now"; the game itself never waits for an ad
   }
@@ -82,6 +125,7 @@ export async function showPrivacyOptions(): Promise<void> {
     if (info.canRequestAds && !ready) {
       ready = true;
       void preload();
+      void preloadInterstitial();
     }
   } catch {
     /* form not available */

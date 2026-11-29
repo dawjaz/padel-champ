@@ -4,7 +4,7 @@ import { SPECIALS } from '../game/catalog';
 import { WIDTH } from '../config';
 import { getSave, updateSave } from '../save';
 import { adLabel } from '../ads';
-import { watchAd } from '../adFlow';
+import { leaveWithAd, noteTournamentEnd, watchAd } from '../adFlow';
 import { tournamentActive } from '../career/careerFlow';
 import type { SideIndex } from '../game/types';
 import { rivalLine } from '../career/rivals';
@@ -144,9 +144,15 @@ export class ResultScene extends Phaser.Scene {
       else text(594, `ACHIEVEMENT!\n${trophies.slice(0, 2).join('\n')}${trophies.length > 2 ? `\n+${trophies.length - 2} MORE` : ''}`, 11, TC.orange).setOrigin(0.5, 0);
     }
 
-    const small = (x: number, y: number, w: number, h: number, label: string, to: string): void => void makeThemeButton(this, x, y, w, h, label, () => this.scene.start(to), 'blue', 15);
+    // The end of a tournament is the one place with a forced ad (limits in monetization.ts): it plays when the player leaves this screen.
+    const adDue = fin ? noteTournamentEnd() : false;
+    const go = (to: string): void => {
+      if (fin) leaveWithAd(adDue, () => void this.scene.start(to));
+      else this.scene.start(to);
+    };
+    const small = (x: number, y: number, w: number, h: number, label: string, to: string): void => void makeThemeButton(this, x, y, w, h, label, () => go(to), 'blue', 15);
     if (this.outcome.career) {
-      makeThemeButton(this, WIDTH / 2, fin ? 500 : 448, 250, fin ? 44 : 50, 'CONTINUE', () => this.scene.start(fin ? 'CalendarScene' : 'BracketScene'), 'primary', 22);
+      makeThemeButton(this, WIDTH / 2, fin ? 500 : 448, 250, fin ? 44 : 50, 'CONTINUE', () => go(fin ? 'CalendarScene' : 'BracketScene'), 'primary', 22);
     } else {
       makeThemeButton(this, WIDTH / 2, 448, 250, 50, 'REMATCH', () => this.scene.start('MatchScene', { practice: null, career: null }), 'primary', 22);
     }
@@ -157,7 +163,7 @@ export class ResultScene extends Phaser.Scene {
       // The tournament is over: now the hero can be upgraded and the shop is open.
       small(WIDTH / 2 - 64, 550, 120, 40, 'HERO', 'CharacterScene');
       small(WIDTH / 2 + 64, 550, 120, 40, 'GO TO SHOP', 'ShopScene');
-      makeThemeButton(this, WIDTH / 2, 598, 250, 36, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 16);
+      makeThemeButton(this, WIDTH / 2, 598, 250, 36, 'MAIN MENU', () => go('TitleScene'), 'secondary', 16);
     } else {
       small(WIDTH / 2 - 64, 510, 120, 48, 'HERO', 'CharacterScene');
       makeThemeButton(this, WIDTH / 2 + 64, 510, 120, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 15);

@@ -1,6 +1,15 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.176)_
+_Last updated: 2026-11-29 (v0.177)_
+
+## v0.177: one forced ad after a tournament (owner, 29.11: from v1.0, mild limits)
+- Full-screen AdMob interstitial when the player leaves the tournament summary, only if one is already loaded (never a wait).
+  Limits (`INTERSTITIAL` in `src/monetization.ts`, tested): from the 3rd finished tournament, at most every 2nd tournament, 15 min apart,
+  not within 3 min of a rewarded ad, never for Pro, never in a match or between rounds. Counters: `adPacing` in the save.
+- Code: `adUnit()` + Google test interstitial ids, `InterstitialAd` in `ads.ts`, preload/show in `adsNative.ts`, `noteTournamentEnd` /
+  `leaveWithAd` in `adFlow.ts`, ResultScene routes its tournament-end buttons through it.
+- PorTres Pro is now "no ads, every reward" (ProScene texts, ES). Privacy policy (html + md) mentions the occasional ad after a tournament.
+- Owner: also create an **Interstitial** ad unit per app in AdMob (docs/MONETIZATION.md).
 
 ## v0.176: rewarded ads (AdMob) and PorTres Pro (RevenueCat)
 - Model: free game, rewarded ads only, one-time purchase **PorTres Pro** (every ad reward without the ad). All details,

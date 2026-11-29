@@ -57,3 +57,44 @@ describe('rewarded ads and Pro', () => {
     setRewardedAd(stubRewardedAd);
   });
 });
+
+import { INTERSTITIAL, interstitialDue, interstitialShown, newAdPacing, rewardedWatched, sanitizeAdPacing, tournamentFinished, adUnit } from './monetization';
+
+describe('the forced ad after a tournament', () => {
+  const free = { pro: false };
+  const t0 = 1_800_000_000_000;
+  const finish = (n: number, p = newAdPacing()) => {
+    for (let i = 0; i < n; i++) p = tournamentFinished(p);
+    return p;
+  };
+
+  it('uses the Google test interstitial until the live id is set', () => {
+    expect(adUnit('android', 'interstitial')).toEqual({ adId: ADMOB_TEST.android.interstitial, isTesting: true });
+  });
+
+  it('not before the third finished tournament, never for Pro', () => {
+    expect(interstitialDue(finish(1), free, t0)).toBe(false);
+    expect(interstitialDue(finish(2), free, t0)).toBe(false);
+    expect(interstitialDue(finish(INTERSTITIAL.fromTournament), free, t0)).toBe(true);
+    expect(interstitialDue(finish(10), { pro: true }, t0)).toBe(false);
+  });
+
+  it('then at most every second tournament and 15 minutes apart', () => {
+    let p = interstitialShown(finish(3), t0);
+    p = tournamentFinished(p);
+    expect(interstitialDue(p, free, t0 + 60 * 60_000)).toBe(false); // only one tournament since
+    p = tournamentFinished(p);
+    expect(interstitialDue(p, free, t0 + 10 * 60_000)).toBe(false); // too soon
+    expect(interstitialDue(p, free, t0 + 16 * 60_000)).toBe(true);
+  });
+
+  it('not right after a rewarded ad', () => {
+    const p = rewardedWatched(finish(5), t0);
+    expect(interstitialDue(p, free, t0 + 60_000)).toBe(false);
+    expect(interstitialDue(p, free, t0 + INTERSTITIAL.afterRewardedMs + 1)).toBe(true);
+  });
+
+  it('bad save data starts from zero', () => {
+    expect(sanitizeAdPacing({ tournaments: -3, sinceAd: 'x' })).toEqual(newAdPacing());
+  });
+});

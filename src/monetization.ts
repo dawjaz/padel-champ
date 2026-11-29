@@ -11,25 +11,73 @@ export type AdPlatform = 'android' | 'ios';
  * real ids below are filled in.
  */
 export const ADMOB_TEST = {
-  android: { appId: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917' },
-  ios: { appId: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313' },
+  android: { appId: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712' },
+  ios: { appId: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' },
 } as const;
 
 /**
- * TODO(owner): the real AdMob ids, once the AdMob account exists (AdMob > Apps > Add app, then Ad units > Rewarded).
+ * TODO(owner): the real AdMob ids, once the AdMob account exists (AdMob > Apps > Add app, then Ad units > Rewarded and Interstitial).
  * The app ids must also go into android/app/src/main/AndroidManifest.xml and ios/App/App/Info.plist (see docs/MONETIZATION.md).
  * While a field is empty the app keeps using the test ids above.
  */
-export const ADMOB_LIVE: Record<AdPlatform, { appId: string; rewarded: string }> = {
-  android: { appId: '', rewarded: '' },
-  ios: { appId: '', rewarded: '' },
+export const ADMOB_LIVE: Record<AdPlatform, { appId: string; rewarded: string; interstitial: string }> = {
+  android: { appId: '', rewarded: '', interstitial: '' },
+  ios: { appId: '', rewarded: '', interstitial: '' },
 };
 
-/** The rewarded ad unit to load: the live one when it is set, else Google's test unit (and the request is marked as a test). */
-export function rewardedUnit(platform: AdPlatform): { adId: string; isTesting: boolean } {
-  const live = ADMOB_LIVE[platform].rewarded.trim();
-  return live ? { adId: live, isTesting: false } : { adId: ADMOB_TEST[platform].rewarded, isTesting: true };
+/** An ad unit to load: the live one when it is set, else Google's test unit (and the request is marked as a test). */
+export function adUnit(platform: AdPlatform, kind: 'rewarded' | 'interstitial'): { adId: string; isTesting: boolean } {
+  const live = ADMOB_LIVE[platform][kind].trim();
+  return live ? { adId: live, isTesting: false } : { adId: ADMOB_TEST[platform][kind], isTesting: true };
 }
+
+export const rewardedUnit = (platform: AdPlatform): { adId: string; isTesting: boolean } => adUnit(platform, 'rewarded');
+
+/**
+ * The one forced ad of the game: a full-screen ad when the player leaves the tournament summary. Mild limits (owner, 29.11):
+ * never for Pro, not before the player has finished `fromTournament` tournaments, at most after every `everyTournaments`-th one,
+ * at least `minGapMs` after the last one and `afterRewardedMs` after a rewarded ad. Never in a match or between rounds.
+ */
+export const INTERSTITIAL = { fromTournament: 3, everyTournaments: 2, minGapMs: 15 * 60_000, afterRewardedMs: 3 * 60_000 } as const;
+
+/** What the forced-ad limits need to remember (in the save). */
+export interface AdPacing {
+  /** Tournaments finished (summary screens seen). */
+  tournaments: number;
+  /** Tournaments finished since the last forced ad (counts up from the start too). */
+  sinceAd: number;
+  /** When the last forced ad and the last rewarded ad were shown (ms since 1970, 0 = never). */
+  lastAdAt: number;
+  lastRewardedAt: number;
+}
+
+export const newAdPacing = (): AdPacing => ({ tournaments: 0, sinceAd: 0, lastAdAt: 0, lastRewardedAt: 0 });
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
+export function sanitizeAdPacing(v: unknown): AdPacing {
+  const p = v as Partial<AdPacing> | null | undefined;
+  return { tournaments: num(p?.tournaments), sinceAd: num(p?.sinceAd), lastAdAt: num(p?.lastAdAt), lastRewardedAt: num(p?.lastRewardedAt) };
+}
+
+/** A tournament summary was reached: count it. */
+export const tournamentFinished = (p: AdPacing): AdPacing => ({ ...p, tournaments: p.tournaments + 1, sinceAd: p.sinceAd + 1 });
+
+/** Whether the forced ad is due now (call after `tournamentFinished`). */
+export function interstitialDue(p: AdPacing, owned: Purchases, now: number): boolean {
+  if (owned.pro) return false;
+  if (p.tournaments < INTERSTITIAL.fromTournament) return false;
+  if (p.lastAdAt > 0 && p.sinceAd < INTERSTITIAL.everyTournaments) return false;
+  if (p.lastAdAt > 0 && now - p.lastAdAt < INTERSTITIAL.minGapMs) return false;
+  if (p.lastRewardedAt > 0 && now - p.lastRewardedAt < INTERSTITIAL.afterRewardedMs) return false;
+  return true;
+}
+
+/** The forced ad was shown. */
+export const interstitialShown = (p: AdPacing, now: number): AdPacing => ({ ...p, sinceAd: 0, lastAdAt: now });
+
+/** A rewarded ad was watched (a forced one must not follow right after it). */
+export const rewardedWatched = (p: AdPacing, now: number): AdPacing => ({ ...p, lastRewardedAt: now });
 
 /**
  * TODO(owner): RevenueCat public SDK keys (RevenueCat > Project > API keys: "goog_..." for Google Play, "appl_..." for the

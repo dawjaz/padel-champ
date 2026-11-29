@@ -12,7 +12,7 @@ import { newProfile, sanitizeProfile, type Profile } from './career/profile';
 import { newTips, sanitizeTips, type TipState } from './tutorial/lessons';
 import { sanitizeCutHistory, type CutHistory, type CutMode } from './art/cutscenes';
 import { parseLang, setLang, type Lang } from './i18n';
-import { newPurchases, sanitizePurchases, type Purchases } from './monetization';
+import { newAdPacing, newPurchases, sanitizeAdPacing, sanitizePurchases, type AdPacing, type Purchases } from './monetization';
 
 export interface SaveData {
   version: 2;
@@ -40,6 +40,8 @@ export interface SaveData {
   tips: TipState;
   /** In-app purchases the player owns (see monetization.ts). Kept by RESET SAVE: they were paid for. */
   purchases: Purchases;
+  /** The limits of the forced ad after a tournament (see monetization.ts). */
+  adPacing: AdPacing;
 }
 
 export interface KeyValueStore {
@@ -52,7 +54,7 @@ export interface KeyValueStore {
 const KEY = 'padel-champ-26:save';
 
 export function defaultSave(): SaveData {
-  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases() };
+  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases(), adPacing: newAdPacing() };
 }
 
 function count(v: unknown): number {
@@ -88,6 +90,7 @@ export function parseSave(raw: string | null): SaveData {
       cuts: sanitizeCutHistory(p?.cuts),
       tips: sanitizeTips(p?.tips, p?.settings?.tutorialSeen === true),
       purchases: sanitizePurchases(p?.purchases),
+      adPacing: sanitizeAdPacing(p?.adPacing),
     };
   } catch {
     return base;

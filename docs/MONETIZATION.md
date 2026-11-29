@@ -1,7 +1,8 @@
 # Monetisation: rewarded ads and PorTres Pro (since v0.176)
 
-Model (owner's decision doc in the project: `claude/portres-monetyzacja.md`): **free to download**, **rewarded ads only**
-(no banners, no forced interstitials), and **PorTres Pro**, a one-time purchase that gives every ad reward without the ad.
+Model (owner's decision doc in the project: `claude/portres-monetyzacja.md`): **free to download**, **rewarded ads**, **one forced
+full-screen ad after some tournaments** (since v0.177, mild limits), no banners, and **PorTres Pro**, a one-time purchase:
+no forced ads and every ad reward without the ad.
 Later: starter pack and cosmetic sets (need cosmetics in the game first), Tour Pass with the monthly seasons.
 Never sell random packs (tubes) or gear with stats for real money.
 
@@ -16,6 +17,10 @@ Never sell random packs (tubes) or gear with stats for real money.
 | `src/scenes/ProScene.ts` | PorTres Pro screen (Settings > PORTRES PRO): perks, price, buy, RESTORE PURCHASES. |
 | `src/native.ts` | calls `initAds()` and `initPurchases()` at app start (background, the game never waits). |
 
+Forced ad (interstitial, v0.177): plays when the player leaves the tournament summary (CONTINUE, HERO, SHOP, MAIN MENU), only if
+already loaded. Limits in `INTERSTITIAL` (monetization.ts): from the 3rd finished tournament, then at most every 2nd tournament,
+15 min apart, not within 3 min of a rewarded ad, never for Pro, never in a match or between rounds. Counters in the save (`adPacing`).
+
 Reward placements: camp "+1 TRY" (once a week, `CAMP.extraTriesPerWeek`), camp result "x2 COINS", tournament summary "x2" on the
 coins the matches paid (not the placing prize). Settings: PORTRES PRO row; in the app, where UMP says so, PRIVACY POLICY and
 AD CONSENT share a row. RESET SAVE keeps purchases. In a browser (web version) the stub grants rewards at once and Pro says
@@ -23,7 +28,7 @@ AD CONSENT share a row. RESET SAVE keeps purchases. In a browser (web version) t
 
 ## Owner: steps before the release (in this order)
 1. **AdMob account** (admob.google.com, sign in with the brand Google account), payments profile, then **Apps > Add app** twice
-   (Android `studio.davj.portres`, iOS) and in each a **Rewarded** ad unit.
+   (Android `studio.davj.portres`, iOS) and in each a **Rewarded** and an **Interstitial** ad unit.
 2. Put the ids into `src/monetization.ts` (`ADMOB_LIVE`), the Android app id into `android/app/src/main/AndroidManifest.xml`
    (`com.google.android.gms.ads.APPLICATION_ID`) and the iOS app id into `ios/App/App/Info.plist` (`GADApplicationIdentifier`).
    Until then the build shows Google test ads (safe to tap).

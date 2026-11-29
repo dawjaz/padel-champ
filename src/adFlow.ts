@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { WIDTH } from './config';
-import { rewardedAd } from './ads';
+import { interstitialAd, rewardedAd } from './ads';
+import { getSave, updateSave } from './save';
+import { interstitialDue, interstitialShown, rewardedWatched, tournamentFinished } from './monetization';
 import { TC, themeText } from './theme';
 
 let busy = false;
@@ -23,8 +25,31 @@ export function watchAd(scene: Phaser.Scene, onReward: () => void, noteY = 600):
     return;
   }
   busy = true;
+  const realAd = !getSave().purchases.pro;
   void ad.show().then((ok) => {
     busy = false;
+    if (ok && realAd) updateSave((d) => ({ ...d, adPacing: rewardedWatched(d.adPacing, Date.now()) }));
     if (ok && scene.sys.isActive()) onReward();
+  });
+}
+
+/** The tournament summary was reached: counts it and says whether the forced ad is due when the player leaves the screen. */
+export function noteTournamentEnd(): boolean {
+  const d = updateSave((s) => ({ ...s, adPacing: tournamentFinished(s.adPacing) }));
+  return interstitialDue(d.adPacing, d.purchases, Date.now());
+}
+
+/** Leaving the tournament summary: the forced ad first when it is due and loaded, then `go`. */
+export function leaveWithAd(due: boolean, go: () => void): void {
+  if (busy) return;
+  if (!due || getSave().purchases.pro) {
+    go();
+    return;
+  }
+  busy = true;
+  void interstitialAd().show().then((shown) => {
+    busy = false;
+    if (shown) updateSave((d) => ({ ...d, adPacing: interstitialShown(d.adPacing, Date.now()) }));
+    go();
   });
 }

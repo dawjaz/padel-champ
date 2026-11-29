@@ -9,7 +9,7 @@ import { sfx } from '../audio';
 import { drawBall } from '../art/uiArt';
 import { applyLightScreen, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
-/** PorTres Pro (one-time purchase): every ad reward without the ad. Buy and RESTORE PURCHASES live here. */
+/** PorTres Pro (one-time purchase): no forced ads, and every ad reward without the ad. Buy and RESTORE PURCHASES live here. */
 export class ProScene extends Phaser.Scene {
   private busy = false;
 
@@ -27,8 +27,8 @@ export class ProScene extends Phaser.Scene {
     drawCard(card, WIDTH - 32, 250, { radius: 18, fill: owned ? TC.gold : TC.white, shadow: 4 });
     drawBall(this.add.graphics(), WIDTH / 2, 118, 22);
     themeText(this, WIDTH / 2, 162, 'PORTRES PRO', { size: 26, color: TC.navy, font: 'display' });
-    themeText(this, WIDTH / 2, 192, 'EVERY AD REWARD, NO AD', { size: 13, color: TC.orange, font: 'display' });
-    const perks = ['+1 camp try each week', 'x2 coins in the camp', 'x2 match coins after a tournament', 'Support a one-person studio'];
+    themeText(this, WIDTH / 2, 192, 'NO ADS, EVERY REWARD', { size: 13, color: TC.orange, font: 'display' });
+    const perks = ['No ads after tournaments', 'Camp: +1 try and x2 coins, no ad', 'x2 tournament coins, no ad', 'Support a one-person studio'];
     perks.forEach((s, i) => {
       const y = 224 + i * 24;
       drawBall(this.add.graphics(), 52, y, 6);
@@ -69,6 +69,6 @@ export class ProScene extends Phaser.Scene {
         });
       }, 'secondary', 15);
     }
-    themeText(this, WIDTH / 2, 600, 'Ads are always optional: nothing in the game\nneeds an ad or a purchase.', { size: 10, color: TC.sub, align: 'center' });
+    themeText(this, WIDTH / 2, 600, 'Nothing in the game needs a purchase:\nPro only saves you time and ads.', { size: 10, color: TC.sub, align: 'center' });
   }
 }

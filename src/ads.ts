@@ -33,5 +33,20 @@ export function setRewardedAd(ad: RewardedAd): void {
 /** The ad source for the next reward: none for a Pro player, else the SDK (or the stub in a browser). */
 export const rewardedAd = (owned: { pro: boolean } = getSave().purchases): RewardedAd => (owned.pro ? proReward : current);
 
+/** The forced full-screen ad after a tournament (limits in monetization.ts). Browser: none. */
+export interface InterstitialAd {
+  /** Shows the ad if one is loaded; resolves when it is closed (or at once when there is none). */
+  show(): Promise<boolean>;
+}
+
+const noInterstitial: InterstitialAd = { show: () => Promise.resolve(false) };
+let interstitial: InterstitialAd = noInterstitial;
+
+export function setInterstitialAd(ad: InterstitialAd): void {
+  interstitial = ad;
+}
+
+export const interstitialAd = (): InterstitialAd => interstitial;
+
 /** The label of a reward button: Pro players get the reward without the "watch an ad" part. */
 export const adLabel = (withAd: string, pro: string, owned: { pro: boolean } = getSave().purchases): string => (owned.pro ? pro : withAd);
