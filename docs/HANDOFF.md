@@ -30,6 +30,7 @@ _Last updated: 2026-11-29 (v0.177)_
 - Privacy policy (html + both store md files): new section "Our social media accounts" about PorTres HQ (stats of our own accounts,
   public usernames and text of comments under our posts, kept on our EU server, never shared, removal on request).
 - `.dockerignore` must list every file the site Dockerfile copies (the first site deploy with terms.html failed because it was missing).
+- Landing footer and the privacy page link the terms (`terms` i18n key: en/pl/es).
 - Needs a **Redeploy of the site** in Coolify after the push.
 
 ## v0.171: website on portresgame.com (own server)
