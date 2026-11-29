@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { isNative, openUrl } from '../native';
 import { privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
-import { WIDTH } from '../config';
+import { HEIGHT, WIDTH } from '../config';
 import { DEBUG } from '../debug';
 import { getSave, resetSave, updateSave } from '../save';
 import { applyLightScreen, makeThemeButton, screenHeader, TC, themeText } from '../theme';
@@ -12,6 +12,14 @@ const pair = (name: string, value: string): string => `${T(name)}: ${T(value)}`;
 
 /** The published privacy policy (public/privacy.html on the game's site). */
 export const PRIVACY_URL = 'https://portresgame.com/privacy.html';
+
+/** The PorTres social accounts, linked by the icon row at the bottom of Settings (same links as the landing page). */
+export const SOCIAL_LINKS = [
+  { key: 'social_instagram', url: 'https://www.instagram.com/portresgame' },
+  { key: 'social_tiktok', url: 'https://www.tiktok.com/@portresgame' },
+  { key: 'social_youtube', url: 'https://www.youtube.com/@portresgame' },
+  { key: 'social_x', url: 'https://x.com/portresgame' },
+] as const;
 
 export class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -105,5 +113,23 @@ export class SettingsScene extends Phaser.Scene {
     }, 'secondary', 20);
     // (no room for the note under the debug rows)
     if (!DEBUG) themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Reset clears your progress,\nmatch stats and settings.', { size: 12, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+
+    // Social accounts: a row of brand icons at the bottom; a tap opens the profile in the browser / the platform's app.
+    const ICON = 40;
+    const iconY = HEIGHT - 34;
+    if (!DEBUG) themeText(this, WIDTH / 2, iconY - ICON / 2 - 8, 'FOLLOW PORTRES', { size: 11, color: TC.sub, align: 'center' }).setOrigin(0.5, 1);
+    SOCIAL_LINKS.forEach((s, i) => {
+      const x = WIDTH / 2 + (i - (SOCIAL_LINKS.length - 1) / 2) * (ICON + 18);
+      const icon = this.add.image(x, iconY, s.key).setDisplaySize(ICON, ICON);
+      // the hit area is the whole 128 px texture plus a margin, so a thumb does not need to be precise
+      icon.setInteractive(new Phaser.Geom.Rectangle(-12, -12, 152, 152), Phaser.Geom.Rectangle.Contains);
+      icon.input!.cursor = 'pointer';
+      icon.on('pointerdown', () => icon.setDisplaySize(ICON * 0.9, ICON * 0.9));
+      icon.on('pointerout', () => icon.setDisplaySize(ICON, ICON));
+      icon.on('pointerup', () => {
+        icon.setDisplaySize(ICON, ICON);
+        openUrl(s.url);
+      });
+    });
   }
 }

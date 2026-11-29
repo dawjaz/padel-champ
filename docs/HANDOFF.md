@@ -1,6 +1,15 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.177)_
+_Last updated: 2026-11-29 (v0.178)_
+
+## v0.178: social media icons in Settings (owner, 29.11)
+- A row of four brand icons at the bottom of Settings (Instagram, TikTok, YouTube, X), under a small "FOLLOW PORTRES" label
+  (ES "SIGUE A PORTRES"; the label is hidden in debug mode, where the extra rows leave no room). A tap opens the profile with `openUrl`
+  (in-app browser in the app, a new tab on the web). Links in `SOCIAL_LINKS` (SettingsScene), same as the landing page.
+- Tiles: `public/assets/social/*.png` (128 px, loaded by BootScene from `ASSETS`), built from `design/social/*.svg` with rsvg-convert.
+  Glyphs from Simple Icons 16.39 (CC0), official brand shapes and colours; brand logos used only to link to our own profiles
+  (allowed by their brand guidelines, not game content, so the "original content only" rule is not touched).
+- Checked in 360x640 screenshots (player mode and debug mode); typecheck clean, tests 537 pass.
 
 ## v0.177: one forced ad after a tournament (owner, 29.11: from v1.0, mild limits)
 - Full-screen AdMob interstitial when the player leaves the tournament summary, only if one is already loaded (never a wait).

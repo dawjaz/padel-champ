@@ -37,6 +37,7 @@ export const ES: Record<string, string> = {
   'RESET SAVE': 'BORRAR DATOS',
   'HOW TO PLAY': 'CÓMO JUGAR',
   'PRIVACY POLICY': 'POLÍTICA DE PRIVACIDAD',
+  'FOLLOW PORTRES': 'SIGUE A PORTRES',
   'SOUND': 'SONIDO',
   'AIM': 'APUNTAR',
   'TIMING': 'TIMING',

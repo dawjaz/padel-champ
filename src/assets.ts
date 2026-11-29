@@ -17,6 +17,8 @@ export const ASSETS: { images: AssetEntry[]; audio: AssetEntry[] } = {
     { key: 'logo_bar', path: 'brand/logo_bar.png' },
     { key: 'brand_cracks', path: 'brand/cracks.png' },
     { key: 'start_bg', path: 'brand/start_bg.jpg' },
+    // Links to the PorTres social accounts (Settings); brand tiles built from design/social/.
+    ...['instagram', 'tiktok', 'youtube', 'x'].map((k) => ({ key: `social_${k}`, path: `social/${k}.png` })),
   ],
   audio: [],
 };
