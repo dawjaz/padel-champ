@@ -2,6 +2,32 @@
 
 Lista powstała z kodu gry (każde miejsce, w którym dziś gra coś syntetycznego albo nic). Przy każdym dźwięku: **do czego służy**, **ile wariantów**, **co wpisać w wyszukiwarkę** (po angielsku). Priorytet: **1** = bez tego gra brzmi źle, **2** = mocno podnosi jakość, **3** = ozdoba, można po wydaniu.
 
+## ZAMIANA DŹWIĘKÓW (decyzja właściciela 29.11.2026, stan po v0.180)
+Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus kilka nagrań, które mu się nie podobają.
+
+**Zrobione:**
+- v0.179: wszystkie uderzenia rakietą (flat, smash, serwis, vibora, bandeja, bajada, lob, wolej, dejada) i odbicia od podłogi z „Paddle SFX. Indoors reverb”.
+- v0.180: przyciski i przejścia między ekranami: ciepłe, stłumione „puk” (z nagrania uderzenia, mocno przytłumione) zamiast piknięcia (`ui_select`).
+- v0.180: serwis: piłka opadająca przed uderzeniem to cichy dźwięk odbicia od kortu (było piknięcie).
+- v0.180: uderzenia w obozie i przy wybieganiu za kort: nagranie flat zamiast dwóch syntetycznych nut (`sfx('hit')`).
+
+**Do wymiany (potrzebne nowe nagrania, w kolejności ważności):**
+| Co | Teraz | Czego szukać | Odpowiednik na liście niżej |
+|---|---|---|---|
+| Reakcja publiczności po punkcie i po meczu | oklaski z audytorium, brzmią jak koncert | **mała hala sportowa**: krótkie, rzadsze oklaski, kilka okrzyków, bez wiwatów koncertowych | D3, D6, D1 |
+| Powerful Smash | sekwencja z nagrania właściciela | narastający świst, głęboki huk, trzask i dzwonienie szyby | A10 |
+| Odbicie od szyby | nagranie właściciela | głuchy „tonk” z krótkim dzwonieniem szkła, 3 siły | A6 |
+| Krata (siatka ogrodzenia) | nagranie właściciela | metaliczny grzechot luźnej kraty | A7 |
+| Rzut monetą | Freesound 677853 | rzut + wirowanie + lądowanie na stole, ciepły, nie „ping” | E5 |
+| Siatka (taśma) | syntetyczna | głuche uderzenie w linę i taśmę | A8 |
+| Punkt / gem / wygrana / przegrana (`point`, `win`, `lose`) | syntetyczne nuty | krótkie, ciepłe sygnały i fanfary (miękkie, nie 8-bitowe) | E7–E11 |
+| Litery w dymkach (`type`) | syntetyczny tyk | bardzo cichy, miękki tyk | E20 |
+| Lądowanie monety (zapas, gdy brak nagrania) | syntetyczne | jak wyżej, rzut monetą | E5 |
+
+Zasady bez zmian: CC0, CC-BY (z autorem), licencja komercyjna potwierdzona przez właściciela, albo własne nagrania. Każde źródło trafia do `docs/ASSETS.md`.
+
+---
+
 ## Zasady wyboru (ważne dla sklepów)
 - Licencja: tylko **CC0**, **CC-BY** (wtedy zapisuję autora i dopisuję w grze) albo płatna licencja komercyjna. **Nigdy "NonCommercial"** i nigdy nagrania z gier, filmów czy telewizji.
 - Przy każdym pliku zapisz: nazwa, link, autor, licencja (arkusz wystarczy). Ja wgrywam je do gry i prowadzę rejestr.

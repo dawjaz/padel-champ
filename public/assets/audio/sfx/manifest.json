@@ -62,5 +62,9 @@
   ],
   "special": [
     "special_01.wav"
+  ],
+  "ui_select": [
+    "ui_select_01.wav",
+    "ui_select_02.wav"
   ]
 }

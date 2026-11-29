@@ -1,6 +1,15 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.179)_
+_Last updated: 2026-11-29 (v0.180)_
+
+## v0.180: warm UI tap, serve bounce, recorded camp hits (owner, 29.11: everything synthetic must go)
+- Buttons and screen changes (`sfx('select')`): two recorded "puk" taps (`ui_select_01/02`, first 90 ms of a soft hit, low-passed at
+  1.1 kHz, gated; `tools/make_ui_click.py`). The square-wave beep only plays until the files have loaded.
+- Serve: the ball dropping before the hit plays a soft floor bounce (`impactSound('floor', 0.22)`) instead of a low beep.
+- `sfx('hit')` (camp drills, run-out) plays the flat-shot recording.
+- Owner's replacement list (crowd sounds like a concert, power smash, glass, mesh, coin flip, net, point/win/lose jingles, speech tick):
+  **docs/SOUNDS.md, section "ZAMIANA DŹWIĘKÓW"**. They need new recordings.
+
 
 ## v0.179: new shot sounds from "Paddle SFX. Indoors reverb" (owner, 29.11)
 - Every shot kind (flat, smash, serve, vibora, bandeja, bajada, lob, volley, dejada) now plays cuts from the YouTube video

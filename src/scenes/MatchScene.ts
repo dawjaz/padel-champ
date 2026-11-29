@@ -2402,7 +2402,7 @@ export class MatchScene extends Phaser.Scene {
         this.setBall(at.x, at.z, h, false);
         if (!bounced && ms >= DROP_MS) {
           bounced = true;
-          sfx('select', 0.35);
+          impactSound('floor', 0.22);   // the serve: a soft bounce on the turf before the hit
         }
         if (ms >= SERVE_DUE_MS) {
           tick.remove();
@@ -3063,7 +3063,7 @@ export class MatchScene extends Phaser.Scene {
       }
       this.announce('RUN OUT!', '#4ade80', useDoor ? `${runner.name} fires it through the door` : `${runner.name} gets it back`);
       this.say(useDoor ? `${runner.name} plays it flat through the door! The rally goes on, under heavy pressure.` : `${runner.name} gets it back from outside the court! The rally goes on.`);
-      sfx('hit');
+      impactSound('hit_flat', 0.85);
       this.swing(id, null);
       const from = { x: this.ballFloor.x, z: this.ballFloor.z, h: this.ballH };
       let state = r.state;

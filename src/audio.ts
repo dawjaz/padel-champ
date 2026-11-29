@@ -77,6 +77,10 @@ export function sfx(name: SfxName, pitch = 1): void {
     // Recordings first (manifest kinds coin_flip): the recorded flip includes the landing, so the synthesised landing stays quiet.
     loadSamples(c);
     if (name === 'coinLand' && c.currentTime < coinQuietUntil) return;
+    // Buttons and screen changes: a soft recorded tap instead of the square-wave beep (synthesised beep only until it has loaded).
+    if (name === 'select' && playSample(c, 'ui_select', 0.6, 0.8 * pitch)) return;
+    // A racket hit outside the match engine (camp drills, run-outs): the flat-shot recording instead of two square-wave notes.
+    if (name === 'hit' && (playSample(c, 'hit_flat', 0.8) || playSample(c, 'racket_strong', 0.8))) return;
     if (name === 'coinFlip' && playSample(c, 'coin_flip', 1)) {
       coinQuietUntil = c.currentTime + 3;
       return;
@@ -107,8 +111,8 @@ import type { HitKind, RacketKind } from './sfxKind';
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
 export type ImpactKind = 'racket' | 'floor' | 'glass' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
-/** Recorded non-ball sounds (same manifest): the coin toss, the crowd after a point and at the end of a match, a special shot's cut-in. */
-export type UiSample = 'coin_flip' | 'crowd_point' | 'crowd_match' | 'special';
+/** Recorded non-ball sounds (same manifest): the button click (a warm, muffled tap), the coin toss, the crowd after a point and at the end of a match, a special shot's cut-in. */
+export type UiSample = 'coin_flip' | 'crowd_point' | 'crowd_match' | 'special' | 'ui_select';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
