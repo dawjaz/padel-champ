@@ -1,0 +1,74 @@
+import Phaser from 'phaser';
+import { WIDTH } from '../config';
+import { isNative } from '../native';
+import { getSave } from '../save';
+import { PRODUCT } from '../monetization';
+import { buy, priceOf, restore, storeReady } from '../purchases';
+import { toast } from '../adFlow';
+import { sfx } from '../audio';
+import { drawBall } from '../art/uiArt';
+import { applyLightScreen, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
+
+/** PorTres Pro (one-time purchase): every ad reward without the ad. Buy and RESTORE PURCHASES live here. */
+export class ProScene extends Phaser.Scene {
+  private busy = false;
+
+  constructor() {
+    super('ProScene');
+  }
+
+  create(): void {
+    this.busy = false;
+    applyLightScreen(this);
+    screenHeader(this, 'PorTres Pro', { onBack: () => this.scene.start('SettingsScene') });
+    const owned = getSave().purchases.pro;
+
+    const card = this.add.graphics().setPosition(16, 78);
+    drawCard(card, WIDTH - 32, 250, { radius: 18, fill: owned ? TC.gold : TC.white, shadow: 4 });
+    drawBall(this.add.graphics(), WIDTH / 2, 118, 22);
+    themeText(this, WIDTH / 2, 162, 'PORTRES PRO', { size: 26, color: TC.navy, font: 'display' });
+    themeText(this, WIDTH / 2, 192, 'EVERY AD REWARD, NO AD', { size: 13, color: TC.orange, font: 'display' });
+    const perks = ['+1 camp try each week', 'x2 coins in the camp', 'x2 match coins after a tournament', 'Support a one-person studio'];
+    perks.forEach((s, i) => {
+      const y = 224 + i * 24;
+      drawBall(this.add.graphics(), 52, y, 6);
+      themeText(this, 66, y, s, { size: 12, color: TC.navy, origin: [0, 0.5] });
+    });
+
+    if (owned) {
+      themeText(this, WIDTH / 2, 372, 'YOU HAVE PRO. THANK YOU!', { size: 16, color: TC.navy, font: 'display' });
+    } else if (!isNative()) {
+      themeText(this, WIDTH / 2, 372, 'AVAILABLE IN THE APP', { size: 14, color: TC.sub, font: 'display' });
+    } else if (!storeReady()) {
+      themeText(this, WIDTH / 2, 372, 'COMING SOON', { size: 14, color: TC.sub, font: 'display' });
+    } else {
+      const price = priceOf(PRODUCT.pro);
+      makeThemeButton(this, WIDTH / 2, 376, 260, 54, price ?? '...', () => {
+        if (this.busy || !price) return;
+        this.busy = true;
+        void buy(PRODUCT.pro).then((r) => {
+          this.busy = false;
+          if (r === 'bought') {
+            sfx('win');
+            this.scene.restart();
+          } else if (r === 'failed') toast(this, 'THE PURCHASE DID NOT GO THROUGH', 420);
+        });
+      }, 'primary', 22);
+      themeText(this, WIDTH / 2, 414, 'One-time purchase, no subscription.', { size: 10, color: TC.sub });
+    }
+
+    if (isNative() && storeReady()) {
+      makeThemeButton(this, WIDTH / 2, 470, 260, 40, 'RESTORE PURCHASES', () => {
+        if (this.busy) return;
+        this.busy = true;
+        void restore().then((ok) => {
+          this.busy = false;
+          if (!ok) toast(this, 'COULD NOT REACH THE STORE', 510);
+          else if (getSave().purchases.pro) this.scene.restart();
+          else toast(this, 'NO PURCHASES FOUND', 510);
+        });
+      }, 'secondary', 15);
+    }
+    themeText(this, WIDTH / 2, 600, 'Ads are always optional: nothing in the game\nneeds an ad or a purchase.', { size: 10, color: TC.sub, align: 'center' });
+  }
+}

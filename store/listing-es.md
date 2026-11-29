@@ -74,7 +74,7 @@ _El mismo texto que la descripción completa de Google Play de arriba._
 **Primary category:** Juegos — subcategorías Deportes, Estrategia
 **Age rating:** rellenar el cuestionario (4+ previsto)
 **Privacy policy URL:** https://portresgame.com/privacy.html#es
-**App privacy ("nutrition label"):** Datos no recopilados (cierto en esta versión: ver `store/privacy-policy-es.md`)
+**App privacy ("nutrition label"):** ya NO "Datos no recopilados" (v0.176 incluye AdMob y RevenueCat): respuestas en `docs/MONETIZATION.md`.
 
 ---
 

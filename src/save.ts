@@ -12,6 +12,7 @@ import { newProfile, sanitizeProfile, type Profile } from './career/profile';
 import { newTips, sanitizeTips, type TipState } from './tutorial/lessons';
 import { sanitizeCutHistory, type CutHistory, type CutMode } from './art/cutscenes';
 import { parseLang, setLang, type Lang } from './i18n';
+import { newPurchases, sanitizePurchases, type Purchases } from './monetization';
 
 export interface SaveData {
   version: 2;
@@ -37,6 +38,8 @@ export interface SaveData {
   cuts: CutHistory;
   /** The tutorial tips seen so far and whether they are switched off (see tutorial/lessons.ts). */
   tips: TipState;
+  /** In-app purchases the player owns (see monetization.ts). Kept by RESET SAVE: they were paid for. */
+  purchases: Purchases;
 }
 
 export interface KeyValueStore {
@@ -49,7 +52,7 @@ export interface KeyValueStore {
 const KEY = 'padel-champ-26:save';
 
 export function defaultSave(): SaveData {
-  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips() };
+  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases() };
 }
 
 function count(v: unknown): number {
@@ -84,6 +87,7 @@ export function parseSave(raw: string | null): SaveData {
       campGoals: sanitizeCampGoals(p?.campGoals),
       cuts: sanitizeCutHistory(p?.cuts),
       tips: sanitizeTips(p?.tips, p?.settings?.tutorialSeen === true),
+      purchases: sanitizePurchases(p?.purchases),
     };
   } catch {
     return base;
@@ -132,10 +136,12 @@ export function updateSave(fn: (data: SaveData) => SaveData, store: KeyValueStor
 
 export function resetSave(store: KeyValueStore | null = defaultStore()): SaveData {
   // The language is a choice of the player, not progress: a reset keeps it.
-  const language = getSave(store).settings.language;
-  cache = { ...defaultSave(), settings: { ...defaultSave().settings, language } };
+  // Purchases are not progress either: they were paid for, so a reset keeps them.
+  const { settings: { language }, purchases } = getSave(store);
+  cache = { ...defaultSave(), settings: { ...defaultSave().settings, language }, purchases };
   try {
     store?.removeItem(KEY);
+    if (cache.purchases.pro) store?.setItem(KEY, JSON.stringify(cache));
   } catch {
     // ignore
   }

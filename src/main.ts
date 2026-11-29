@@ -40,6 +40,7 @@ import { TutorialScene } from './scenes/TutorialScene';
 import { TipScene } from './scenes/TipScene';
 import { SeasonEndScene } from './scenes/SeasonEndScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { ProScene } from './scenes/ProScene';
 import { TitleScene } from './scenes/TitleScene';
 import { SplashScene } from './scenes/SplashScene';
 import { StudioScene } from './scenes/StudioScene';
@@ -63,7 +64,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene in the list starts automatically.
-  scene: [BootScene, StudioScene, SplashScene, StartScene, TitleScene, SettingsScene, CharacterScene, SpecialScene, GearScene, ShopScene, PackScene, CalendarScene, BracketScene, PartnerScene, MatchScene, ResultScene, AchievementsScene, CupsScene, CampScene, MinigameScene, CampResultScene, CampGoalsScene, DailyScene, WeeklyScene, MapScene, RankingScene, ConfirmScene, NameEditScene, CollectionScene, TutorialScene, TipScene, SeasonEndScene, CutsceneScene],
+  scene: [BootScene, StudioScene, SplashScene, StartScene, TitleScene, SettingsScene, ProScene, CharacterScene, SpecialScene, GearScene, ShopScene, PackScene, CalendarScene, BracketScene, PartnerScene, MatchScene, ResultScene, AchievementsScene, CupsScene, CampScene, MinigameScene, CampResultScene, CampGoalsScene, DailyScene, WeeklyScene, MapScene, RankingScene, ConfirmScene, NameEditScene, CollectionScene, TutorialScene, TipScene, SeasonEndScene, CutsceneScene],
 });
 
 

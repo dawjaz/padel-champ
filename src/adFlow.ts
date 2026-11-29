@@ -1,0 +1,30 @@
+import Phaser from 'phaser';
+import { WIDTH } from './config';
+import { rewardedAd } from './ads';
+import { TC, themeText } from './theme';
+
+let busy = false;
+
+/** A short note over the screen that fades away. */
+export function toast(scene: Phaser.Scene, text: string, y = 600): void {
+  const t = themeText(scene, WIDTH / 2, y, text, { size: 11, color: TC.orange, font: 'display', align: 'center' }).setDepth(9500);
+  scene.tweens.add({ targets: t, alpha: 0, delay: 1600, duration: 400, onComplete: () => t.destroy() });
+}
+
+/**
+ * The flow behind every "watch an ad" button: no ad loaded -> a note and nothing else; otherwise the ad, and `onReward` only
+ * when it was watched to the end. A second tap while an ad is up is ignored. Pro players get the reward at once (see ads.ts).
+ */
+export function watchAd(scene: Phaser.Scene, onReward: () => void, noteY = 600): void {
+  if (busy) return;
+  const ad = rewardedAd();
+  if (!ad.available()) {
+    toast(scene, 'NO AD RIGHT NOW. TRY AGAIN LATER.', noteY);
+    return;
+  }
+  busy = true;
+  void ad.show().then((ok) => {
+    busy = false;
+    if (ok && scene.sys.isActive()) onReward();
+  });
+}

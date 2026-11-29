@@ -1,0 +1,89 @@
+// Google AdMob in the Android / iOS app (Capacitor plugin @capacitor-community/admob). Only rewarded ads.
+// Order (Google's rules for the EEA, UK, Switzerland): ask for consent with Google's UMP form first, start the ads SDK only when
+// `canRequestAds` is true. The player can change the choice later in Settings > PRIVACY OPTIONS.
+// Ad units: monetization.ts (Google's test units until the owner fills in the real ones).
+
+import { Capacitor } from '@capacitor/core';
+import { AdMob, AdmobConsentStatus, MaxAdContentRating, RewardAdPluginEvents, type AdmobConsentInfo } from '@capacitor-community/admob';
+import { setRewardedAd, type RewardedAd } from './ads';
+import { rewardedUnit, type AdPlatform } from './monetization';
+
+let ready = false;
+let loaded = false;
+let loading = false;
+let privacyOptions = false;
+
+const platform = (): AdPlatform => (Capacitor.getPlatform() === 'ios' ? 'ios' : 'android');
+
+/** Loads the next rewarded ad in the background (one is always kept ready). */
+async function preload(): Promise<void> {
+  if (!ready || loaded || loading) return;
+  loading = true;
+  try {
+    await AdMob.prepareRewardVideoAd(rewardedUnit(platform()));
+    loaded = true;
+  } catch {
+    loaded = false;
+    // no fill or no network: try again in a minute
+    setTimeout(() => void preload(), 60_000);
+  } finally {
+    loading = false;
+  }
+}
+
+const admobRewarded: RewardedAd = {
+  available: () => ready && loaded,
+  async show(): Promise<boolean> {
+    if (!ready || !loaded) return false;
+    loaded = false;
+    let rewarded = false;
+    const handle = await AdMob.addListener(RewardAdPluginEvents.Rewarded, () => {
+      rewarded = true;
+    });
+    try {
+      // resolves when the ad closes; the reward event came before it if the player watched to the end
+      await AdMob.showRewardVideoAd();
+    } catch {
+      rewarded = false;
+    } finally {
+      void handle.remove();
+      void preload();
+    }
+    return rewarded;
+  },
+};
+
+/** App start: consent (UMP), then the SDK and the first ad. Safe to call in a browser (does nothing). */
+export async function initAds(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  // In the app a reward always needs a real ad (or Pro): until one is loaded the buttons say "no ad right now".
+  setRewardedAd(admobRewarded);
+  try {
+    await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.Teen });
+    let info = await AdMob.requestConsentInfo();
+    if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) info = await AdMob.showConsentForm();
+    privacyOptions = info.privacyOptionsRequirementStatus === ('REQUIRED' as AdmobConsentInfo['privacyOptionsRequirementStatus']);
+    if (!info.canRequestAds) return;
+    ready = true;
+    void preload();
+  } catch {
+    // no ads this session (offline, SDK error): the reward buttons say "no ad right now"; the game itself never waits for an ad
+  }
+}
+
+/** Settings shows PRIVACY OPTIONS only where the law asks for it (UMP says so). */
+export const privacyOptionsRequired = (): boolean => privacyOptions;
+
+/** Opens Google's form where the player changes the ad consent. */
+export async function showPrivacyOptions(): Promise<void> {
+  try {
+    await AdMob.showPrivacyOptionsForm();
+    const info = await AdMob.requestConsentInfo();
+    if (info.canRequestAds && !ready) {
+      ready = true;
+      void preload();
+    }
+  } catch {
+    /* form not available */
+  }
+}

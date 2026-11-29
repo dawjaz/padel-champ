@@ -9,8 +9,7 @@ PorTres: Padel Career ("the game") is made by Dawid Jaz, who is responsible for 
 Contact: portresgame@gmail.com. Website: https://portresgame.com.
 
 ## In short
-The game does not collect any personal data. There is no account, no sign-in, no analytics, no advertising and no
-in-app purchase in the current version, and nothing about you or your device is sent to us or to anyone else.
+The game itself collects no personal data: there is no account and no sign-in, and your progress stays on your device. The **Android and iOS apps** show optional rewarded ads (Google AdMob) and offer an optional one-time purchase (PorTres Pro, handled by the app store and RevenueCat). These services process some device data, described below; in the EU, UK and Switzerland the app asks for your consent before any ad is personalised. The web version has no ads and no purchases.
 
 ## What the game stores, and where
 Your progress and settings (your player, career, gear, trophies, statistics, sound and other options) are saved
@@ -19,7 +18,7 @@ device. You can delete them at any time with Settings › RESET SAVE, by uninsta
 clearing the site's data.
 
 ## Network
-The installed app works offline.
+The game itself works offline. The apps connect to the internet only to load ads and to talk to the app store about purchases (see below).
 
 The game's website, **portresgame.com**, runs on a server we rent from Contabo in the European Union (Germany). Visits
 pass through Cloudflare, which protects the site against attacks and delivers it faster. To do this, Cloudflare and our
@@ -35,25 +34,27 @@ GitHub's servers, and GitHub may record technical data such as your IP address f
 in the GitHub Privacy Statement (https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 We do not receive those records.
 
+## Advertising (apps only)
+The apps show **rewarded ads** only when you choose to watch one for a reward (for example an extra camp try or double coins); nothing in the game requires it. The ads come from **Google AdMob** (Google Ireland Limited / Google LLC). To deliver ads, measure them and prevent fraud, Google processes your device's advertising identifier (Android advertising ID; on iOS only if you allow tracking, which this app does not ask for), your IP address, approximate location derived from it, device and app information and how you interact with ads. In the EEA, UK and Switzerland the app shows Google's consent form (a Google-certified consent platform, IAB TCF) on first start: you choose whether ads may be personalised; without consent Google serves non-personalised or limited ads. You can change your choice at any time in Settings › AD CONSENT. Legal basis: your consent (Art. 6(1)(a) GDPR) for personalised ads and the storage of identifiers, our legitimate interest (Art. 6(1)(f)) in funding a free game with non-personalised ads and preventing fraud. Ads are limited to content rated for teens. You can also reset or delete the advertising ID in your phone's settings. Google's policy: https://policies.google.com/technologies/partner-sites.
+
+## In-app purchase (apps only)
+PorTres Pro is a one-time purchase. Payment is handled entirely by **Google Play** or the **Apple App Store**; we never see your card or payment details. To check that a purchase is valid and to restore it on a new device, the app uses **RevenueCat** (RevenueCat, Inc., USA), which receives the store's purchase receipt, an anonymous app user ID it creates, the product bought, its price and currency, the country of the store and basic device data. Legal basis: performance of the purchase contract (Art. 6(1)(b) GDPR). RevenueCat is bound by the EU Standard Contractual Clauses for transfers to the USA. RevenueCat's policy: https://www.revenuecat.com/privacy. The stores keep their own records of your purchases under their own policies.
+
 ## Permissions
-The game asks for no permissions (no camera, microphone, location, contacts or files).
+The game asks for no permissions such as camera, microphone, location, contacts or files. The Android app declares internet access and the advertising ID permission used by the ads SDK.
 
 ## Children
-The game is suitable for all ages. Because it collects no personal data, it collects none from children either.
+The game is not directed at children under 13, and the ads are limited to content suitable for teens. We do not knowingly collect personal data from children; if you believe a child has used the purchase or ad features, contact us.
 
 ## Third parties
-The game includes no third-party services or software development kits that collect data. Its fonts are bundled
-with the game and are not loaded from other servers.
+The apps include the Google Mobile Ads SDK with Google's User Messaging Platform (ads and consent) and the RevenueCat SDK (purchases), described above. The web version includes neither. The game's fonts are bundled and not loaded from other servers.
 
 ## Our social media accounts
 
 We run an internal, password-protected dashboard (PorTres HQ) that reads statistics of **our own** PorTres accounts on Instagram, TikTok, YouTube and X through their official APIs: follower counts and the views, likes, comments and shares of our posts. To answer comments, it also stores the public username and text of comments left under our posts. This data is used only to run our accounts, is kept on our server in the EU, is never sold or shared, and is not combined with the game. If you want a comment of yours removed from it, write to portresgame@gmail.com.
 
 ## Your rights
-Under the GDPR and similar laws you can ask to see, correct or delete personal data held about you. We hold none, but you
-are welcome to contact us at the address above with any question.
+Under the GDPR and similar laws you can ask to see, correct or delete personal data, object to processing based on legitimate interest, withdraw consent at any time (Settings › AD CONSENT) and complain to a supervisory authority (in Poland: the President of the Personal Data Protection Office, UODO). We hold no personal data ourselves; requests about ad or purchase data can be sent to us and we will pass them on, or directly to Google or RevenueCat.
 
 ## Changes
-If a future version adds features that handle personal data (for example an online ranking, advertising or purchases),
-this policy will be updated **before** that version is released, and the game will ask for your consent where the law
-requires it. The effective date above shows when the policy last changed.
+If a future version adds features that handle personal data (for example an online ranking), this policy will be updated **before** that version is released. The effective date above shows when the policy last changed.

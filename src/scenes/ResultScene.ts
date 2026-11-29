@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { T } from '../i18n';
 import { SPECIALS } from '../game/catalog';
 import { WIDTH } from '../config';
-import { getSave } from '../save';
+import { getSave, updateSave } from '../save';
+import { adLabel } from '../ads';
+import { watchAd } from '../adFlow';
 import { tournamentActive } from '../career/careerFlow';
 import type { SideIndex } from '../game/types';
 import { rivalLine } from '../career/rivals';
@@ -97,6 +99,18 @@ export class ResultScene extends Phaser.Scene {
       line.lineBetween(24, 365, WIDTH - 24, 365);
       rowLabel(387, 'TOTAL', TC.navy, 15);
       rewardRow(this, 118, 387, [{ kind: 'coin', text: `+${total.coins}` }, { kind: 'xp', text: `+${total.xp}` }], { size: 17, left: true, gap: 12, color: TC.orange });
+      // A rewarded ad doubles what the matches paid in coins (once, on this screen; the placing prize is never doubled).
+      if (fin.matches.coins > 0) {
+        const extra = fin.matches.coins;
+        const b = makeThemeButton(this, WIDTH - 70, 349, 88, 26, adLabel('x2: WATCH AD', 'x2  (PRO)'), () => {
+          watchAd(this, () => {
+            updateSave((d) => ({ ...d, profile: { ...d.profile, coins: d.profile.coins + extra } }));
+            for (const o of b.parts) o.destroy();
+            themeText(this, WIDTH - 70, 349, T('+{0} COINS', extra), { size: 12, color: TC.orange, font: 'display' });
+            sfx('win');
+          }, 296);
+        }, 'blue', 10);
+      }
     }
 
     const prof = getSave().profile;

@@ -2,6 +2,8 @@ import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { SplashScreen } from '@capacitor/splash-screen';
+import { initAds } from './adsNative';
+import { initPurchases } from './purchases';
 
 /** True inside the Android / iOS app (Capacitor), false in a normal browser. */
 export const isNative = (): boolean => Capacitor.isNativePlatform();
@@ -20,6 +22,9 @@ export function initNative(currentScene: () => string | undefined): void {
   lockPortrait();
   if (!isNative()) return;
   void SplashScreen.hide();
+  // Ads (consent form first) and the store run in the background; the game never waits for them.
+  void initAds();
+  void initPurchases();
   void App.addListener('backButton', () => {
     const s = currentScene();
     if (s === 'StartScene' || s === 'TitleScene') void App.exitApp();

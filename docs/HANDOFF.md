@@ -1,6 +1,19 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.171 + site pages)_
+_Last updated: 2026-11-29 (v0.176)_
+
+## v0.176: rewarded ads (AdMob) and PorTres Pro (RevenueCat)
+- Model: free game, rewarded ads only, one-time purchase **PorTres Pro** (every ad reward without the ad). All details,
+  the owner's checklist and the store form answers: **docs/MONETIZATION.md**.
+- New: `src/monetization.ts` (ids, keys, products; tested), `src/adsNative.ts` (AdMob + Google UMP consent), `src/purchases.ts`
+  (RevenueCat), `src/adFlow.ts` (button flow), `src/scenes/ProScene.ts`. `src/ads.ts` now gives Pro players the reward at once.
+- Placements: camp +1 try and x2 coins (existed, now real ads), new "x2" on the match coins in the tournament summary.
+- Settings: PORTRES PRO row; AD CONSENT next to PRIVACY POLICY where UMP requires it (app only). Debug mode drops the reset note (room).
+- Save: `purchases` (kept by RESET SAVE). Native: AdMob app id (Google TEST id) in AndroidManifest and Info.plist, SKAdNetwork id;
+  `npm run build:app` synced both plugins (Package.swift, gradle).
+- **Test ads until the owner has an AdMob account**; purchases off until the RevenueCat keys are set (PRO screen says COMING SOON).
+- Privacy policy (html + both md) and store listings updated for AdMob and RevenueCat; target audience 13+.
+- Tests 532 pass, typecheck clean; Settings, Pro and Result screens checked in 360x640 screenshots. Not built natively here.
 
 ## 2026-11-29: Terms of Service page, privacy note on PorTres HQ
 - New **`public/terms.html`** (served at `https://portresgame.com/terms.html`, copied by `site/Dockerfile`): short terms for the game,

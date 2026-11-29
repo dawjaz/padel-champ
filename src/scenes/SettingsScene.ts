@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { openUrl } from '../native';
+import { isNative, openUrl } from '../native';
+import { privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
 import { WIDTH } from '../config';
 import { DEBUG } from '../debug';
 import { getSave, resetSave, updateSave } from '../save';
@@ -77,9 +78,16 @@ export class SettingsScene extends Phaser.Scene {
     y += BTN + GAP;
 
     // The privacy policy lives on the game's web page (it opens in the browser; the Spanish page for the Spanish edition).
-    makeThemeButton(this, WIDTH / 2, y, 260, BTN, 'PRIVACY POLICY', () => {
-      openUrl(PRIVACY_URL + (getLang() === 'es' ? '#es' : ''));
-    }, 'blue', 19);
+    // In the app, where the ad consent law applies (UMP says so), PRIVACY OPTIONS reopens Google's consent form next to it.
+    const policy = (): void => openUrl(PRIVACY_URL + (getLang() === 'es' ? '#es' : ''));
+    if (isNative() && privacyOptionsRequired()) {
+      makeThemeButton(this, WIDTH / 2 - 66, y, 128, BTN, 'PRIVACY POLICY', policy, 'blue', 12);
+      makeThemeButton(this, WIDTH / 2 + 66, y, 128, BTN, 'AD CONSENT', () => void showPrivacyOptions(), 'blue', 12);
+    } else makeThemeButton(this, WIDTH / 2, y, 260, BTN, 'PRIVACY POLICY', policy, 'blue', 19);
+    y += BTN + GAP;
+
+    // PorTres Pro: buy it or restore it (see ProScene).
+    makeThemeButton(this, WIDTH / 2, y, 260, BTN, getSave().purchases.pro ? 'PORTRES PRO (ACTIVE)' : 'PORTRES PRO', () => this.scene.start('ProScene'), 'primary', 19);
     y += BTN + GAP;
 
     let armed = false;
@@ -95,6 +103,7 @@ export class SettingsScene extends Phaser.Scene {
       reset.text.setText(T('SAVE RESET'));
       reset.text.setColor('#0b2a5b');
     }, 'secondary', 20);
-    themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Reset clears your progress,\nmatch stats and settings.', { size: 12, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+    // (no room for the note under the debug rows)
+    if (!DEBUG) themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Reset clears your progress,\nmatch stats and settings.', { size: 12, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
   }
 }

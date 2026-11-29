@@ -6,7 +6,8 @@ import { addCampTrial, dayKey } from '../career/daily';
 import { addWeeklyCampTrial, weekKey } from '../career/weekly';
 import { campGame, finishTry, starsFor, type CampGameId, type CampReward } from '../career/camp';
 import { consumableById } from '../career/gear';
-import { rewardedAd } from '../ads';
+import { adLabel } from '../ads';
+import { watchAd } from '../adFlow';
 import { getSave, updateSave } from '../save';
 import { sfx } from '../audio';
 import { applyLightScreen, drawCard, makeThemeButton, rewardRow, screenHeader, TC, themeText } from '../theme';
@@ -83,10 +84,7 @@ export class CampResultScene extends Phaser.Scene {
     } else {
       themeText(this, WIDTH / 2, 280, 'COLLECT YOUR REWARD', { size: 12, color: TC.sub, font: 'display' });
       makeThemeButton(this, WIDTH / 2, 396, 300, 50, 'COLLECT', () => this.collect(false), 'primary', 18);
-      makeThemeButton(this, WIDTH / 2, 456, 300, 44, 'x2 COINS: WATCH AN AD', () => {
-        if (!rewardedAd().available()) return;
-        void rewardedAd().show().then((ok) => this.collect(ok));
-      }, 'blue', 14);
+      makeThemeButton(this, WIDTH / 2, 456, 300, 44, adLabel('x2 COINS: WATCH AN AD', 'x2 COINS  (PRO)'), () => watchAd(this, () => this.collect(true), 500), 'blue', 14);
     }
   }
 }

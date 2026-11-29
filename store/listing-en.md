@@ -47,7 +47,9 @@ Plays offline. No account needed.
 
 **Category:** Games › Sports
 **Tags (choose in Play Console):** Sports, Racket sports, Tactics, Single player, Offline, Stylized
-**Content rating:** fill in the IARC questionnaire (no violence, no gambling, no user content, no data shared: expected PEGI 3 / Everyone)
+**Content rating:** fill in the IARC questionnaire (no violence, no gambling, no user content; answer YES to "in-app purchases" and to ads). Expected PEGI 3 / Everyone with the "In-Game Purchases" notice.
+**Contains ads:** YES (rewarded ads, Google AdMob). **Target audience:** 13+ (not children: an audience under 13 puts the game in the Families programme, with stricter ad rules).
+**Data safety:** see `docs/MONETIZATION.md` (Device or other IDs, approximate location, app interactions, purchase history; shared with Google AdMob and RevenueCat; encrypted in transit; no account to delete).
 **Contact email:** portresgame@gmail.com
 **Privacy policy URL:** https://portresgame.com/privacy.html
 
@@ -79,7 +81,7 @@ _Same text as the Google Play full description above._
 **Age rating:** fill in the questionnaire (expected 4+)
 **Support URL:** https://portresgame.com (the page links the contact email)
 **Privacy policy URL:** https://portresgame.com/privacy.html
-**App privacy ("nutrition label"):** Data Not Collected (true for this version: see `store/privacy-policy.md`)
+**App privacy ("nutrition label"):** NOT "Data Not Collected" any more (v0.176 has AdMob and RevenueCat): see `docs/MONETIZATION.md` for the answers. No ATT prompt (the app does not ask to track).
 
 **Screenshots**
 - iPhone 6.9" 1320 × 2868: `store/screenshots/ios-6.9/` (required; 3 to 10)
@@ -91,5 +93,5 @@ _Same text as the Google Play full description above._
 - **Names that belong to others.** The division names are now the game's own ("PT Rise / Bronze / Silver / Gold / Platinum", "PT Premier II / I",
   "Grand Slam Cup"; v0.166). The owner decided to keep the gear brands Bavolé, Toropad, Noctra, Adaro, Hedron and Syrix as they are.
   They read like real padel brands, so recheck them once more before the store review. The store text above avoids all of them.
-- Ads and in-app purchases are not in the game yet. When they come, update this text, the privacy policy and both stores' data forms.
+- Ads and the PorTres Pro purchase are in the app since v0.176 (privacy policy updated). Before submitting: real AdMob ids, RevenueCat keys, the product `portres_pro` in both stores, `app-ads.txt` on the website, and the data forms (all in `docs/MONETIZATION.md`).
 - The Spanish listing is `listing-es.md` (same limits, checked by the same script); the privacy page has both languages.

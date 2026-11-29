@@ -3,7 +3,8 @@ import { T } from '../i18n';
 import { showTip } from '../tutorial/tips';
 import { WIDTH } from '../config';
 import { CAMP, CAMP_GAMES, campNow, campOpen, canTry, grantExtraTry, nextMilestone, startTry, type CampGameId } from '../career/camp';
-import { rewardedAd } from '../ads';
+import { adLabel } from '../ads';
+import { watchAd } from '../adFlow';
 import { goalsWaiting } from '../career/campGoals';
 import { dayKey } from '../career/daily';
 import { weekKey } from '../career/weekly';
@@ -54,14 +55,13 @@ export class CampScene extends Phaser.Scene {
     // no tries left: one more for a rewarded ad (once a week)
     if (open && c.triesLeft === 0) {
       const more = c.extraUsed < CAMP.extraTriesPerWeek;
-      const b = makeThemeButton(this, WIDTH / 2, 572, 300, 42, more ? '+1 TRY: WATCH AN AD' : 'NO TRIES LEFT: COME BACK NEXT WEEK', () => {
-        if (!more || !rewardedAd().available()) return;
-        void rewardedAd().show().then((ok) => {
-          if (!ok) return;
+      const b = makeThemeButton(this, WIDTH / 2, 572, 300, 42, more ? adLabel('+1 TRY: WATCH AN AD', '+1 TRY  (PRO)') : 'NO TRIES LEFT: COME BACK NEXT WEEK', () => {
+        if (!more) return;
+        watchAd(this, () => {
           const next = grantExtraTry(getSave().profile);
           if (next) updateSave((d) => ({ ...d, profile: next }));
           this.scene.restart();
-        });
+        }, 598);
       }, more ? 'blue' : 'secondary', 13);
       if (!more) b.text.setAlpha(0.6);
     }
