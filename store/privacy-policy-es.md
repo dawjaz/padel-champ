@@ -46,6 +46,10 @@ El juego es apto para todas las edades. Como no recopila datos personales, tampo
 El juego no incluye servicios de terceros ni kits de desarrollo que recopilen datos. Sus tipografías vienen incluidas en el
 juego y no se cargan desde otros servidores.
 
+## Nuestras cuentas en redes sociales
+
+Usamos un panel interno protegido con contraseña (PorTres HQ) que lee estadísticas de **nuestras propias** cuentas de PorTres en Instagram, TikTok, YouTube y X mediante sus API oficiales: número de seguidores y visualizaciones, me gusta, comentarios y compartidos de nuestras publicaciones. Para responder comentarios, también guarda el nombre de usuario público y el texto de los comentarios dejados en nuestras publicaciones. Estos datos solo se usan para gestionar nuestras cuentas, se guardan en nuestro servidor en la UE, nunca se venden ni se comparten y no se combinan con el juego. Si quieres que se elimine un comentario tuyo, escribe a portresgame@gmail.com.
+
 ## Tus derechos
 Según el RGPD y leyes similares puedes pedir ver, corregir o borrar los datos personales que se tengan sobre ti. No tenemos
 ninguno, pero puedes escribirnos a la dirección de arriba para cualquier duda.

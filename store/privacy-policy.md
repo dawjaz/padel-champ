@@ -45,6 +45,10 @@ The game is suitable for all ages. Because it collects no personal data, it coll
 The game includes no third-party services or software development kits that collect data. Its fonts are bundled
 with the game and are not loaded from other servers.
 
+## Our social media accounts
+
+We run an internal, password-protected dashboard (PorTres HQ) that reads statistics of **our own** PorTres accounts on Instagram, TikTok, YouTube and X through their official APIs: follower counts and the views, likes, comments and shares of our posts. To answer comments, it also stores the public username and text of comments left under our posts. This data is used only to run our accounts, is kept on our server in the EU, is never sold or shared, and is not combined with the game. If you want a comment of yours removed from it, write to portresgame@gmail.com.
+
 ## Your rights
 Under the GDPR and similar laws you can ask to see, correct or delete personal data held about you. We hold none, but you
 are welcome to contact us at the address above with any question.

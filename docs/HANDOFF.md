@@ -1,6 +1,13 @@
 # Handoff
 
-_Last updated: 2026-11-28 (v0.171)_
+_Last updated: 2026-11-29 (v0.171 + site pages)_
+
+## 2026-11-29: Terms of Service page, privacy note on PorTres HQ
+- New **`public/terms.html`** (served at `https://portresgame.com/terms.html`, copied by `site/Dockerfile`): short terms for the game,
+  the website and PorTres HQ. Needed as the Terms of Service URL for the TikTok developer app (HQ's TikTok collector).
+- Privacy policy (html + both store md files): new section "Our social media accounts" about PorTres HQ (stats of our own accounts,
+  public usernames and text of comments under our posts, kept on our EU server, never shared, removal on request).
+- Needs a **Redeploy of the site** in Coolify after the push.
 
 ## v0.171: website on portresgame.com (own server)
 - The owner bought **portresgame.com** (Cloudflare) and runs a Contabo VPS (Germany) with **Coolify**; Cloudflare proxies the domain
