@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.189)_
+_Last updated: 2026-11-30 (v0.190)_
+
+## v0.190: new Powerful Smash sound (owner chose v3 of three proposals, 30.11)
+- `power_smash_01` = `tools/make_power_smash.py` v3: three heavy "giant steps" getting closer, a whoosh, the bang at ~0.98 s (owner's
+  power shot + deep boom + smash an octave down + hard glass), an earthquake shudder and the crowd's "ooh". `power_smash_02` removed.
+- Played by `powerSmashFx` at the hit as before (owner: no timing change, so the bang comes ~1 s after the hit animation);
+  `playJingle` at 0.85, flight glass quiet for 2.2 s. Not checked by ear in the game here.
 
 ## v0.189: jingles chosen by the owner (30.11), no square waves left in win / lose / point / special / tournament / retire
 - Made in `tools/make_ui_jingles.py` (mallet and bell partials, warm pad, noise swells, the game's own smash / floor / crowd recordings,

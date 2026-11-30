@@ -13,6 +13,7 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 - v0.181: przyciski (np. SURE? w meczu) nigdy już nie piszczą: zanim nagranie się wczyta, jest cisza; pliki wczytują się równolegle, kliknięcie pierwsze.
 - v0.181: odliczanie 3, 2, 1, GO! w obozie i naliczanie punktów w obozie: ciepłe „puk” / podwójne „puk-puk” (drugie wyżej) z nagrania zamiast pisków (`sfx('point')`, tymczasowo, do czasu nagrania prawdziwego sygnału punktu). Szyba w minigrze: nagranie szyby zamiast piknięcia.
 - v0.181: litery w dymkach: bardzo cichy tyk z tego samego nagrania (było syntetyczne).
+- v0.190: Powerful Smash: nowy dźwięk (wersja v3: kroki olbrzyma, świst, bang, trzęsienie ziemi).
 - v0.189: dźwięki zaakceptowane przez właściciela: wygrana, przegrana, punkt (w obozie i scenkach z oklaskami, przy GAME! głośniej), zagranie specjalne, start turnieju (sama publiczność), retire (z oklaskami podziękowania).
 - v0.188: rulo zawsze z mocnym grzechotem kraty; publiczność przy każdym zagraniu specjalnym i Por Tres / Por Cuatro.
 - v0.187: krata z nagrania właściciela, mocno wzmocniona, w 3 siłach (głośność zależy od prędkości piłki).
@@ -23,7 +24,6 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 **Do wymiany (potrzebne nowe nagrania, w kolejności ważności):**
 | Co | Teraz | Czego szukać | Odpowiednik na liście niżej |
 |---|---|---|---|
-| Powerful Smash | sekwencja z nagrania właściciela | narastający świst, głęboki huk, trzask i dzwonienie szyby | A10 |
 | Siatka (taśma) | syntetyczna | głuche uderzenie w linę i taśmę | A8 |
 | Punkt / gem / wygrana / przegrana (`point`, `win`, `lose`) | punkt: tymczasowe „puk-puk” z nagrania; gem, wygrana, przegrana: syntetyczne nuty (m.in. koniec obozu, koniec meczu) | krótkie, ciepłe sygnały i fanfary (miękkie, nie 8-bitowe) | E7–E11 |
 | Wejście zagrania specjalnego (żółty / czerwony ekran z nazwą) | głucha szyba (nagranie właściciela, `special`) | krótka „aura”, power-up przed uderzeniem | C8 |
