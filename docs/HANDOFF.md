@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.184)_
+_Last updated: 2026-11-30 (v0.185)_
+
+## v0.185: coin toss in the hall (owner, 30.11)
+- `coin_flip_01` rebuilt from the owner's file "Coin Toss Flip - Sounds Effect" (backgroundsoundeffect; source
+  `tools/sounds_src/owner_2026-11-30_coin_toss.mp3`, script `tools/make_coin_hall.py`): the flick ping at 0, its ring through the flight,
+  the landing and a short clatter at 1.5 s (where the coin lands in MatchScene), all with a sports-hall reverb, top softened.
+  Replaces Freesound 677853. The synthesised `coinLand` stays quiet (the recording includes the landing). Not checked by ear here.
 
 ## v0.184: owner's crowd, power-shot and glass recordings (owner, 30.11)
 - Four files from the owner (sources `tools/sounds_src/owner_2026-11-30_*.mp3`, script `tools/make_owner_sounds_v184.py`).
