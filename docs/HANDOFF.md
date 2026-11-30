@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.186)_
+_Last updated: 2026-11-30 (v0.187)_
+
+## v0.187: fence (mesh) from the owner's recording, three strengths (owner, 30.11)
+- Source `tools/sounds_src/owner_2026-11-30_crate.mp3` (very quiet, peak -32 dBFS), script `tools/make_mesh_v187.py`: boosted
+  ~30 dB and compressed, cut into `mesh_soft` (0.4 s, darker), `mesh` (0.8 s), `mesh_hard` (full rattle, harder attack, saturated).
+- `impactSound('mesh', p)`: p < 0.3 soft, p >= 0.65 hard (1.05x), else medium; the volume also follows p inside each band.
+  Replaces the owner's earlier mesh clip. Not checked by ear here.
 
 ## v0.186: crowd timing (owner, 30.11)
 - The applause and the cheering stands now start when the point is decided (`pointCrowd`, called from `afterStep` after

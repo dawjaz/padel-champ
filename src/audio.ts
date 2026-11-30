@@ -132,7 +132,7 @@ import type { HitKind, RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
-export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_hard' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
+export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_hard' | 'mesh' | 'mesh_soft' | 'mesh_hard' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
 /**
  * Recorded non-ball sounds (same manifest): the button click (a warm, muffled tap), the coin toss, the crowd applause (`crowd_game`,
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
@@ -282,6 +282,13 @@ export function impactSound(kind: ImpactKind, power: number): void {
     if (kind === 'glass') {
       if (p >= 0.7 && playSample(c, 'glass_hard', 1, 1.1)) return;
       if (p < 0.35 && playSample(c, 'glass_soft', 0.3 + p, 1)) return;
+    }
+    // The fence in three strengths, the volume following the ball's speed: a soft touch is a short, quiet rattle, a hard one shakes
+    // the whole panel and plays louder (the recording was very quiet, it is boosted in tools/make_mesh_v187.py).
+    if (kind === 'mesh') {
+      if (p >= 0.65 && playSample(c, 'mesh_hard', 0.75 + 0.25 * p, 1.05)) return;
+      if (p < 0.3 && playSample(c, 'mesh_soft', 0.25 + p, 1)) return;
+      if (playSample(c, 'mesh', 0.35 + 0.6 * p, 1)) return;
     }
     // Por Tres / Por Cuatro: the owner's power-shot recording, full volume, and the crowd's "ooh" a moment later.
     if (kind === 'hit_power') {

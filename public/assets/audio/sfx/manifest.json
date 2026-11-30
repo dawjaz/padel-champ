@@ -75,5 +75,11 @@
   ],
   "glass_hard": [
     "glass_hard_01.wav"
+  ],
+  "mesh_soft": [
+    "mesh_soft_01.wav"
+  ],
+  "mesh_hard": [
+    "mesh_hard_01.wav"
   ]
 }
