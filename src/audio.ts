@@ -290,9 +290,8 @@ export function impactSound(kind: ImpactKind, power: number): void {
       if (p < 0.3 && playSample(c, 'mesh_soft', 0.25 + p, 1)) return;
       if (playSample(c, 'mesh', 0.35 + 0.6 * p, 1)) return;
     }
-    // Por Tres / Por Cuatro: the owner's power-shot recording, full volume, and the crowd's "ooh" a moment later.
+    // Por Tres / Por Cuatro: the owner's power-shot recording, full volume (the crowd's "ooh" is started by the match, see crowdOoh).
     if (kind === 'hit_power') {
-      crowdOoh();
       if (playSample(c, 'hit_power', 1)) return;
       kind = 'hit_smash';
     }
@@ -350,7 +349,6 @@ export function powerSmashSound(): void {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
-    crowdOoh();
     if (playSample(c, 'power_smash', 1)) {
       glassQuietUntil = c.currentTime + 1.4;
       return;
@@ -373,14 +371,17 @@ export function powerSmashSound(): void {
  * The applause after a point, from the owner's small-hall recording: a point gets a quiet, short burst (faded out early), a long
  * rally a little more, a game most of it, the match all of it at full volume. Volumes and fades are set here.
  */
-const CROWD: Record<'point' | 'rally' | 'game' | 'match', { power: number; fade?: Fade }> = {
+export type CrowdMoment = 'point' | 'rally' | 'showy' | 'game' | 'match';
+/** `showy`: a point won straight away by a special shot or a Por Tres / Por Cuatro: a strong reaction, between a game and a match. */
+const CROWD: Record<CrowdMoment, { power: number; fade?: Fade }> = {
   point: { power: 0.15, fade: { at: 0.6, len: 0.7 } },
   rally: { power: 0.35, fade: { at: 1.0, len: 0.9 } },
   game: { power: 0.6, fade: { at: 1.9, len: 1.2 } },
+  showy: { power: 0.8, fade: { at: 2.4, len: 1.1 } },
   match: { power: 1 },
 };
 
-export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
+export function crowdSound(moment: CrowdMoment): void {
   if (!getSave().settings.sound) return;
   try {
     const c = getContext();
@@ -406,14 +407,26 @@ export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
 let oohUntil = 0;
 let oohGain: GainNode | null = null;
 let oohEnds = 0;
-/** The crowd's surprised "ooh" after a strong shot (Por Tres, Por Cuatro, Powerful Smash): a moment after the hit, quiet, faded out; never twice within 4 s. */
-function crowdOoh(): void {
-  const c = getContext();
-  if (!c || c.currentTime < oohUntil) return;
-  if (playSample(c, 'crowd_ooh', 0.45, 1, 1, 0.25, { at: 1.8, len: 1.2 })) {
-    oohUntil = c.currentTime + 4;
-    oohGain = lastGain;
-    oohEnds = c.currentTime + 3.25;
+/**
+ * The crowd's surprised "ooh" after a special shot or a Por Tres / Por Cuatro / Powerful Smash, a moment after the hit; never twice
+ * within 4 s. `full`: the shot wins the point (the applause follows and takes over); `light`: the ball stays in play, so only a
+ * short, quiet murmur.
+ */
+export function crowdOoh(strength: 'full' | 'light'): void {
+  if (!getSave().settings.sound) return;
+  try {
+    const c = getContext();
+    if (!c || c.currentTime < oohUntil) return;
+    if (c.state === 'suspended') void c.resume();
+    loadSamples(c);
+    const full = strength === 'full';
+    if (playSample(c, 'crowd_ooh', full ? 0.45 : 0.18, 1, 1, 0.25, full ? { at: 1.8, len: 1.2 } : { at: 0.7, len: 0.7 })) {
+      oohUntil = c.currentTime + (full ? 4 : 2.5);
+      oohGain = lastGain;
+      oohEnds = c.currentTime + (full ? 3.25 : 1.65);
+    }
+  } catch {
+    // Audio is optional.
   }
 }
 

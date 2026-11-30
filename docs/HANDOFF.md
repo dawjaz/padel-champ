@@ -1,6 +1,15 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.187)_
+_Last updated: 2026-11-30 (v0.188)_
+
+## v0.188: the rulo's fence rattle is heard (owner, 30.11: "why no fence sound on a rulo?")
+- The rulo did play `impactSound('mesh')`, but the ball reaches the mesh at only 2.5-5 m/s (topspin, after the bounce; measured with
+  `speedAt`), so p = v/24 ~ 0.2 gave the short, quiet soft rattle. Now the mesh hit of a rulo plays at least `RULO_MESH_POWER` = 0.75
+  (`impactFx(e, path, meshMin)`), i.e. the hard rattle. Other fence hits still follow the ball speed.
+- Crowd on showy shots (owner: Venom and Corner Lock got no reaction; only shots whose base is smash_x3/x4 had the "ooh"): every
+  special shot and every Por Tres / Por Cuatro (incl. Sky Rocket, Powerful Smash) now calls `crowdOoh` from MatchScene at the hit:
+  `full` when that hit wins the point at once (then `crowdSound('showy')` = strong applause, 0.8, faded after 2.4 s, and the stands
+  cheer like after a game), `light` when the ball stays in play (quiet, 0.7 s, faded). audio.ts no longer starts the ooh by itself.
 
 ## v0.187: fence (mesh) from the owner's recording, three strengths (owner, 30.11)
 - Source `tools/sounds_src/owner_2026-11-30_crate.mp3` (very quiet, peak -32 dBFS), script `tools/make_mesh_v187.py`: boosted

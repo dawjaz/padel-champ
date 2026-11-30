@@ -15,7 +15,7 @@ import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -86,6 +86,8 @@ const WINNER_RUN_SHARE = 0.7;
 /** A run longer than this (m) ends in a lunge (a full one 2.4 m further). */
 const LUNGE_FROM_M = 2.4;
 const NEXT_HIT_DELAY = 88;
+/** The fence sound of a rulo plays at least this strong (0..1): the ball reaches the mesh slowly, but the rattle is the whole point of the shot. */
+const RULO_MESH_POWER = 0.75;
 /** Before a CPU player plays the ball the pause is half as long: only the human has a choice to make. */
 const CPU_NEXT_HIT_DELAY = NEXT_HIT_DELAY / 2;
 const FAULT_PAUSE = 900;
@@ -208,6 +210,8 @@ export class MatchScene extends Phaser.Scene {
   private serveSpots: Record<string, CourtPos> = {};
   private pointsWon: [number, number] = [0, 0];
   private longestRally = 0;
+  /** The point being decided was won straight away by a special shot or a Por Tres / Por Cuatro (strong applause in pointCrowd). */
+  private showyWinner = false;
   /** The cheering crowd over the stands, one picture per group (see crowdCheer); filled in shortly after the match opens. */
   private cheer: Phaser.GameObjects.Image[] = [];
   private headSpots: Array<{ x: number; y: number }> | null = null;
@@ -312,6 +316,7 @@ export class MatchScene extends Phaser.Scene {
     }
     this.pointsWon = [0, 0];
     this.longestRally = 0;
+    this.showyWinner = false;
     this.dailyWins = { smash: 0, dejada: 0, viboraBandeja: 0, bajada: 0, ace: 0 };
     this.matchScore = newScore(2);
     this.server = 0;
@@ -745,14 +750,15 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Dust where the ball bounces, a flash where it hits the glass or the net. */
-  private impactFx(e: FlightEvent, path: Sample[]): void {
+  private impactFx(e: FlightEvent, path: Sample[], meshMin = 0): void {
     const p = project(e.x, e.z, e.h);
     // The sound depends on the material and on how hard the ball arrives.
     const { v, vy } = speedAt(path, e.t);
     if (e.kind === 'bounce') {
       if (Math.abs(vy) > 0.6) impactSound('floor', Math.min(1, (Math.abs(vy) / 11) * 0.8 + (v / 40) * 0.2));
     } else if (e.kind === 'glass' || e.kind === 'mesh' || e.kind === 'net') {
-      impactSound(e.kind, Math.min(1, v / (e.kind === 'net' ? 20 : 24)));
+      // `meshMin`: a rulo is made to hit the fence; the ball is already slow there (topspin, after the bounce), but the rattle is the shot.
+      impactSound(e.kind, Math.max(e.kind === 'mesh' ? meshMin : 0, Math.min(1, v / (e.kind === 'net' ? 20 : 24))));
     }
     if (e.kind === 'bounce' && this.powerStyle !== null) {
       this.powerImpact(p, this.powerStyle);
@@ -2657,6 +2663,13 @@ export class MatchScene extends Phaser.Scene {
     const headline = `${attacker.name}: ${smashName}${way}!${step.tired ? ' (risky)' : ''}`;
     this.say(headline);
     if (from === 0) {
+      // A special shot or a Por Tres / Por Cuatro: the crowd gasps; loudly when it wins the point at once, a light murmur when the
+      // ball stays in play. A point won at once also gets the strong applause (pointCrowd).
+      if (step.shot.kind === 'special' || baseId(step.shot) === 'smash_x3' || baseId(step.shot) === 'smash_x4') {
+        const won = step.outcome === 'winner' && step.pointWinner === step.side;
+        crowdOoh(won ? 'full' : 'light');
+        if (won) this.showyWinner = true;
+      }
       // A Powerful Smash has its own recording (hit, glass and all), played by powerSmashFx below.
       if (!isPowerfulSmash(step)) impactSound(
         hitKind(baseId(step.shot), step.kind === 'serve', step.shot.flight.speed),
@@ -2793,7 +2806,7 @@ export class MatchScene extends Phaser.Scene {
     for (const e of flight.events) {
       const at = flight.duration > 0 ? e.t / flight.duration : 0;
       if (at < from || at > hangU + 1e-6) continue;
-      this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e, flight.path));
+      this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e, flight.path, baseId(step.shot) === 'rulo' ? RULO_MESH_POWER : 0));
     }
 
     /** The end of the flight: the ball falls, bounces and rolls on, and what happens next (the point goes on, or is over). */
@@ -3326,8 +3339,11 @@ export class MatchScene extends Phaser.Scene {
   private pointCrowd(winner: SideIndex): void {
     const res = awardPoint(this.matchScore, winner);
     const moment = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : this.point.hits >= 8 ? 'rally' : 'point';
-    crowdSound(moment);
-    this.crowdCheer(moment, winner === HUMAN_SIDE);
+    const showy = this.showyWinner && moment !== 'match';
+    this.showyWinner = false;
+    crowdSound(showy ? 'showy' : moment);
+    // The stands cheer like after a game for a point won straight away by a special shot or a Por Tres / Por Cuatro.
+    this.crowdCheer(showy && moment !== 'game' ? 'game' : moment, winner === HUMAN_SIDE);
   }
 
   private endPoint(winner: SideIndex): void {
