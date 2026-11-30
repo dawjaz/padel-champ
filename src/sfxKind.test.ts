@@ -22,7 +22,9 @@ describe('hitKind', () => {
     expect(hitKind('vibora', false, 22)).toBe('hit_vibora');
     expect(hitKind('bajada_slow', false, 18)).toBe('hit_bajada');
     expect(hitKind('dejada', false, 10)).toBe('hit_dejada');
-    expect(hitKind('smash_x3', false, 30)).toBe('hit_smash');
+    expect(hitKind('smash_x3', false, 30)).toBe('hit_power');
+    expect(hitKind('smash_x4', false, 30)).toBe('hit_power');
+    expect(hitKind('rulo', false, 30)).toBe('hit_smash');
     expect(hitKind('bandeja', false, 18)).toBe('hit_bandeja');
     expect(hitKind('lob', false, 14)).toBe('hit_lob');
     expect(hitKind('volley', false, 14)).toBe('hit_volley');

@@ -54,17 +54,26 @@
   "coin_flip": [
     "coin_flip_01.wav"
   ],
-  "crowd_point": [
-    "crowd_point_01.wav"
-  ],
-  "crowd_match": [
-    "crowd_match_01.wav"
-  ],
   "special": [
     "special_01.wav"
   ],
   "ui_select": [
     "ui_select_01.wav",
     "ui_select_02.wav"
+  ],
+  "crowd_game": [
+    "crowd_game_01.wav"
+  ],
+  "crowd_ooh": [
+    "crowd_ooh_01.wav"
+  ],
+  "hit_power": [
+    "power_shot_01.wav"
+  ],
+  "glass_soft": [
+    "glass_soft_01.wav"
+  ],
+  "glass_hard": [
+    "glass_hard_01.wav"
   ]
 }

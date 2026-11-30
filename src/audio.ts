@@ -132,15 +132,18 @@ import type { HitKind, RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
-export type ImpactKind = 'racket' | 'floor' | 'glass' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
-/** Recorded non-ball sounds (same manifest): the button click (a warm, muffled tap), the coin toss, the crowd after a point and at the end of a match, a special shot's cut-in. */
-export type UiSample = 'coin_flip' | 'crowd_point' | 'crowd_match' | 'special' | 'ui_select';
+export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_hard' | 'mesh' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
+/**
+ * Recorded non-ball sounds (same manifest): the button click (a warm, muffled tap), the coin toss, the crowd applause (`crowd_game`,
+ * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
+ */
+export type UiSample = 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'special' | 'ui_select';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
 const HIT_FALLBACK: Record<HitKind, RacketKind> = {
   hit_flat: 'racket_strong', hit_smash: 'racket_strong', hit_vibora: 'racket_spin', hit_bajada: 'racket_spin', hit_bandeja: 'racket_soft',
-  hit_dejada: 'racket_soft', hit_lob: 'racket_soft', hit_volley: 'racket_soft', hit_serve: 'racket_serve',
+  hit_dejada: 'racket_soft', hit_lob: 'racket_soft', hit_volley: 'racket_soft', hit_serve: 'racket_serve', hit_power: 'racket_strong',
 };
 /** The Powerful Smash recording carries its own glass: the separate glass sound stays quiet until then (AudioContext time). */
 let glassQuietUntil = 0;
@@ -181,19 +184,30 @@ function loadSamples(c: AudioContext): void {
 }
 
 /** Plays a recording: louder and a little higher for a harder hit, with a small random change so repeats do not sound identical. */
-function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1, rate = 1, delay = 0): boolean {
+function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1, rate = 1, delay = 0, fade?: Fade): boolean {
   const list = sampleBuffers[kind];
   if (!list || list.length === 0) return false;
   const src = c.createBufferSource();
   src.buffer = list[Math.floor(Math.random() * list.length)];
   src.playbackRate.value = (0.97 + 0.08 * power) * (0.97 + Math.random() * 0.06) * rate;
   const g = c.createGain();
-  g.gain.value = (0.2 + 0.8 * power) * boost;
+  const vol = (0.2 + 0.8 * power) * boost;
+  const t0 = c.currentTime + delay;
+  g.gain.setValueAtTime(vol, t0);
+  if (fade) {
+    // Fade out from `at` seconds into the clip over `len` seconds, then stop (a point gets only the first burst of the applause).
+    g.gain.setValueAtTime(vol, t0 + fade.at);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + fade.at + fade.len);
+  }
   src.connect(g);
   g.connect(c.destination);
-  src.start(c.currentTime + delay);
+  src.start(t0);
+  if (fade) src.stop(t0 + fade.at + fade.len + 0.05);
   return true;
 }
+
+/** A fade-out for `playSample`: start `at` seconds into the clip, silent `len` seconds later. */
+type Fade = { at: number; len: number };
 
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -260,6 +274,17 @@ export function impactSound(kind: ImpactKind, power: number): void {
     const p = Math.max(0.05, Math.min(1, power));
     loadSamples(c);
     if (kind === 'glass' && c.currentTime < glassQuietUntil) return;
+    // The glass in three strengths: a hard hit rings longer, with more body, and plays louder; a soft one is short and dark.
+    if (kind === 'glass') {
+      if (p >= 0.7 && playSample(c, 'glass_hard', 1, 1.1)) return;
+      if (p < 0.35 && playSample(c, 'glass_soft', 0.3 + p, 1)) return;
+    }
+    // Por Tres / Por Cuatro: the owner's power-shot recording, full volume, and the crowd's "ooh" a moment later.
+    if (kind === 'hit_power') {
+      crowdOoh();
+      if (playSample(c, 'hit_power', 1)) return;
+      kind = 'hit_smash';
+    }
     // The floor recordings are quieter than a racket hit: a bounce must not cover the shots.
     if (playSample(c, kind, p, kind === 'floor' ? 0.6 : 1)) return;
     if (kind.startsWith('hit_')) {
@@ -314,6 +339,7 @@ export function powerSmashSound(): void {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
+    crowdOoh();
     if (playSample(c, 'power_smash', 1)) {
       glassQuietUntil = c.currentTime + 1.4;
       return;
@@ -332,7 +358,17 @@ export function powerSmashSound(): void {
   }
 }
 
-/** The crowd after a point: the recording when there is one (louder after a long rally or a game), the match end has its own roar. */
+/**
+ * The applause after a point, from the owner's small-hall recording: a point gets a quiet, short burst (faded out early), a long
+ * rally a little more, a game most of it, the match all of it at full volume. Volumes and fades are set here.
+ */
+const CROWD: Record<'point' | 'rally' | 'game' | 'match', { power: number; fade?: Fade }> = {
+  point: { power: 0.15, fade: { at: 0.6, len: 0.7 } },
+  rally: { power: 0.35, fade: { at: 1.0, len: 0.9 } },
+  game: { power: 0.6, fade: { at: 1.9, len: 1.2 } },
+  match: { power: 1 },
+};
+
 export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
   if (!getSave().settings.sound) return;
   try {
@@ -340,12 +376,20 @@ export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
-    if (moment === 'match' && playSample(c, 'crowd_match', 1)) return;
-    if (playSample(c, 'crowd_point', moment === 'point' ? 0.55 : moment === 'rally' ? 0.8 : 1)) return;
+    const m = CROWD[moment];
+    if (playSample(c, 'crowd_game', m.power, 1, 1, 0, m.fade)) return;
   } catch {
     // Audio is optional.
   }
   sfx('point');
+}
+
+let oohUntil = 0;
+/** The crowd's surprised "ooh" after a strong shot (Por Tres, Por Cuatro, Powerful Smash): a moment after the hit, quiet, faded out; never twice within 4 s. */
+function crowdOoh(): void {
+  const c = getContext();
+  if (!c || c.currentTime < oohUntil) return;
+  if (playSample(c, 'crowd_ooh', 0.45, 1, 1, 0.25, { at: 1.8, len: 1.2 })) oohUntil = c.currentTime + 4;
 }
 
 /** The cut-in of a special shot (the gold band): a recorded swell into a smash, or the old jingle without the recording. */

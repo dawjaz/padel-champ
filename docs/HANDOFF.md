@@ -1,6 +1,19 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.183)_
+_Last updated: 2026-11-30 (v0.184)_
+
+## v0.184: owner's crowd, power-shot and glass recordings (owner, 30.11)
+- Four files from the owner (sources `tools/sounds_src/owner_2026-11-30_*.mp3`, script `tools/make_owner_sounds_v184.py`).
+  Licence: the owner's own files (supplied in chat), see docs/ASSETS.md.
+- Crowd applause (`crowd_game`, replaces the Freesound auditorium clips `crowd_point` / `crowd_match`, deleted): one recording, volume
+  and fade-out per moment in `CROWD` (audio.ts): point quiet, faded after 0.6 s; long rally a bit more; game louder, faded after 1.9 s;
+  match the whole clip at full volume. No separate set moment exists (matches are one set).
+- Crowd "ooh" (`crowd_ooh`): 0.25 s after a Por Tres / Por Cuatro hit and after a Powerful Smash, quiet, faded out, at most every 4 s.
+- Por Tres / Por Cuatro (`smash_x3`, `smash_x4`): new `HitKind` `hit_power` = the owner's power-shot recording (falls back on `hit_smash`).
+  The Powerful Smash (x4 off a rebound or the net) keeps its own `power_smash` recording for now.
+- Glass in three strengths (`impactSound('glass', p)`): p < 0.35 `glass_soft` (short, darker), middle `glass` (gated recording),
+  p >= 0.7 `glass_hard` (longer ring, more body, slight saturation, 1.1x louder). Replaces the owner's earlier glass clip.
+- Not checked by ear here: owner to listen at `/sounds.html` and in a match; volumes are in `CROWD` and `crowdOoh`.
 
 ## v0.183: reward sound = a fast, hard ball hit (owner, 30.11)
 - New `sfx('reward')`: the smash recording at 1.12x rate (snappier, brighter than in a match) plus a quiet floor bounce 160 ms later.
