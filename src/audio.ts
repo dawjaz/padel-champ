@@ -380,10 +380,8 @@ export function powerSmashSound(): void {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
-    // The owner's choice of 30.11 (tools/make_power_smash.py, v3): three giant steps coming closer, a whoosh, the bang at ~1 s with
-    // its own glass, then the ground shakes. At a fixed pitch; the flight's own glass hit stays quiet until the bang is over.
-    if (playJingle(c, 'power_smash', 0.85)) {
-      glassQuietUntil = c.currentTime + 2.2;
+    if (playSample(c, 'power_smash', 1)) {
+      glassQuietUntil = c.currentTime + 1.4;
       return;
     }
     // The wind-up: a sweep that climbs and a hiss that gets brighter.
@@ -463,7 +461,10 @@ export function crowdOoh(strength: 'full' | 'light'): void {
   }
 }
 
-/** The cut-in of a special shot (the gold band): a recorded swell into a smash, or the old jingle without the recording. */
+/**
+ * The cut-in of a special shot (the yellow / red band with the shot's name, ~1.25 s): the owner's choice of 30.11
+ * (tools/make_power_smash.py, v3): three giant steps coming closer, a whoosh, the bang at ~1 s, then the ground shakes.
+ */
 export function specialSound(): void {
   if (!getSave().settings.sound) return;
   try {

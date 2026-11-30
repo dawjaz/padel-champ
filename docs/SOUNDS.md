@@ -13,7 +13,7 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 - v0.181: przyciski (np. SURE? w meczu) nigdy już nie piszczą: zanim nagranie się wczyta, jest cisza; pliki wczytują się równolegle, kliknięcie pierwsze.
 - v0.181: odliczanie 3, 2, 1, GO! w obozie i naliczanie punktów w obozie: ciepłe „puk” / podwójne „puk-puk” (drugie wyżej) z nagrania zamiast pisków (`sfx('point')`, tymczasowo, do czasu nagrania prawdziwego sygnału punktu). Szyba w minigrze: nagranie szyby zamiast piknięcia.
 - v0.181: litery w dymkach: bardzo cichy tyk z tego samego nagrania (było syntetyczne).
-- v0.190: Powerful Smash: nowy dźwięk (wersja v3: kroki olbrzyma, świst, bang, trzęsienie ziemi).
+- v0.191: plansza zagrania specjalnego (żółta / czerwona z nazwą): dźwięk v3 (kroki olbrzyma, świst, bang, trzęsienie ziemi). Powerful Smash wrócił do wcześniejszego nagrania. Siatka (taśma) zostaje syntetyczna: właściciel uznał listę za zamkniętą.
 - v0.189: dźwięki zaakceptowane przez właściciela: wygrana, przegrana, punkt (w obozie i scenkach z oklaskami, przy GAME! głośniej), zagranie specjalne, start turnieju (sama publiczność), retire (z oklaskami podziękowania).
 - v0.188: rulo zawsze z mocnym grzechotem kraty; publiczność przy każdym zagraniu specjalnym i Por Tres / Por Cuatro.
 - v0.187: krata z nagrania właściciela, mocno wzmocniona, w 3 siłach (głośność zależy od prędkości piłki).

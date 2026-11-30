@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.190)_
+_Last updated: 2026-11-30 (v0.191)_
+
+## v0.191: the v3 "giant steps" sound belongs to the special-shot cut-in, not to the Powerful Smash (owner, 30.11)
+- Misunderstanding in v0.190: "Powerful Smash: the screen" meant the yellow / red cut-in band with the special's name. `special_01`
+  is now the v3 sound (bang at ~0.98 s, inside the 1.25 s cut-in); the Powerful Smash shot is back on its earlier recordings
+  (`power_smash_01/02`, restored from git). The v0.189 `proposal_special` is no longer used.
+- Net (tape) stays synthesised: owner marked it done. The sound list is complete.
 
 ## v0.190: new Powerful Smash sound (owner chose v3 of three proposals, 30.11)
 - `power_smash_01` = `tools/make_power_smash.py` v3: three heavy "giant steps" getting closer, a whoosh, the bang at ~0.98 s (owner's
