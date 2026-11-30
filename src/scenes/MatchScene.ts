@@ -3242,6 +3242,11 @@ export class MatchScene extends Phaser.Scene {
         this.cameras.main.shake(140, 0.004);
         this.winFlash();
       }
+      // The crowd reacts as the point is decided (while the ball still rolls out), not after the pause before the score changes.
+      if (!this.practice && step.pointWinner !== null) {
+        const w = step.pointWinner as SideIndex;
+        this.time.delayedCall(Math.max(120, Math.min(coastMs, 600)), () => this.pointCrowd(w));
+      }
       this.time.delayedCall(delay, () => this.endPoint(step.pointWinner as SideIndex));
     };
 
@@ -3317,6 +3322,14 @@ export class MatchScene extends Phaser.Scene {
     else if (id.startsWith('bajada')) w.bajada++;
   }
 
+  /** Applause and the cheering stands for the point just decided (the score itself changes later, in endPoint). */
+  private pointCrowd(winner: SideIndex): void {
+    const res = awardPoint(this.matchScore, winner);
+    const moment = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : this.point.hits >= 8 ? 'rally' : 'point';
+    crowdSound(moment);
+    this.crowdCheer(moment, winner === HUMAN_SIDE);
+  }
+
   private endPoint(winner: SideIndex): void {
     if (this.practice) {
       this.practiceMenu();
@@ -3335,10 +3348,7 @@ export class MatchScene extends Phaser.Scene {
     }
     this.refreshScore();
     this.refreshGuts();
-    const moment = this.matchScore.winner !== null ? 'match' : res.gameWon ? 'game' : this.point.hits >= 8 ? 'rally' : 'point';
-    crowdSound(moment);
     this.clearMenu();
-    this.crowdCheer(moment, winner === HUMAN_SIDE);
 
     if (this.matchScore.winner !== null) {
       this.celebrate(this.matchScore.winner, true);

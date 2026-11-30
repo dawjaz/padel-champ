@@ -203,11 +203,15 @@ function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1,
   g.connect(c.destination);
   src.start(t0);
   if (fade) src.stop(t0 + fade.at + fade.len + 0.05);
+  lastGain = g;
   return true;
 }
 
 /** A fade-out for `playSample`: start `at` seconds into the clip, silent `len` seconds later. */
 type Fade = { at: number; len: number };
+
+/** The gain of the last clip `playSample` started (used to fade the crowd's "ooh" into the applause). */
+let lastGain: GainNode | null = null;
 
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -377,6 +381,14 @@ export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
     const m = CROWD[moment];
+    // A running "ooh" (after a Por Tres / Powerful Smash) melts into the applause: no gap, no jump.
+    if (oohGain && c.currentTime < oohEnds) {
+      const t = c.currentTime;
+      oohGain.gain.cancelScheduledValues(t);
+      oohGain.gain.setValueAtTime(oohGain.gain.value, t);
+      oohGain.gain.linearRampToValueAtTime(0.0001, t + 0.6);
+      oohGain = null;
+    }
     if (playSample(c, 'crowd_game', m.power, 1, 1, 0, m.fade)) return;
   } catch {
     // Audio is optional.
@@ -385,11 +397,17 @@ export function crowdSound(moment: 'point' | 'rally' | 'game' | 'match'): void {
 }
 
 let oohUntil = 0;
+let oohGain: GainNode | null = null;
+let oohEnds = 0;
 /** The crowd's surprised "ooh" after a strong shot (Por Tres, Por Cuatro, Powerful Smash): a moment after the hit, quiet, faded out; never twice within 4 s. */
 function crowdOoh(): void {
   const c = getContext();
   if (!c || c.currentTime < oohUntil) return;
-  if (playSample(c, 'crowd_ooh', 0.45, 1, 1, 0.25, { at: 1.8, len: 1.2 })) oohUntil = c.currentTime + 4;
+  if (playSample(c, 'crowd_ooh', 0.45, 1, 1, 0.25, { at: 1.8, len: 1.2 })) {
+    oohUntil = c.currentTime + 4;
+    oohGain = lastGain;
+    oohEnds = c.currentTime + 3.25;
+  }
 }
 
 /** The cut-in of a special shot (the gold band): a recorded swell into a smash, or the old jingle without the recording. */

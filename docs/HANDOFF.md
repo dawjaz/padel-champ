@@ -1,6 +1,13 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.185)_
+_Last updated: 2026-11-30 (v0.186)_
+
+## v0.186: crowd timing (owner, 30.11)
+- The applause and the cheering stands now start when the point is decided (`pointCrowd`, called from `afterStep` after
+  `max(120, min(coastMs, 600))` ms, while the ball still rolls), not in `endPoint` after the pause. The moment (point / rally / game /
+  match) is worked out ahead with `awardPoint` on a copy of the score; endPoint still changes the score.
+- A running crowd "ooh" (Por Tres / Por Cuatro / Powerful Smash) fades out over 0.6 s as the applause starts, so there is no gap
+  followed by a loud restart (owner heard a ~0.5 s pause after a Powerful Smash winner).
 
 ## v0.185: coin toss in the hall (owner, 30.11)
 - `coin_flip_01` rebuilt from the owner's file "Coin Toss Flip - Sounds Effect" (backgroundsoundeffect; source
