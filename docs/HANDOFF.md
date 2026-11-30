@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.182)_
+_Last updated: 2026-11-30 (v0.183)_
+
+## v0.183: reward sound = a fast, hard ball hit (owner, 30.11)
+- New `sfx('reward')`: the smash recording at 1.12x rate (snappier, brighter than in a match) plus a quiet floor bounce 160 ms later.
+  Silent until the files have loaded, never the square-wave notes.
+- Used for: gear pack reveal of a non-common or new item (common duplicates keep the "puk-puk"), daily login CLAIM, daily
+  all-3-tasks bonus, weekly bonus CLAIM. Single daily task claims keep `sfx('point')`.
+- Owner's new replacement items (30.11) are in docs/SOUNDS.md "ZAMIANA DŹWIĘKÓW": special-shot cut-in (now a dull glass), tournament
+  intro chime, tournament RETIRE (3 notes). Still synthesised: `win`, `lose`.
 
 ## v0.182: live AdMob ids (owner created the AdMob account, 30.11)
 - `ADMOB_LIVE` filled in (publisher `pub-3861747062379806`, Android + iOS, Rewarded + Interstitial); app ids in AndroidManifest.xml

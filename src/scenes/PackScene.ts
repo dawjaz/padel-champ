@@ -106,7 +106,7 @@ export class PackScene extends Phaser.Scene {
           for (const o of added) (o as Phaser.GameObjects.GameObject & { setAlpha: (a: number) => unknown }).setAlpha(0);
           this.tweens.add({ targets: added, alpha: 1, duration: 160 });
           this.tweens.add({ targets: g, scaleX: 1, duration: 140, ease: 'Back.easeOut' });
-          sfx(d.kind === 'gear' && d.item.rarity !== 'common' ? 'win' : 'point');
+          sfx(d.kind === 'gear' && (d.item.rarity !== 'common' || !d.duplicate) ? 'reward' : 'point');
         };
         // Flip: the card narrows to a line, then opens showing the face.
         this.tweens.add({ targets: g, scaleX: 0.02, duration: 110, ease: 'Quad.easeIn', onComplete: reveal });

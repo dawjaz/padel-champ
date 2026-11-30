@@ -13,6 +13,7 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 - v0.181: przyciski (np. SURE? w meczu) nigdy już nie piszczą: zanim nagranie się wczyta, jest cisza; pliki wczytują się równolegle, kliknięcie pierwsze.
 - v0.181: odliczanie 3, 2, 1, GO! w obozie i naliczanie punktów w obozie: ciepłe „puk” / podwójne „puk-puk” (drugie wyżej) z nagrania zamiast pisków (`sfx('point')`, tymczasowo, do czasu nagrania prawdziwego sygnału punktu). Szyba w minigrze: nagranie szyby zamiast piknięcia.
 - v0.181: litery w dymkach: bardzo cichy tyk z tego samego nagrania (było syntetyczne).
+- v0.183: otwarcie Gearpacka (przedmiot nie-common albo nowy), CLAIM w Daily (logowanie i bonus za 3 zadania) i CLAIM w Weekly: szybkie, mocne odbicie piłki (nagranie smasha, lekko przyspieszone, z krótkim odbiciem od kortu) zamiast syntetycznych nut (`sfx('reward')`).
 
 **Do wymiany (potrzebne nowe nagrania, w kolejności ważności):**
 | Co | Teraz | Czego szukać | Odpowiednik na liście niżej |
@@ -25,6 +26,9 @@ Właściciel odsłuchał grę: **wszystko, co syntetyczne, do wymiany**, plus ki
 | Siatka (taśma) | syntetyczna | głuche uderzenie w linę i taśmę | A8 |
 | Punkt / gem / wygrana / przegrana (`point`, `win`, `lose`) | punkt: tymczasowe „puk-puk” z nagrania; gem, wygrana, przegrana: syntetyczne nuty (m.in. koniec obozu, koniec meczu) | krótkie, ciepłe sygnały i fanfary (miękkie, nie 8-bitowe) | E7–E11 |
 | Lądowanie monety (zapas, gdy brak nagrania) | syntetyczne | jak wyżej, rzut monetą | E5 |
+| Wejście zagrania specjalnego (żółty / czerwony ekran z nazwą) | głucha szyba (nagranie właściciela, `special`) | krótka „aura”, power-up przed uderzeniem | C8 |
+| Ekran powitalny turnieju (start turnieju) | syntetyczny dzwoneczek | krótka fanfara startu, ciepła | E7–E11 |
+| RETIRE w turnieju (po YES) | syntetyczne 3 nuty | krótki, smutny, miękki sygnał rezygnacji | E7–E11 |
 
 Zasady bez zmian: CC0, CC-BY (z autorem), licencja komercyjna potwierdzona przez właściciela, albo własne nagrania. Każde źródło trafia do `docs/ASSETS.md`.
 

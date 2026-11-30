@@ -58,7 +58,7 @@ export class DailyScene extends Phaser.Scene {
           const r = claimLogin(d.profile, d.daily, today);
           return r ? { ...d, profile: r.profile, daily: r.daily } : d;
         });
-        sfx('win');
+        sfx('reward');
         this.render();
       }, 'primary', 16);
     } else {
@@ -102,7 +102,7 @@ export class DailyScene extends Phaser.Scene {
           const r = claimBonus(d.profile, d.daily, today);
           return r ? { ...d, profile: r.profile, daily: r.daily } : d;
         });
-        sfx('win');
+        sfx('reward');
         this.render();
       }, 'primary', 18);
     } else themeText(this, WIDTH - 62, by + 31, `+${BONUS_COINS}`, { size: 16, color: TC.sub, font: 'display' });

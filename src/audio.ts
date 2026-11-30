@@ -5,7 +5,7 @@ import { getSave } from './save';
  * No audio files needed. Replace with real chiptune (FamiStudio / jsfxr exports) later,
  * keeping the same `sfx(name)` calls so scenes do not change.
  */
-export type SfxName = 'select' | 'hit' | 'point' | 'win' | 'lose' | 'coinFlip' | 'coinLand' | 'type';
+export type SfxName = 'select' | 'hit' | 'point' | 'win' | 'lose' | 'coinFlip' | 'coinLand' | 'type' | 'reward';
 
 /** [frequency in Hz, duration in ms] */
 const NOTES: Record<SfxName, Array<[number, number]>> = {
@@ -44,6 +44,8 @@ const NOTES: Record<SfxName, Array<[number, number]>> = {
     [1976, 50],
     [2637, 150],
   ],
+  // Reward (gear pack reveal, daily/weekly claim): only a fallback, the recording is used (see sfx).
+  reward: [[784, 60], [1047, 120]],
   // One letter of a speech bubble: a short soft tick (the pitch is varied by the caller).
   type: [[660, 18]],
 };
@@ -91,6 +93,12 @@ export function sfx(name: SfxName, pitch = 1): void {
     if (name === 'point') {
       playSample(c, 'ui_select', 0.7, 0.9 * pitch);
       playSample(c, 'ui_select', 0.7, 1.0 * pitch, 1.33, 0.09);
+      return;
+    }
+    // A reward (gear pack reveal, daily / weekly claim): a fast, hard ball hit, a little brighter than in a match, with a quick
+    // floor bounce after it so it reads as "the" reward sound. Never the square-wave notes (silent until the files have loaded).
+    if (name === 'reward') {
+      if (playSample(c, 'hit_smash', 1, 1, 1.12) || playSample(c, 'racket_strong', 1, 1, 1.12)) playSample(c, 'floor', 0.8, 0.5, 1.15, 0.16);
       return;
     }
     // A racket hit outside the match engine (camp drills, run-outs): the flat-shot recording instead of two square-wave notes.

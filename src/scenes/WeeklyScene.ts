@@ -65,7 +65,7 @@ export class WeeklyScene extends Phaser.Scene {
           const r = claimWeeklyBonus(d.profile, d.weekly, week);
           return r ? { ...d, profile: r.profile, weekly: r.weekly } : d;
         });
-        sfx('win');
+        sfx('reward');
         this.render();
       }, 'primary', 18);
     }
