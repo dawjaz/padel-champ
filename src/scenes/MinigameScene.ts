@@ -137,7 +137,7 @@ export class MinigameScene extends Phaser.Scene {
           .setAlpha(0);
         this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
         this.tweens.add({ targets: t, scale: 0.7, alpha: 0, delay: go ? 480 : 520, duration: 160, onComplete: () => t.destroy() });
-        sfx(go ? 'point' : 'select');
+        sfx(go ? 'pointCrowd' : 'select');
       });
     });
     this.time.delayedCall(steps.length * 700 - 120, () => {
@@ -345,7 +345,7 @@ export class MinigameScene extends Phaser.Scene {
         this.updateHud();
         const end = project(landing.x, NET_Z - Math.min(landing.depth, 9.8));
         this.popup(end.x, end.y - 20, pts > 0 ? `+${pts}` : landing.miss ? 'OUT' : 'MISS', pts > 0);
-        sfx(pts > 0 ? 'point' : 'select');
+        sfx(pts > 0 ? 'pointCrowd' : 'select');
         if (pts >= 80) this.heroView.cheer();
         this.round++;
         this.time.delayedCall(850, () => this.nextRound());
@@ -599,7 +599,7 @@ export class MinigameScene extends Phaser.Scene {
   /** A big call across the court for a ball sent out of it. */
   private bigCall(text: string): void {
     this.cameras.main.flash(160, 255, 240, 170);
-    sfx('point');
+    sfx('pointCrowd');
     const t = this.add
       .text(WIDTH / 2, 170, text, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '38px', color: '#ffe066' })
       .setOrigin(0.5)
@@ -615,7 +615,7 @@ export class MinigameScene extends Phaser.Scene {
     this.updateHud();
     const p = project(this.heroView.x, this.heroView.z - 3);
     this.popup(p.x, p.y - 30, label, points > 0);
-    if (!great) sfx(points > 0 ? 'point' : 'select');
+    if (!great) sfx(points > 0 ? 'pointCrowd' : 'select');
     if (great) this.time.delayedCall(300, () => this.heroView.cheer());
     this.round++;
     this.time.delayedCall(great ? 1500 : 1100, () => this.nextRound());
@@ -798,7 +798,7 @@ export class MinigameScene extends Phaser.Scene {
     this.updateHud();
     const p = project(this.rival!.x, this.rival!.z);
     this.popup(p.x, p.y - 50, label, good);
-    sfx(points > 0 ? 'point' : 'select');
+    sfx(points > 0 ? 'pointCrowd' : 'select');
     if (points >= 70) this.time.delayedCall(250, () => this.heroView.cheer());
     this.round++;
     this.time.delayedCall(1100, () => this.nextRound());
@@ -913,7 +913,7 @@ export class MinigameScene extends Phaser.Scene {
         this.updateHud();
         const p = project(from.x, from.z, 2);
         this.popup(p.x, p.y - 30, label, res.points > 0);
-        sfx(res.points > 0 ? 'point' : 'select');
+        sfx(res.points > 0 ? 'pointCrowd' : 'select');
         if (res.tier === 'winner') this.time.delayedCall(250, () => this.heroView.cheer());
         this.round++;
         this.time.delayedCall(1100, () => this.nextRound());

@@ -23,3 +23,4 @@ android/app/release/
 android/capacitor-cordova-android-plugins/build/
 ios/App/App/public/
 android/app/src/main/assets/public/
+tools/proposals/

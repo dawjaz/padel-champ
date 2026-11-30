@@ -3425,7 +3425,7 @@ export class MatchScene extends Phaser.Scene {
       return { ...r, profile: claimed.profile, records, achievements: claimed.unlocked, daily, weekly };
     });
     const levelAfter = levelOf(getSave().profile.xp);
-    this.time.delayedCall(500, () => sfx(winner === 0 ? 'win' : 'lose'));
+    this.time.delayedCall(retired ? 150 : 500, () => sfx(retired ? 'retire' : winner === 0 ? 'win' : 'lose'));
     if (this.exitButton) for (const part of this.exitButton.parts) (part as Phaser.GameObjects.GameObject & { setVisible: (v: boolean) => unknown }).setVisible(false);
     this.say(retired ? 'YOU RETIRE: THE OPPONENTS WIN BY RETIREMENT' : winner === 0 ? 'YOU WIN THE MATCH!' : 'CPU WINS THE MATCH...');
     const games: [number, number] = [this.matchScore.games[0], this.matchScore.games[1]];

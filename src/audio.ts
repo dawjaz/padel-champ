@@ -5,7 +5,8 @@ import { getSave } from './save';
  * No audio files needed. Replace with real chiptune (FamiStudio / jsfxr exports) later,
  * keeping the same `sfx(name)` calls so scenes do not change.
  */
-export type SfxName = 'select' | 'hit' | 'point' | 'win' | 'lose' | 'coinFlip' | 'coinLand' | 'type' | 'reward';
+export type SfxName =
+  | 'select' | 'hit' | 'point' | 'pointCrowd' | 'pointGame' | 'win' | 'lose' | 'retire' | 'tourIntro' | 'coinFlip' | 'coinLand' | 'type' | 'reward';
 
 /** [frequency in Hz, duration in ms] */
 const NOTES: Record<SfxName, Array<[number, number]>> = {
@@ -44,6 +45,8 @@ const NOTES: Record<SfxName, Array<[number, number]>> = {
     [1976, 50],
     [2637, 150],
   ],
+  // Recordings only (no square-wave fallback): kept here so the table covers every name.
+  pointCrowd: [], pointGame: [], retire: [], tourIntro: [],
   // Reward (gear pack reveal, daily/weekly claim): only a fallback, the recording is used (see sfx).
   reward: [[784, 60], [1047, 120]],
   // One letter of a speech bubble: a short soft tick (the pitch is varied by the caller).
@@ -89,10 +92,23 @@ export function sfx(name: SfxName, pitch = 1): void {
       playSample(c, 'ui_select', 0.05, 0.5, 1.3 * pitch);
       return;
     }
-    // A point (camp score, GO! of the countdown, a point in a cut-in): two warm taps, the second higher, instead of three beeps.
-    if (name === 'point') {
-      playSample(c, 'ui_select', 0.7, 0.9 * pitch);
-      playSample(c, 'ui_select', 0.7, 1.0 * pitch, 1.33, 0.09);
+    // A small success: two warm mallet notes (`point`: a single daily / weekly task, a common duplicate from a pack). With the crowd
+    // clapping under it in the camp minigames and the VS cut-in (`pointCrowd`), louder after GAME! (`pointGame`). The two warm
+    // taps play only until the file has loaded.
+    if (name === 'point' || name === 'pointCrowd' || name === 'pointGame') {
+      if (!playJingle(c, 'jingle_point', 0.55 * pitch)) {
+        playSample(c, 'ui_select', 0.7, 0.9 * pitch);
+        playSample(c, 'ui_select', 0.7, 1.0 * pitch, 1.33, 0.09);
+      }
+      if (name === 'pointCrowd') playSample(c, 'crowd_game', 0.12, 1, 1, 0.03, { at: 0.7, len: 0.8 });
+      if (name === 'pointGame') playSample(c, 'crowd_game', 0.45, 1, 1, 0.03, { at: 1.6, len: 1.1 });
+      return;
+    }
+    // Jingles (the owner chose them on 30.11; tools/make_ui_jingles.py): won / lost match or camp, a retirement, a tournament's
+    // welcome. Mallets, bells and a warm pad with the crowd under them, never square waves (silent until the files have loaded).
+    if (name === 'win' || name === 'lose' || name === 'retire' || name === 'tourIntro') {
+      const kind = ({ win: 'jingle_win', lose: 'jingle_lose', retire: 'retire', tourIntro: 'tour_intro' } as const)[name];
+      playJingle(c, kind, name === 'tourIntro' ? 0.6 : 0.5);
       return;
     }
     // A reward (gear pack reveal, daily / weekly claim): a fast, hard ball hit, a little brighter than in a match, with a quick
@@ -137,7 +153,8 @@ export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_ha
  * Recorded non-ball sounds (same manifest): the button click (a warm, muffled tap), the coin toss, the crowd applause (`crowd_game`,
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
  */
-export type UiSample = 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'special' | 'ui_select';
+export type UiSample =
+  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
@@ -204,6 +221,20 @@ function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1,
   src.start(t0);
   if (fade) src.stop(t0 + fade.at + fade.len + 0.05);
   lastGain = g;
+  return true;
+}
+
+/** A jingle at its own pitch and speed (no random variation, unlike the hits); `gain` is the plain volume. */
+function playJingle(c: AudioContext, kind: ImpactKind, gain: number): boolean {
+  const list = sampleBuffers[kind];
+  if (!list || list.length === 0) return false;
+  const src = c.createBufferSource();
+  src.buffer = list[0];
+  const g = c.createGain();
+  g.gain.value = gain;
+  src.connect(g);
+  g.connect(c.destination);
+  src.start();
   return true;
 }
 
@@ -438,7 +469,7 @@ export function specialSound(): void {
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
-    if (playSample(c, 'special', 1)) return;
+    if (playJingle(c, 'special', 0.7)) return;
   } catch {
     // Audio is optional.
   }

@@ -261,7 +261,7 @@ export class CutsceneScene extends Phaser.Scene {
         this.loop(a, [[200, WAVE_A, easeOut], [200, WAVE_B, inOut], [200, WAVE_A, inOut], [300, POSES.ready, inOut]], 800, 1, 0);
         if (b) this.loop(b, [[200, WAVE_A, easeOut], [200, WAVE_B, inOut], [200, WAVE_A, inOut], [300, POSES.ready, inOut]], 900, 1, 0);
         this.caption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', '#ffffff', 600);
-        sfx('coinLand');
+        sfx('tourIntro');
         break;
       }
       case 'tourStart:broadcast': {
@@ -270,7 +270,7 @@ export class CutsceneScene extends Phaser.Scene {
         a.play(fistSteps(false));
         b?.play(highFiveSteps(-1));
         this.caption('LET IT BEGIN!', '', '#ffe066', 700);
-        sfx('coinLand');
+        sfx('tourIntro');
         break;
       }
       case 'preMatch:versus': {
@@ -289,7 +289,7 @@ export class CutsceneScene extends Phaser.Scene {
         this.tweens.add({ targets: vs, scale: 1, alpha: 1, delay: this.at(300), duration: 260, ease: 'Back.easeOut' });
         this.later(320, () => this.cameras.main.shake(140, 0.006));
         this.caption(c.round ?? 'MATCH', T('{0}  vs  {1}', names, oppNames), '#ffffff', 500);
-        sfx('point');
+        sfx('pointCrowd');
         break;
       }
       case 'preMatch:walkon': {
@@ -305,7 +305,7 @@ export class CutsceneScene extends Phaser.Scene {
         const a = this.actor(hero, WIDTH / 2, 470, 260);
         a.play(fistSteps(true));
         this.caption('GAME!', names);
-        sfx('point');
+        sfx('pointGame');
         break;
       }
       case 'gameWon:highfive': {
@@ -314,7 +314,7 @@ export class CutsceneScene extends Phaser.Scene {
         b?.play(highFiveSteps(-1));
         this.later(330, () => this.cameras.main.shake(90, 0.004));
         this.caption('GAME!', names);
-        sfx('point');
+        sfx('pointGame');
         break;
       }
       case 'gameLost:headshake': {

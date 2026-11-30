@@ -1,6 +1,18 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.188)_
+_Last updated: 2026-11-30 (v0.189)_
+
+## v0.189: jingles chosen by the owner (30.11), no square waves left in win / lose / point / special / tournament / retire
+- Made in `tools/make_ui_jingles.py` (mallet and bell partials, warm pad, noise swells, the game's own smash / floor / crowd recordings,
+  hall reverb; proposals go to `tools/proposals/`, git-ignored). Owner listened and approved each one, some after a second round.
+- Files: `jingle_win_01` (arpeggio into a bell chord, applause and an "ooh" under it), `jingle_lose_01` (three falling notes, polite
+  applause), `jingle_point_01` (two warm notes), `special_01` (whoosh into a deep smash hit with a shimmer; replaces the old cut-in),
+  `tour_intro_01` (crowd only: applause and cheering swell up), `retire_01` (a muffled hit, two low notes, polite thank-you applause).
+- `playJingle` plays them at their own pitch (no random rate). `sfx('win' | 'lose' | 'retire' | 'tourIntro')` have no synth fallback.
+- Where: win/lose as before (match end, camp end, cut-ins); `retire` at the end of a retired match (instead of lose); `tourIntro` in the
+  cut-ins tourStart:city and tourStart:broadcast (was the coinLand chime). `point` = the jingle alone (single daily / weekly task,
+  common duplicate in a pack); `pointCrowd` = the jingle + a short, quiet clap (camp minigames incl. GO!, the VS cut-in);
+  `pointGame` = the jingle + louder applause (GAME! cut-ins). Not checked by ear in the game here.
 
 ## v0.188: the rulo's fence rattle is heard (owner, 30.11: "why no fence sound on a rulo?")
 - The rulo did play `impactSound('mesh')`, but the ball reaches the mesh at only 2.5-5 m/s (topspin, after the bounce; measured with

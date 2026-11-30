@@ -81,5 +81,20 @@
   ],
   "mesh_hard": [
     "mesh_hard_01.wav"
+  ],
+  "jingle_win": [
+    "jingle_win_01.wav"
+  ],
+  "jingle_lose": [
+    "jingle_lose_01.wav"
+  ],
+  "jingle_point": [
+    "jingle_point_01.wav"
+  ],
+  "tour_intro": [
+    "tour_intro_01.wav"
+  ],
+  "retire": [
+    "retire_01.wav"
   ]
 }
