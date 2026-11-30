@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-11-29 (v0.181)_
+_Last updated: 2026-11-30 (v0.182)_
+
+## v0.182: live AdMob ids (owner created the AdMob account, 30.11)
+- `ADMOB_LIVE` filled in (publisher `pub-3861747062379806`, Android + iOS, Rewarded + Interstitial); app ids in AndroidManifest.xml
+  and Info.plist. A test checks the format and that the native app ids match. Builds now request live ads.
+- `npm run build:app:testads` (VITE_TEST_ADS=1) forces Google's test units: use it for the owner's own phone builds.
+- `public/app-ads.txt` + `site/Dockerfile` copy. Owner: Redeploy the site in Coolify.
+- Still owner: payments profile / account approval, phones as AdMob test devices (iPhone id from the logs at the first iOS build),
+  GDPR message in Privacy & messaging (EN + ES), linking the apps to the store listings once they exist.
 
 ## v0.181: no square-wave beeps left on buttons, countdown, camp points, speech (owner, 29.11)
 - `sfx('select')` never falls back to the beep (silent until `ui_select` has loaded); all sample files now load in parallel,

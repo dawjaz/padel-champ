@@ -25,10 +25,10 @@
 
         </activity>
 
-        <!-- AdMob app id. Google's TEST id until the owner's AdMob app exists: replace with the real one (docs/MONETIZATION.md). -->
+        <!-- AdMob app id (owner's live app, same as ADMOB_LIVE.android.appId in src/monetization.ts). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-3861747062379806~2486579331"/>
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,7 +1,7 @@
 // Monetisation settings and rules (pure: no Phaser, no Capacitor, tested). See docs/MONETIZATION.md.
 //
-// Model (owner's project doc claude/portres-monetyzacja.md): free to download, rewarded ads only (no banners, no forced
-// interstitials), plus in-app purchases. PorTres Pro (one-time) gives every ad reward without watching the ad.
+// Model (owner's project doc claude/portres-monetyzacja.md): free to download, rewarded ads plus one mildly limited forced
+// interstitial after some tournaments (no banners), plus in-app purchases. PorTres Pro (one-time) gives every ad reward without watching the ad.
 
 export type AdPlatform = 'android' | 'ios';
 
@@ -16,22 +16,26 @@ export const ADMOB_TEST = {
 } as const;
 
 /**
- * TODO(owner): the real AdMob ids, once the AdMob account exists (AdMob > Apps > Add app, then Ad units > Rewarded and Interstitial).
- * The app ids must also go into android/app/src/main/AndroidManifest.xml and ios/App/App/Info.plist (see docs/MONETIZATION.md).
- * While a field is empty the app keeps using the test ids above.
+ * The owner's real AdMob ids (account created 30.11.2026 on the brand Google account; publisher pub-3861747062379806).
+ * The app ids are also in android/app/src/main/AndroidManifest.xml and ios/App/App/Info.plist (see docs/MONETIZATION.md).
+ * An empty field falls back to Google's test unit above.
  */
 export const ADMOB_LIVE: Record<AdPlatform, { appId: string; rewarded: string; interstitial: string }> = {
-  android: { appId: '', rewarded: '', interstitial: '' },
-  ios: { appId: '', rewarded: '', interstitial: '' },
+  android: { appId: 'ca-app-pub-3861747062379806~2486579331', rewarded: 'ca-app-pub-3861747062379806/1305359600', interstitial: 'ca-app-pub-3861747062379806/1430637635' },
+  ios: { appId: 'ca-app-pub-3861747062379806~1733889965', rewarded: 'ca-app-pub-3861747062379806/2426869580', interstitial: 'ca-app-pub-3861747062379806/2799559628' },
 };
 
-/** An ad unit to load: the live one when it is set, else Google's test unit (and the request is marked as a test). */
-export function adUnit(platform: AdPlatform, kind: 'rewarded' | 'interstitial'): { adId: string; isTesting: boolean } {
+/**
+ * An ad unit to load: the live one when it is set, else Google's test unit (and the request is marked as a test).
+ * `forceTest` (builds made with `npm run build:app:testads`, VITE_TEST_ADS=1) always uses the test unit, so the owner's own
+ * phone builds never request live ads. Never tap your own live ads.
+ */
+export function adUnit(platform: AdPlatform, kind: 'rewarded' | 'interstitial', forceTest = false): { adId: string; isTesting: boolean } {
   const live = ADMOB_LIVE[platform][kind].trim();
-  return live ? { adId: live, isTesting: false } : { adId: ADMOB_TEST[platform][kind], isTesting: true };
+  return live && !forceTest ? { adId: live, isTesting: false } : { adId: ADMOB_TEST[platform][kind], isTesting: true };
 }
 
-export const rewardedUnit = (platform: AdPlatform): { adId: string; isTesting: boolean } => adUnit(platform, 'rewarded');
+export const rewardedUnit = (platform: AdPlatform, forceTest = false): { adId: string; isTesting: boolean } => adUnit(platform, 'rewarded', forceTest);
 
 /**
  * The one forced ad of the game: a full-screen ad when the player leaves the tournament summary. Mild limits (owner, 29.11):

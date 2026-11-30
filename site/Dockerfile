@@ -7,5 +7,6 @@ COPY site/nginx.conf /etc/nginx/conf.d/default.conf
 COPY public/landing/ /usr/share/nginx/html/
 COPY public/privacy.html /usr/share/nginx/html/privacy.html
 COPY public/terms.html /usr/share/nginx/html/terms.html
+COPY public/app-ads.txt /usr/share/nginx/html/app-ads.txt
 COPY public/icons/ /usr/share/nginx/html/icons/
 EXPOSE 80 3000

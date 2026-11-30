@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ADMOB_LIVE, ADMOB_TEST, applyOwned, newPurchases, PRODUCT, rewardedUnit, sanitizePurchases } from './monetization';
 import { defaultSave, parseSave, resetSave, updateSave, getSave, type KeyValueStore } from './save';
@@ -9,10 +10,22 @@ const memStore = (): KeyValueStore => {
 };
 
 describe('ad units', () => {
-  it('use Google test units while the live ids are empty', () => {
-    expect(ADMOB_LIVE.android.rewarded).toBe('');
-    expect(rewardedUnit('android')).toEqual({ adId: ADMOB_TEST.android.rewarded, isTesting: true });
-    expect(rewardedUnit('ios')).toEqual({ adId: ADMOB_TEST.ios.rewarded, isTesting: true });
+  it('use the live units, or Google test units in a test-ads build', () => {
+    expect(rewardedUnit('android')).toEqual({ adId: ADMOB_LIVE.android.rewarded, isTesting: false });
+    expect(rewardedUnit('ios')).toEqual({ adId: ADMOB_LIVE.ios.rewarded, isTesting: false });
+    expect(rewardedUnit('android', true)).toEqual({ adId: ADMOB_TEST.android.rewarded, isTesting: true });
+    expect(rewardedUnit('ios', true)).toEqual({ adId: ADMOB_TEST.ios.rewarded, isTesting: true });
+  });
+
+  it('live ids are well formed and match the native app ids', () => {
+    for (const p of ['android', 'ios'] as const) {
+      const ids = ADMOB_LIVE[p];
+      expect(ids.appId).toMatch(/^ca-app-pub-\d{16}~\d{10}$/);
+      expect(ids.rewarded).toMatch(/^ca-app-pub-\d{16}\/\d{10}$/);
+      expect(ids.interstitial).toMatch(/^ca-app-pub-\d{16}\/\d{10}$/);
+    }
+    expect(readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')).toContain(`android:value="${ADMOB_LIVE.android.appId}"`);
+    expect(readFileSync('ios/App/App/Info.plist', 'utf8')).toContain(`<string>${ADMOB_LIVE.ios.appId}</string>`);
   });
 });
 
@@ -68,8 +81,9 @@ describe('the forced ad after a tournament', () => {
     return p;
   };
 
-  it('uses the Google test interstitial until the live id is set', () => {
-    expect(adUnit('android', 'interstitial')).toEqual({ adId: ADMOB_TEST.android.interstitial, isTesting: true });
+  it('uses the live interstitial, or the Google test one in a test-ads build', () => {
+    expect(adUnit('android', 'interstitial')).toEqual({ adId: ADMOB_LIVE.android.interstitial, isTesting: false });
+    expect(adUnit('ios', 'interstitial', true)).toEqual({ adId: ADMOB_TEST.ios.interstitial, isTesting: true });
   });
 
   it('not before the third finished tournament, never for Pro', () => {

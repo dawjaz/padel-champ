@@ -2,7 +2,7 @@
 // full-screen ad after some tournaments (limits in monetization.ts). No banners.
 // Order (Google's rules for the EEA, UK, Switzerland): ask for consent with Google's UMP form first, start the ads SDK only when
 // `canRequestAds` is true. The player can change the choice later in Settings > PRIVACY OPTIONS.
-// Ad units: monetization.ts (Google's test units until the owner fills in the real ones).
+// Ad units: monetization.ts (the owner's live units; Google's test units in builds made with VITE_TEST_ADS=1).
 
 import { Capacitor } from '@capacitor/core';
 import { AdMob, AdmobConsentStatus, InterstitialAdPluginEvents, MaxAdContentRating, RewardAdPluginEvents, type AdmobConsentInfo } from '@capacitor-community/admob';
@@ -14,6 +14,9 @@ let loaded = false;
 let loading = false;
 let privacyOptions = false;
 
+/** Builds made with `npm run build:app:testads` (VITE_TEST_ADS=1) always request Google's test ads. */
+const TEST_ADS = import.meta.env.VITE_TEST_ADS === '1';
+
 const platform = (): AdPlatform => (Capacitor.getPlatform() === 'ios' ? 'ios' : 'android');
 
 /** Loads the next rewarded ad in the background (one is always kept ready). */
@@ -21,7 +24,7 @@ async function preload(): Promise<void> {
   if (!ready || loaded || loading) return;
   loading = true;
   try {
-    await AdMob.prepareRewardVideoAd(rewardedUnit(platform()));
+    await AdMob.prepareRewardVideoAd(rewardedUnit(platform(), TEST_ADS));
     loaded = true;
   } catch {
     loaded = false;
@@ -39,7 +42,7 @@ async function preloadInterstitial(): Promise<void> {
   if (!ready || interLoaded || interLoading) return;
   interLoading = true;
   try {
-    await AdMob.prepareInterstitial(adUnit(platform(), 'interstitial'));
+    await AdMob.prepareInterstitial(adUnit(platform(), 'interstitial', TEST_ADS));
     interLoaded = true;
   } catch {
     interLoaded = false;

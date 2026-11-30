@@ -9,7 +9,7 @@ Never sell random packs (tubes) or gear with stats for real money.
 ## Code
 | File | What |
 |---|---|
-| `src/monetization.ts` | ad unit ids (Google TEST ids + empty LIVE ids), RevenueCat keys, product ids, `Purchases` in the save. Pure, tested. |
+| `src/monetization.ts` | ad unit ids (Google TEST ids + the owner's LIVE ids), RevenueCat keys, product ids, `Purchases` in the save. Pure, tested. |
 | `src/ads.ts` | `rewardedAd()`: browser stub / AdMob in the app / instant reward for Pro. `adLabel()` for button texts. |
 | `src/adsNative.ts` | AdMob (`@capacitor-community/admob`): UMP consent form at start, SDK only if `canRequestAds`, one rewarded ad kept loaded, PRIVACY OPTIONS form. |
 | `src/purchases.ts` | RevenueCat (`@revenuecat/purchases-capacitor`): owned products at start, prices, buy, RESTORE. Off while the keys are empty. |
@@ -27,15 +27,16 @@ AD CONSENT share a row. RESET SAVE keeps purchases. In a browser (web version) t
 "available in the app".
 
 ## Owner: steps before the release (in this order)
-1. **AdMob account** (admob.google.com, sign in with the brand Google account), payments profile, then **Apps > Add app** twice
-   (Android `studio.davj.portres`, iOS) and in each a **Rewarded** and an **Interstitial** ad unit.
-2. Put the ids into `src/monetization.ts` (`ADMOB_LIVE`), the Android app id into `android/app/src/main/AndroidManifest.xml`
-   (`com.google.android.gms.ads.APPLICATION_ID`) and the iOS app id into `ios/App/App/Info.plist` (`GADApplicationIdentifier`).
-   Until then the build shows Google test ads (safe to tap).
+1. ✔ (30.11.2026) **AdMob account** on the brand Google account (portresgame@gmail.com; publisher `pub-3861747062379806`),
+   apps Android + iOS, each with a **Rewarded** and an **Interstitial** unit. Still to check: payments profile filled in, account approved.
+2. ✔ (v0.182) Ids in `src/monetization.ts` (`ADMOB_LIVE`), `AndroidManifest.xml` (`com.google.android.gms.ads.APPLICATION_ID`) and
+   `Info.plist` (`GADApplicationIdentifier`); a test checks the native app ids match. Builds now request **live ads**.
+   For the owner's own phone builds use **`npm run build:app:testads`** (VITE_TEST_ADS=1: Google test units). Also register the owner's
+   phones as test devices (AdMob > Settings > Test devices). **Never tap your own live ads.**
 3. **AdMob > Privacy & messaging > GDPR**: create and publish the consent message (Google's UMP form) for both apps, languages EN + ES.
-4. **app-ads.txt**: AdMob shows a line like `google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0`. Save it as
-   `public/app-ads.txt`, add `COPY public/app-ads.txt /usr/share/nginx/html/app-ads.txt` to `site/Dockerfile`, push, Redeploy in Coolify.
-   It must be at `https://portresgame.com/app-ads.txt` (the website in the store listing).
+4. ✔ (v0.182) **app-ads.txt** in `public/app-ads.txt` (`google.com, pub-3861747062379806, DIRECT, f08c47fec0942fa0`), copied by
+   `site/Dockerfile`. Owner: **Redeploy in Coolify**, then check `https://portresgame.com/app-ads.txt`. AdMob verifies it only after the
+   apps are linked to their store listings.
 5. **Products**: one-time / non-consumable product **`portres_pro`**, base price 4.99 USD, in Google Play Console (Monetise > Products >
    In-app products; needs a payments profile) and App Store Connect (In-App Purchases, Non-Consumable; needs the Paid Apps Agreement,
    tax and bank forms). **Apple Small Business Program**: enrol (15% instead of 30%).
