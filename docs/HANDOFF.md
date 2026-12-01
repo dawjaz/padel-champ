@@ -8,6 +8,7 @@ _Last updated: 2026-12-01 (v0.191, no game-code change)_
 - `docs/NAMING.md` updated with the store check. Apple developer account created, paid (99 USD) and confirmed 1.12; App Store Connect app entry is next (bundle ID `studio.davj.portres`).
 - Store accounts, status 1.12 (owner): Apple app entry "PorTres: Padel Career" created, agreements done. Google Play: identity verification passed, trader status (EU DSA) declared, Android device and contact phone number verified. Public developer name in Google Play is currently "PorTres Games" (can differ from the legal name and can be changed in Account details > About you; Google also shows the legal name, country and developer email).
 - Still to do (owner): app entry in Play Console, testers list (15-20) by 6.12, first Android build 4.12, iOS build method. Schedule: `claude/portres-harmonogram.md` in the project docs.
+- Decision 1.12 (owner): the Google Play developer name stays "PorTres Games".
 
 ## v0.191: the v3 "giant steps" sound belongs to the special-shot cut-in, not to the Powerful Smash (owner, 30.11)
 - Misunderstanding in v0.190: "Powerful Smash: the screen" meant the yellow / red cut-in band with the special's name. `special_01`
