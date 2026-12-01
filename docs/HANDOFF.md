@@ -1,6 +1,11 @@
 # Handoff
 
-_Last updated: 2026-11-30 (v0.191)_
+_Last updated: 2026-12-01 (v0.191, no game-code change)_
+
+## 2026-12-01: store name decided, docs only (owner, 1.12)
+- App Store title: **PorTres: Padel Career** ("PorTres" alone is taken in the App Store, Apple refused it). Google Play uses the same title.
+- The short name under the icon stays "PorTres" (`capacitor.config.ts`, Android `strings.xml`, iOS `Info.plist`). No code or version change.
+- `docs/NAMING.md` updated with the store check. Apple developer account created, paid (99 USD) and confirmed 1.12; App Store Connect app entry is next (bundle ID `studio.davj.portres`).
 
 ## v0.191: the v3 "giant steps" sound belongs to the special-shot cut-in, not to the Powerful Smash (owner, 30.11)
 - Misunderstanding in v0.190: "Powerful Smash: the screen" meant the yellow / red cut-in band with the special's name. `special_01`
