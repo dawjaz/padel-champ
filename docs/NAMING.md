@@ -3,6 +3,11 @@
 Decision: see DECISIONS.md (2026-11-26). Store title: **PorTres: Padel Career** (App Store title limit 30 characters, this one is 22).
 Writing: PorTres (logo, store, social), POR TRES (in-game UI, all capitals), "Por Tres" when the shot is meant. Never PORTRES in capitals.
 
+## Store check 2026-12-01 (App Store Connect, owner)
+- **"PorTres" alone is already taken in the App Store.** Apple refused it as the app name ("The app name you entered is already being used"), so the store title is **PorTres: Padel Career** (decided 1.12, same in App Store Connect and Google Play Console).
+- The short name under the icon stays "PorTres" (owner's choice, 1.12): `capacitor.config.ts`, `android/.../strings.xml`, `ios/App/App/Info.plist`.
+- The rest of this file (checks of 26 and 28 Nov) found no PorTres game, but that was a web search. The store result above shows an existing app with that exact name, so the trademark and store checks below still need doing.
+
 ## What was checked (web search only, 2026-11-26)
 No game, app or brand named PorTres / Por Tres was found. Results for "tres" are card games and dice games (other category, no conflict).
 This is NOT a trademark search. The databases below were not queried.
@@ -27,7 +32,7 @@ This is NOT a trademark search. The databases below were not queried.
    - Urzad Patentowy RP (baza znakow): https://uprp.gov.pl
    Classes that matter: 9 (downloadable game software), 41 (online games, entertainment), 28 (games, sports articles).
 2. **Domains.** portres.com, portres.game, portres.app, portres.gg, getportres.com (fallback). Register the best two even if the game is not out yet.
-3. **Stores.** Search "PorTres" in the App Store and Google Play (exact name must be free for the title; the subtitle is separate).
+3. **Stores.** App Store: "PorTres" is taken (checked 1.12, see above), so the title is "PorTres: Padel Career". Still to check: Google Play for the same title, and that no app has the exact name "PorTres: Padel Career" (the subtitle is separate).
 4. **Social handles.** @portres (Instagram, TikTok, X, YouTube, Bluesky), a Discord server name.
 5. **Pronunciation.** Say it to five people (Polish, English, Spanish speakers): "por-TRES" should come out the same.
 6. **Before spending money.** A short consult with a trademark attorney (rzecznik patentowy) on the classes and the filing route (EUIPO for the EU first). Word mark first, logo later.
