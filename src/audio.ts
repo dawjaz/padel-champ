@@ -100,8 +100,10 @@ export function sfx(name: SfxName, pitch = 1): void {
         playSample(c, 'ui_select', 0.7, 0.9 * pitch);
         playSample(c, 'ui_select', 0.7, 1.0 * pitch, 1.33, 0.09);
       }
-      if (name === 'pointCrowd') playSample(c, 'crowd_game', 0.12, 1, 1, 0.03, { at: 0.7, len: 0.8 });
-      if (name === 'pointGame') playSample(c, 'crowd_game', 0.45, 1, 1, 0.03, { at: 1.6, len: 1.1 });
+      // The crowd of the match has just reacted to the point that won the game: no second burst starting again from the beginning.
+      const crowdBusy = c.currentTime - lastCrowdAt < 8;
+      if (name === 'pointCrowd' && !crowdBusy) playSample(c, 'crowd_game', 0.12, 1, 1, 0.03, { at: 0.7, len: 0.8 }, 0.25);
+      if (name === 'pointGame' && !crowdBusy) playSample(c, 'crowd_game', 0.45, 1, 1, 0.03, { at: 1.6, len: 1.1 }, 0.3);
       return;
     }
     // Jingles (the owner chose them on 30.11; tools/make_ui_jingles.py): won / lost match or camp, a retirement, a tournament's
@@ -154,7 +156,7 @@ export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_ha
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
  */
 export type UiSample =
-  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire';
+  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
@@ -200,27 +202,43 @@ function loadSamples(c: AudioContext): void {
   })();
 }
 
-/** Plays a recording: louder and a little higher for a harder hit, with a small random change so repeats do not sound identical. */
-function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1, rate = 1, delay = 0, fade?: Fade): boolean {
+/**
+ * Plays a recording: louder and a little higher for a harder hit, with a small random change so repeats do not sound identical.
+ * `attack`: the sound swells from silence over that many seconds (a crowd never starts at full volume); `offset`: start that far
+ * into the clip. Both are for the crowd.
+ */
+function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1, rate = 1, delay = 0, fade?: Fade, attack = 0, offset = 0): boolean {
   const list = sampleBuffers[kind];
   if (!list || list.length === 0) return false;
   const src = c.createBufferSource();
   src.buffer = list[Math.floor(Math.random() * list.length)];
-  src.playbackRate.value = (0.97 + 0.08 * power) * (0.97 + Math.random() * 0.06) * rate;
+  const speed = (0.97 + 0.08 * power) * (0.97 + Math.random() * 0.06) * rate;
+  src.playbackRate.value = speed;
   const g = c.createGain();
   const vol = (0.2 + 0.8 * power) * boost;
   const t0 = c.currentTime + delay;
-  g.gain.setValueAtTime(vol, t0);
+  if (attack > 0) {
+    // an S-shaped swell from silence (sin squared), then the fade-out (never before the swell is over)
+    const curve = new Float32Array(24);
+    for (let i = 0; i < curve.length; i++) curve[i] = vol * Math.sin((i / (curve.length - 1)) * Math.PI / 2) ** 2;
+    g.gain.setValueCurveAtTime(curve, t0, attack);
+  } else {
+    g.gain.setValueAtTime(vol, t0);
+  }
+  let stopAt = 0;
   if (fade) {
     // Fade out from `at` seconds into the clip over `len` seconds, then stop (a point gets only the first burst of the applause).
-    g.gain.setValueAtTime(vol, t0 + fade.at);
-    g.gain.linearRampToValueAtTime(0.0001, t0 + fade.at + fade.len);
+    const at = Math.max(fade.at, attack + 0.02);
+    g.gain.setValueAtTime(vol, t0 + at);
+    g.gain.linearRampToValueAtTime(0.0001, t0 + at + fade.len);
+    stopAt = t0 + at + fade.len + 0.05;
   }
   src.connect(g);
   g.connect(c.destination);
-  src.start(t0);
-  if (fade) src.stop(t0 + fade.at + fade.len + 0.05);
+  src.start(t0, offset);
+  if (stopAt) src.stop(stopAt);
   lastGain = g;
+  lastSeconds = Math.max(0, ((src.buffer?.duration ?? 0) - offset) / speed);
   return true;
 }
 
@@ -243,6 +261,10 @@ type Fade = { at: number; len: number };
 
 /** The gain of the last clip `playSample` started (used to fade the crowd's "ooh" into the applause). */
 let lastGain: GainNode | null = null;
+/** The length in seconds of the last clip `playSample` started (after the speed change; without a fade-out cut). */
+let lastSeconds = 0;
+/** AudioContext time of the last crowd reaction (applause or "ooh"): a second one soon after is not started from the beginning. */
+let lastCrowdAt = -99;
 
 let noiseBuffer: AudioBuffer | null = null;
 
@@ -420,15 +442,20 @@ export function crowdSound(moment: CrowdMoment): void {
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
     const m = CROWD[moment];
-    // A running "ooh" (after a Por Tres / Powerful Smash) melts into the applause: no gap, no jump.
-    if (oohGain && c.currentTime < oohEnds) {
+    // A running "ooh" (after a Por Tres / Powerful Smash) and the applause are ONE reaction: the applause swells in under the "ooh"
+    // (it skips the first 0.4 s of the clip, so there is no second burst from the beginning) while the "ooh" dies away slowly.
+    const joined = !!oohGain && c.currentTime < oohEnds;
+    if (joined && oohGain) {
       const t = c.currentTime;
       oohGain.gain.cancelScheduledValues(t);
       oohGain.gain.setValueAtTime(oohGain.gain.value, t);
-      oohGain.gain.linearRampToValueAtTime(0.0001, t + 0.6);
+      oohGain.gain.linearRampToValueAtTime(0.0001, t + 1.5);
       oohGain = null;
     }
-    if (playSample(c, 'crowd_game', m.power, 1, 1, 0, m.fade)) return;
+    if (playSample(c, 'crowd_game', m.power, 1, 1, 0, m.fade, joined ? 0.5 : moment === 'match' ? 0.4 : 0.3, joined ? 0.4 : 0)) {
+      lastCrowdAt = c.currentTime;
+      return;
+    }
   } catch {
     // Audio is optional.
   }
@@ -440,8 +467,9 @@ let oohGain: GainNode | null = null;
 let oohEnds = 0;
 /**
  * The crowd's surprised "ooh" after a special shot or a Por Tres / Por Cuatro / Powerful Smash, a moment after the hit; never twice
- * within 4 s. `full`: the shot wins the point (the applause follows and takes over); `light`: the ball stays in play, so only a
- * short, quiet murmur.
+ * within 4 s. `full`: the shot wins the point (the applause follows and joins it); `light`: the ball stays in play (or the shot is
+ * an error), so only a quieter, shorter murmur. Each strength has its own recordings (soft / usual / big, two of each, one chosen at
+ * random) so it does not wear out; every one swells from silence.
  */
 export function crowdOoh(strength: 'full' | 'light'): void {
   if (!getSave().settings.sound) return;
@@ -451,10 +479,15 @@ export function crowdOoh(strength: 'full' | 'light'): void {
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
     const full = strength === 'full';
-    if (playSample(c, 'crowd_ooh', full ? 0.45 : 0.18, 1, 1, 0.25, full ? { at: 1.8, len: 1.2 } : { at: 0.7, len: 0.7 })) {
+    const kind: UiSample = full ? (Math.random() < 0.45 ? 'crowd_ooh_big' : 'crowd_ooh') : Math.random() < 0.7 ? 'crowd_ooh_soft' : 'crowd_ooh';
+    const power = full ? (kind === 'crowd_ooh_big' ? 0.5 : 0.45) : kind === 'crowd_ooh_soft' ? 0.38 : 0.2;
+    // an older manifest without the strengths still has the plain "ooh"
+    const have = (sampleBuffers[kind]?.length ?? 0) > 0;
+    if (playSample(c, have ? kind : 'crowd_ooh', power, 1, 1, 0.25, undefined, 0.15)) {
       oohUntil = c.currentTime + (full ? 4 : 2.5);
       oohGain = lastGain;
-      oohEnds = c.currentTime + (full ? 3.25 : 1.65);
+      oohEnds = c.currentTime + 0.25 + lastSeconds;
+      lastCrowdAt = c.currentTime;
     }
   } catch {
     // Audio is optional.

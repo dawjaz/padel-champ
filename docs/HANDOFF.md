@@ -1,6 +1,13 @@
 # Handoff
 
-_Last updated: 2026-12-01 (v0.191, no game-code change)_
+_Last updated: 2026-12-02 (v0.192)_
+
+## v0.192: black studio board, crowd sounds in one piece (owner, 2.12)
+- **Studio board:** the bars above and below the picture (tall screens, and under the status / navigation bars of the app) were the navy of the page. `StudioScene` now sets the page colour to black (`src/pageColor.ts`, also the `theme-color` meta) and puts it back on shutdown.
+- **Crowd reaction timing:** `pointCrowd(winner, hits)` is scheduled in the flight code (`MatchScene`, after the impact events) at the deciding event + `CROWD_REACTION_MS` (140 ms): the first `bounce` of a winner / ace (the ball lands where nobody reaches it), the first event of an error (e.g. the net). Out errors into the glass / fence have no event in the flight (the hit is in the roll-out): the fallback in `afterStep` now fires 140 ms after the end of the flight instead of `min(coast, 600)` ms. `crowdFor` stops the fallback from doubling the reaction. Measured in a simulated match: 130-170 ms after the deciding bounce / net / wall hit (was up to 600 ms after the flight, so it sounded like "after the ball stopped").
+- **No more second applause:** (1) every crowd clip now swells from silence (S-curve `attack`, 0.25-0.5 s; `playSample(..., attack, offset)`); they were cut out of the middle of recordings and started loud. (2) The applause after an "ooh" joins it: it starts 0.4 s into the clip, swells over 0.5 s, the "ooh" dies away over 1.5 s (one reaction, no restart). (3) The GAME! cut-in (`pointGame`) and the VS cut-in (`pointCrowd`) no longer start their own applause when the match crowd reacted in the last 8 s (`lastCrowdAt`): that was the second burst from the beginning after a game point. (4) A stray clap in the "ooh" recording (2.68 s, 3x louder than the crowd) is dipped: it sounded like a new reaction.
+- **"Ooh" in three strengths** (`tools/make_crowd_v192.py`, from the owner's `crowd2_surprised`; each swells from silence and has its own fade-out): `crowd_ooh_soft_01/02` (quiet, short, darker; a special shot that stays in play or fails), `crowd_ooh_01/02` (the usual), `crowd_ooh_big_01/02` (two layers, bigger; a special shot that wins the point). One file is chosen at random per use (`crowdOoh`). Manifest updated.
+- Idea, not done: also use the soft "ooh" after the hero's ordinary errors (now only after special shots / Por Tres / Por Cuatro).
 
 ## 2026-12-01: store name decided, docs only (owner, 1.12)
 - App Store title: **PorTres: Padel Career** ("PorTres" alone is taken in the App Store, Apple refused it). Google Play uses the same title.
@@ -53,7 +60,7 @@ _Last updated: 2026-12-01 (v0.191, no game-code change)_
 - The applause and the cheering stands now start when the point is decided (`pointCrowd`, called from `afterStep` after
   `max(120, min(coastMs, 600))` ms, while the ball still rolls), not in `endPoint` after the pause. The moment (point / rally / game /
   match) is worked out ahead with `awardPoint` on a copy of the score; endPoint still changes the score.
-- A running crowd "ooh" (Por Tres / Por Cuatro / Powerful Smash) fades out over 0.6 s as the applause starts, so there is no gap
+- (v0.192: now a joined swell, see above) A running crowd "ooh" (Por Tres / Por Cuatro / Powerful Smash) fades out over 0.6 s as the applause starts, so there is no gap
   followed by a loud restart (owner heard a ~0.5 s pause after a Powerful Smash winner).
 
 ## v0.185: coin toss in the hall (owner, 30.11)

@@ -92,6 +92,8 @@ const RULO_MESH_POWER = 0.75;
 const CPU_NEXT_HIT_DELAY = NEXT_HIT_DELAY / 2;
 const FAULT_PAUSE = 900;
 const POINT_PAUSE = 1100;
+/** How long after the deciding bounce / wall hit the crowd starts to react (a beat, like people seeing what happened). */
+const CROWD_REACTION_MS = 140;
 const GAME_PAUSE = 1500;
 /** A player who hits a ball off the back glass stands this far (m) behind the ball, so that it is at his side and a little in front. */
 const REBOUND_BEHIND_BALL = 0.55;
@@ -240,6 +242,8 @@ export class MatchScene extends Phaser.Scene {
   /** Height of the ball when it is played next (a lob arrives high, a chiquita low). */
   private ballH = HIT_HEIGHT_M;
   private coastTween: Phaser.Tweens.Tween | null = null;
+  /** The step whose crowd reaction is already scheduled (so the end of the flight does not start a second one). */
+  private crowdFor: Step | null = null;
   private coastRunning = false;
   /** Big "HIGH BALL / MID BALL / LOW BALL" in the lower part of the court while the human picks a shot. */
   private heightText!: Phaser.GameObjects.Text;
@@ -2808,6 +2812,17 @@ export class MatchScene extends Phaser.Scene {
       if (at < from || at > hangU + 1e-6) continue;
       this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e, flight.path, baseId(step.shot) === 'rulo' ? RULO_MESH_POWER : 0));
     }
+    // The crowd reacts the moment the point is decided, a beat after it: the ball lands where nobody reaches it (a winner or an ace),
+    // or hits the glass, fence or net outside (an error), and not when the ball has finished rolling.
+    if (!this.practice && step.pointWinner !== null && ['winner', 'ace', 'error', 'double-fault'].includes(step.outcome) && flight.duration > 0) {
+      const inFlight = flight.events.filter((e) => e.t / flight.duration >= from - 1e-6 && e.t / flight.duration <= hangU + 1e-6);
+      const decisive = step.outcome === 'winner' || step.outcome === 'ace' ? inFlight.find((e) => e.kind === 'bounce') ?? inFlight[0] : inFlight[0];
+      if (decisive) {
+        this.crowdFor = step;
+        const w = step.pointWinner as SideIndex;
+        this.time.delayedCall(hold + (decisive.t / flight.duration - from) * duration + CROWD_REACTION_MS, () => this.pointCrowd(w, next.hits));
+      }
+    }
 
     /** The end of the flight: the ball falls, bounces and rolls on, and what happens next (the point goes on, or is over). */
     const settle = (): void => {
@@ -3255,10 +3270,10 @@ export class MatchScene extends Phaser.Scene {
         this.cameras.main.shake(140, 0.004);
         this.winFlash();
       }
-      // The crowd reacts as the point is decided (while the ball still rolls out), not after the pause before the score changes.
-      if (!this.practice && step.pointWinner !== null) {
+      // The crowd normally reacts earlier, at the moment of the deciding bounce / wall hit (see the flight); this is the fallback for a ball whose deciding hit comes after the flight (the wall or fence in the roll-out).
+      if (!this.practice && step.pointWinner !== null && this.crowdFor !== step) {
         const w = step.pointWinner as SideIndex;
-        this.time.delayedCall(Math.max(120, Math.min(coastMs, 600)), () => this.pointCrowd(w));
+        this.time.delayedCall(CROWD_REACTION_MS, () => this.pointCrowd(w, next.hits));
       }
       this.time.delayedCall(delay, () => this.endPoint(step.pointWinner as SideIndex));
     };
@@ -3336,9 +3351,10 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Applause and the cheering stands for the point just decided (the score itself changes later, in endPoint). */
-  private pointCrowd(winner: SideIndex): void {
+  private pointCrowd(winner: SideIndex, hits: number): void {
+    if (this.over) return;
     const res = awardPoint(this.matchScore, winner);
-    const moment = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : this.point.hits >= 8 ? 'rally' : 'point';
+    const moment = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : hits >= 8 ? 'rally' : 'point';
     const showy = this.showyWinner && moment !== 'match';
     this.showyWinner = false;
     crowdSound(showy ? 'showy' : moment);

@@ -3,6 +3,7 @@ import { HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
 import { drawStudioMark } from '../art/studioMark';
 import { SPORT } from '../theme';
+import { setPageColor } from '../pageColor';
 
 const MARK_H = 150;
 
@@ -21,6 +22,9 @@ export class StudioScene extends Phaser.Scene {
     applyHd(this);
     this.leaving = false;
     this.cameras.main.setBackgroundColor(0x000000);
+    // the bars above and below the picture (tall screens, system bars of the app) are black too, not the navy of the page
+    setPageColor('#000000');
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => setPageColor(null));
     this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000);
     if (!this.textures.exists('studio_mark')) this.textures.addCanvas('studio_mark', drawStudioMark(512));
     const cx = WIDTH / 2, cy = HEIGHT / 2;

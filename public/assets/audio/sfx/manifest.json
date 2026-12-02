@@ -65,7 +65,16 @@
     "crowd_game_01.wav"
   ],
   "crowd_ooh": [
-    "crowd_ooh_01.wav"
+    "crowd_ooh_01.wav",
+    "crowd_ooh_02.wav"
+  ],
+  "crowd_ooh_soft": [
+    "crowd_ooh_soft_01.wav",
+    "crowd_ooh_soft_02.wav"
+  ],
+  "crowd_ooh_big": [
+    "crowd_ooh_big_01.wav",
+    "crowd_ooh_big_02.wav"
   ],
   "hit_power": [
     "power_shot_01.wav"
