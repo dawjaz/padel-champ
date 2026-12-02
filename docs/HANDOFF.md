@@ -175,6 +175,7 @@ _Last updated: 2026-12-01 (v0.191, no game-code change)_
 - Privacy policy: contact `portresgame@gmail.com` and website `https://portresgame.com` filled in (html, both md files); only the
   effective date is still a placeholder. Store listings: contact email filled in, Support URL `https://portresgame.com`.
 - Email signup ("Get notified at launch") **removed** from the landing page (owner, 28.11: not needed, no mail service will be set up); contact is the mailto link only.
+- Landing (owner, 2.12): the sentence "Plays offline, no ads, no accounts." (EN/PL/ES) and the press-kit download (button, `presskit` text and `portres-press-kit.zip`) are **removed**; the "Press and contact" section keeps the mailto and the four social links.
 - **Live** at https://portresgame.com since 2026-11-28 (Coolify app from this repo, Ports Exposes 80; the first try gave Bad Gateway
   because Coolify's default port was 3000). Updates are manual for now: press Redeploy in Coolify after pushing (no webhook yet).
 - Favicons: the landing (`../icons/...`) and `privacy.html` (`icons/...`) link `public/icons/` (16, 32, apple-touch); the Dockerfile copies
