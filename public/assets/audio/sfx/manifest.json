@@ -3,18 +3,21 @@
     "flat_01.wav",
     "flat_02.wav",
     "flat_03.wav",
-    "flat_04.wav"
+    "flat_04.wav",
+    "hall_mid_01.wav"
   ],
   "hit_vibora": [
     "vibora_01.wav",
     "vibora_02.wav"
   ],
   "hit_bajada": [
-    "bajada_01.wav"
+    "bajada_01.wav",
+    "hall_mid_01.wav"
   ],
   "hit_dejada": [
     "dejada_01.wav",
-    "dejada_02.wav"
+    "dejada_02.wav",
+    "hall_mid_02.wav"
   ],
   "hit_smash": [
     "smash_01.wav",
@@ -25,14 +28,18 @@
     "power_smash_02.wav"
   ],
   "hit_bandeja": [
-    "bandeja_01.wav"
+    "bandeja_01.wav",
+    "hall_mid_01.wav"
   ],
   "hit_lob": [
-    "lob_01.wav"
+    "lob_01.wav",
+    "hall_mid_02.wav"
   ],
   "hit_volley": [
     "volley_01.wav",
-    "volley_02.wav"
+    "volley_02.wav",
+    "hall_mid_01.wav",
+    "hall_mid_02.wav"
   ],
   "hit_serve": [
     "serve_01.wav",
@@ -105,5 +112,13 @@
   ],
   "retire": [
     "retire_01.wav"
+  ],
+  "hit_hard": [
+    "hall_hard_01.wav",
+    "hall_hard_02.wav"
+  ],
+  "hit_soft": [
+    "hall_soft_01.wav",
+    "hall_soft_02.wav"
   ]
 }

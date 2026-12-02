@@ -1,6 +1,18 @@
 # Handoff
 
-_Last updated: 2026-12-02 (v0.192)_
+_Last updated: 2026-12-02 (v0.193)_
+
+## v0.193: owner's hall hit recordings (odbicie1..3, 2.12) for strength and technique
+- Sources `tools/sounds_src/owner_2026-12-02_odbicie{1,2,3}.mp3`, script `tools/make_hall_hits.py`: the hit is found (loudest sample), the
+  room noise removed (spectral subtraction, noise profile = the part before the hit), loudness of the first 60 ms set to the median of
+  the old hits (+ an offset per character). Measured: the recordings carry MORE hall echo than the old hits (tail 60-300 ms is 3-8 dB
+  under the hit, old ones 8-14 dB), so NO reverb was added.
+- `hall_mid_01` (odbicie2) joins hit_flat, hit_volley, hit_bandeja, hit_bajada; `hall_mid_02` (odbicie3, a softer hit with a smooth tail)
+  joins hit_volley, hit_dejada, hit_lob. New pools `hit_hard` (hall_hard_01 heavy + presence, hall_hard_02 brighter and harder) and
+  `hit_soft` (hall_soft_01, hall_soft_02: darker, shorter, quieter): `impactSound` uses them in 50% of the hits when p >= 0.8 for
+  flat / volley / bajada / vibora / smash (`HARD_HITS`) or p <= 0.4 for dejada / lob / bandeja / volley / bajada / flat (`SOFT_HITS`).
+  Serve and Por Tres / Cuatro unchanged. Not checked by ear in the game here.
+- Fence: `fence1.mp3` (owner, 2.12) cleaned in `tools/make_fence_clean.py` (voices and crowd removed); the owner listens first, NOT wired yet.
 
 ## v0.192: black studio board, crowd sounds in one piece (owner, 2.12)
 - **Studio board:** the bars above and below the picture (tall screens, and under the status / navigation bars of the app) were the navy of the page. `StudioScene` now sets the page colour to black (`src/pageColor.ts`, also the `theme-color` meta) and puts it back on shutdown.
