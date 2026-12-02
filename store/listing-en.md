@@ -43,7 +43,7 @@ FEEL THE MATCH
 • A crowd that rises after the big points, and arenas in six styles across the cities.
 • Short animated lessons teach you the game, and you can skip them at any time.
 
-Plays offline. No account needed.
+No account needed. Free to play, with optional ads and one optional Pro upgrade.
 
 **Category:** Games › Sports
 **Tags (choose in Play Console):** Sports, Racket sports, Tactics, Single player, Offline, Stylized

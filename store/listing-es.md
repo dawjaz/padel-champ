@@ -44,7 +44,7 @@ SIENTE EL PARTIDO
 • Un público que se levanta tras los grandes puntos y arenas en seis estilos en las distintas ciudades.
 • Breves lecciones animadas te enseñan el juego, y puedes saltarlas cuando quieras.
 
-Funciona sin conexión. No necesitas cuenta.
+No necesitas cuenta. Gratis, con anuncios opcionales y una mejora Pro opcional.
 
 **Category:** Juegos › Deportes
 **Tags (elegir en Play Console):** Deportes, Deportes de raqueta, Táctica, Un jugador, Sin conexión, Estilizado
