@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { T } from '../i18n';
+import { done, T } from '../i18n';
 import { WIDTH } from '../config';
 import { BRANDS, GEAR, itemsOfBrand, ownedOfBrand, setBonusOf, SET_BONUS, SET_PIECES, SLOT_LABEL, SLOTS, type Rarity } from '../career/gear';
 import { drawGear, shade } from '../art/gearArt';
@@ -47,7 +47,7 @@ export class CollectionScene extends Phaser.Scene {
     const head = this.add.graphics().setPosition(70, 70);
     drawCard(head, WIDTH - 140, 40, { radius: 12, fill: parseInt(br.colors[1].slice(1), 16), stroke: TC.navy });
     themeText(this, WIDTH / 2, 84, br.name.toUpperCase(), { size: 18, font: 'display', color: TC.white });
-    themeText(this, WIDTH / 2, 101, `${br.tag.toUpperCase()}   ${ownedOfBrand(inv, br.id)}/20`, { size: 10, font: 'display', color: TC.white });
+    themeText(this, WIDTH / 2, 101, done(`${T(br.tag.toUpperCase())}   ${ownedOfBrand(inv, br.id)}/20`), { size: 10, font: 'display', color: TC.white });
 
     // Set bonus of the brand.
     const worn = setBonusOf(inv);
@@ -61,8 +61,8 @@ export class CollectionScene extends Phaser.Scene {
       themeText(this, WIDTH - 16, y, on ? 'ACTIVE' : '', { size: 11, font: 'display', color: TC.orange, origin: [1, 0.5] });
     };
     themeText(this, 16, 128, T('SET BONUS  (WORN {0}/5)', pieces), { size: 12, font: 'display', origin: [0, 0.5] });
-    line(SET_PIECES[0], 146, `+${SET_BONUS} ${a}`);
-    line(SET_PIECES[1], 162, `+${SET_BONUS} ${a}  +${SET_BONUS} ${b}`);
+    line(SET_PIECES[0], 146, done(`+${SET_BONUS} ${T(a)}`));
+    line(SET_PIECES[1], 162, done(`+${SET_BONUS} ${T(a)}  +${SET_BONUS} ${T(b)}`));
 
     // Grid: a row per slot, a column per model (common to legendary). An item you own is drawn in full colour, one you do not own is faded.
     const gx = 78;
@@ -87,7 +87,7 @@ export class CollectionScene extends Phaser.Scene {
         drawGear(art, it, x + 29, y + 31, 42);
         if (!own) art.setAlpha(0.36);
         if (own) {
-          const bonus = Object.entries(it.bonus).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => `+${v} ${SHORT[k]}`);
+          const bonus = Object.entries(it.bonus).filter(([, v]) => (v ?? 0) > 0).map(([k, v]) => done(`+${v} ${T(SHORT[k])}`));
           themeText(this, x + 29, y + 62, bonus.join('\n'), { size: 9, font: 'display', color: TC.navy, align: 'center' }).setLineSpacing(-3);
           if (wearing) {
             const tag = this.add.graphics();

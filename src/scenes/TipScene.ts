@@ -78,7 +78,9 @@ export class TipScene extends Phaser.Scene {
     const card = add(this.add.graphics().setPosition(14, 44));
     drawCard(card, WIDTH - 28, 556, { radius: 22, shadow: 5 });
     add(themeText(this, WIDTH / 2, 68, this.lesson.title, { size: 12, color: TC.sub, font: 'display' }));
-    add(themeText(this, WIDTH / 2, 94, pg.head, { size: 21, color: TC.orange, font: 'display' }));
+    const head = add(themeText(this, WIDTH / 2, 94, pg.head, { size: 21, color: TC.orange, font: 'display' }));
+    // A longer language: shrink the title until it fits inside the card.
+    for (let fs = 20; head.width > WIDTH - 52 && fs >= 14; fs--) head.setFontSize(fs);
     const ox = (WIDTH - SLIDE_W) / 2;
     const oy = 116;
     const cast = this.cast();

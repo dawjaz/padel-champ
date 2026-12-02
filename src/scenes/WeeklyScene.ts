@@ -4,6 +4,7 @@ import { claimWeeklyBonus, claimWeeklyTask, daysLeft, WEEKLY_BONUS_COINS, WEEKLY
 import { showTip } from '../tutorial/tips';
 import { getSave, updateSave } from '../save';
 import { sfx } from '../audio';
+import { done, T } from '../i18n';
 import { applyLightScreen, drawBar, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
 /** Three bigger tasks a week (Monday to Sunday), with a pack and coins for finishing all of them. Career matches only. */
@@ -28,7 +29,7 @@ export class WeeklyScene extends Phaser.Scene {
 
     const left = daysLeft(now);
     themeText(this, 16, 82, 'THIS WEEK\'S CHALLENGES', { size: 16, font: 'display', origin: [0, 0.5] });
-    themeText(this, WIDTH - 16, 82, left === 0 ? 'LAST DAY' : `${left + 1} DAYS LEFT`, { size: 11, color: TC.orange, font: 'display', origin: [1, 0.5] });
+    themeText(this, WIDTH - 16, 82, left === 0 ? 'LAST DAY' : done(T('{0} DAYS LEFT', left + 1)), { size: 11, color: TC.orange, font: 'display', origin: [1, 0.5] });
     themeText(this, 16, 102, 'CAREER MATCHES ONLY', { size: 10, color: TC.sub, font: 'display', origin: [0, 0.5] });
 
     weeklyViews(weekly, week).forEach((v, i) => {

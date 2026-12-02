@@ -14,6 +14,13 @@ import { lastTrophies } from '../career/cups';
 import { courtColour, drawWeekMap } from './weekMap';
 
 /** The career hub: the week of the season, the events you can enter, partner, ranking. */
+/** The reason an event cannot be entered (English, from entryProblem), as the player's language, in capitals. */
+function problemText(p: string): string {
+  const m = /^needs level (\d+)$/.exec(p) ?? /^needs (\d+) ranking points$/.exec(p) ?? /^entry fee (\d+) coins$/.exec(p);
+  if (m) return T(p.replace(m[1], '{0}').toUpperCase(), m[1]);
+  return T(p.toUpperCase());
+}
+
 export class CalendarScene extends Phaser.Scene {
   private dyn: Phaser.GameObjects.GameObject[] = [];
 
@@ -167,7 +174,7 @@ export class CalendarScene extends Phaser.Scene {
           this.scene.start('BracketScene', { fresh: true });
         }, !!problem);
         name.y = y + 12;
-        this.feeRow(y + 28, div.draw, div.fee, problem ? problem.toUpperCase() : 'TAP TO ENTER', problem ? TC.navy : TC.white, problem ? 0.5 : 1);
+        this.feeRow(y + 28, div.draw, div.fee, problem ? problemText(problem) : 'TAP TO ENTER', problem ? TC.navy : TC.white, problem ? 0.5 : 1);
         // the colour of its dot on the map
         const sw = this.add.graphics();
         sw.fillStyle(0xffffff, 1).fillCircle(30, y + 20, 7);

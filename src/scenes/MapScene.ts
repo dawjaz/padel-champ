@@ -70,10 +70,10 @@ export class MapScene extends Phaser.Scene {
       add(themeText(this, 64, y + 17, eventName(e).toUpperCase(), { size: 13, font: 'display', origin: [0, 0.5] }));
       const pairs = add(themeText(this, 64, y + 36, T('{0} PAIRS', div?.draw ?? '?'), { size: 11, color: TC.sub, origin: [0, 0.5] }));
       const fx = 64 + pairs.width + 16;
-      add(themeText(this, fx, y + 36, 'ENTRY FEE', { size: 11, color: TC.sub, origin: [0, 0.5] }));
-      const fee = add(themeText(this, fx + 66, y + 36, `${div?.fee ?? '?'}`, { size: 13, font: 'display', origin: [0, 0.5] }));
+      const feeLabel = add(themeText(this, fx, y + 36, 'ENTRY FEE', { size: 11, color: TC.sub, origin: [0, 0.5] }));
+      const fee = add(themeText(this, fx + feeLabel.width + 6, y + 36, `${div?.fee ?? '?'}`, { size: 13, font: 'display', origin: [0, 0.5] }));
       const coin = add(this.add.graphics());
-      drawCoin(coin, fx + 66 + fee.width + 11, y + 36, 8);
+      drawCoin(coin, fee.x + fee.width + 11, y + 36, 8);
     });
 
     add(themeText(this, WIDTH / 2, 618, 'THE DOT COLOUR IS THE COLOUR OF THE COURT THERE', { size: 10, color: TC.sub, font: 'display' }));

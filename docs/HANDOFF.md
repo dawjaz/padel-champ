@@ -1,6 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-02 (v0.194)_
+_Last updated: 2026-12-02 (v0.195)_
+
+## v0.195: pre-build UI review for the closed test (owner, 2.12)
+- Screens checked in EN and ES at 360x640 and in 13 window sizes (phones 320x568..430x932, 360x800, a fold, tablets 600x960..1024x1366, landscape 1024x768 / 1280x800): the 360x640 layout is scaled to fit (FIT), so only the letterbox differs; no overlaps. Tablets: the game is a centred portrait column with dark / light side bars (page colour per scene).
+- Fixed (Spanish): tip title overflowing the card (now shrinks to fit), entry-fee number overlapping the label on the Map, untranslated "N DAYS LEFT" (Weekly), entry reasons on the Calendar ("needs level 6" etc.), set-bonus lines and brand tags in the Collection.
+- `build:app` now also removes `dist/proto` and `dist/sounds.html` (dev pages) from the app. Practice stays in the main menu (owner decision 2.12); `SHOW_FREE_PRACTICE` stays false (it is only the hidden tuning tool).
 
 ## v0.194: serve in three strengths and a full volley (owner, 2.12: "serve and volley are still the old sounds")
 - `tools/make_serve_volley.py` (from the odbicie1..3 recordings, helpers from make_hall_hits.py). The old `serve_01/02` and `volley_01/02` are
