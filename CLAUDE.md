@@ -35,4 +35,5 @@ Runs in the browser first; Android and iOS builds come later via Capacitor.
 - Randomness always goes through an injected `rng` function in `src/game/` so tests are deterministic.
 - Never commit signing material (keystores, certificates, `.env`). See `.gitignore`.
 - Update `docs/HANDOFF.md` at the end of every working session.
+- Release workflow (tags, `main` = the 1.0 line, branches for new features, test ads vs live ads): `docs/RELEASE.md`.
 - Language: code and docs in English; the owner chats in Polish.

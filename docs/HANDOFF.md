@@ -2,6 +2,9 @@
 
 _Last updated: 2026-12-02 (v0.195)_
 
+## 2026-12-02 (evening): closed-test build made, release workflow
+- The owner built and signed the AAB from `7ec5812` (v0.195, test ads), created the app and the closed-test track in Play Console and filled all 12 dashboard tasks. Release draft saved, NOT sent for review; testers are added on 4.12. Rules for tags and branches: `docs/RELEASE.md`. Project doc: `claude/portres-play-console-stan.md`.
+
 ## v0.195: pre-build UI review for the closed test (owner, 2.12)
 - Screens checked in EN and ES at 360x640 and in 13 window sizes (phones 320x568..430x932, 360x800, a fold, tablets 600x960..1024x1366, landscape 1024x768 / 1280x800): the 360x640 layout is scaled to fit (FIT), so only the letterbox differs; no overlaps. Tablets: the game is a centred portrait column with dark / light side bars (page colour per scene).
 - Fixed (Spanish): tip title overflowing the card (now shrinks to fit), entry-fee number overlapping the label on the Map, untranslated "N DAYS LEFT" (Weekly), entry reasons on the Calendar ("needs level 6" etc.), set-bonus lines and brand tags in the Collection.
