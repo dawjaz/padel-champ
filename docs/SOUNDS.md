@@ -151,3 +151,6 @@ Szukaj muzyki **na licencji komercyjnej z prawem do gier** i bez systemu Content
 2. Szkło i siatka (A6, A7) wyróżniają padla. Warto poświęcić na nie najwięcej czasu.
 3. Jeśli znajdziesz **gotowy pakiet jednego autora** (np. padel lub tenis) i **drugi, uniwersalny pakiet UI**, to często wystarczą dwa źródła na całą grę. Mniej źródeł to mniej rejestrów licencji i bardziej spójne brzmienie.
 4. Daj mi znać, co pobrałeś. Wgrywam, przycinam, normalizuję głośność, podpinam pod odpowiednie miejsca w kodzie (dziś są pod nazwami `racket_strong`, `racket_soft`, `racket_spin`, `racket_serve`, `floor`, `glass`, `mesh`, `net` i `select`, `hit`, `point`, `win`, `lose`, `coinFlip`, `coinLand`, `type`) i dopisuję autorów w grze, jeśli licencja tego wymaga.
+
+## v0.194 serve and volley
+Serve: three strengths by serve speed (hard: Hard glass / At opponent; mid: Spin glass; soft: T-serve). Volley and block: one full pool, never quiet. Sources: owner's odbicie1..3. Script `tools/make_serve_volley.py`.

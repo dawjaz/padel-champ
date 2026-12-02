@@ -1,6 +1,15 @@
 # Handoff
 
-_Last updated: 2026-12-02 (v0.193)_
+_Last updated: 2026-12-02 (v0.194)_
+
+## v0.194: serve in three strengths and a full volley (owner, 2.12: "serve and volley are still the old sounds")
+- `tools/make_serve_volley.py` (from the odbicie1..3 recordings, helpers from make_hall_hits.py). The old `serve_01/02` and `volley_01/02` are
+  removed from the game (git history has them; `ui_select_*` were made from them earlier and stay).
+- Serve: by the serve speed (p = speed / 30): p >= 0.8 `serve_hard_01/02` (Hard glass, At opponent: heavy, long, low body), p < 0.66
+  `serve_soft_01/02` (T-serve: darker, a little lower), otherwise `hit_serve` = `serve_mid_01/02` (Spin glass). Volume 0.6 + 0.4 p, never quiet.
+- Volley and block (`hit_volley`): `volley_full_01/02/03` (higher pitch, short, tight, loud, with presence) + `hall_mid_01`; volume 0.6 + 0.4 p,
+  so even the block is not quiet. `hit_volley` removed from `HARD_HITS` / `SOFT_HITS` (it has its own pool now).
+- Not checked by ear in the game here; levels are in `impactSound` (src/audio.ts) and the offsets in the script.
 
 ## v0.193: owner's hall hit recordings (odbicie1..3, 2.12) for strength and technique
 - Sources `tools/sounds_src/owner_2026-12-02_odbicie{1,2,3}.mp3`, script `tools/make_hall_hits.py`: the hit is found (loudest sample), the
@@ -12,7 +21,7 @@ _Last updated: 2026-12-02 (v0.193)_
   `hit_soft` (hall_soft_01, hall_soft_02: darker, shorter, quieter): `impactSound` uses them in 50% of the hits when p >= 0.8 for
   flat / volley / bajada / vibora / smash (`HARD_HITS`) or p <= 0.4 for dejada / lob / bandeja / volley / bajada / flat (`SOFT_HITS`).
   Serve and Por Tres / Cuatro unchanged. Not checked by ear in the game here.
-- Fence: `fence1.mp3` (owner, 2.12) cleaned in `tools/make_fence_clean.py` (voices and crowd removed); the owner listens first, NOT wired yet.
+- Fence: `fence1.mp3` (owner, 2.12) cleaned in `tools/make_fence_clean.py`, the owner listened and decided NOT to add it. The v0.187 fence stays.
 
 ## v0.192: black studio board, crowd sounds in one piece (owner, 2.12)
 - **Studio board:** the bars above and below the picture (tall screens, and under the status / navigation bars of the app) were the navy of the page. `StudioScene` now sets the page colour to black (`src/pageColor.ts`, also the `theme-color` meta) and puts it back on shutdown.

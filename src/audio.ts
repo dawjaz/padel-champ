@@ -150,7 +150,7 @@ import type { HitKind, RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
-export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_hard' | 'mesh' | 'mesh_soft' | 'mesh_hard' | 'hit_hard' | 'hit_soft' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
+export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_hard' | 'mesh' | 'mesh_soft' | 'mesh_hard' | 'hit_hard' | 'hit_soft' | 'serve_hard' | 'serve_soft' | 'net' | 'power_smash' | RacketKind | HitKind | UiSample;
 /**
  * Recorded non-ball sounds (same manifest): the button click (a warm, muffled tap), the coin toss, the crowd applause (`crowd_game`,
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
@@ -164,9 +164,9 @@ const HIT_FALLBACK: Record<HitKind, RacketKind> = {
   hit_flat: 'racket_strong', hit_smash: 'racket_strong', hit_vibora: 'racket_spin', hit_bajada: 'racket_spin', hit_bandeja: 'racket_soft',
   hit_dejada: 'racket_soft', hit_lob: 'racket_soft', hit_volley: 'racket_soft', hit_serve: 'racket_serve', hit_power: 'racket_strong',
 };
-/** The techniques that may use the heavy / the soft hall hits (see impactSound). The serve and Por Tres / Cuatro keep their own. */
-const HARD_HITS = new Set<ImpactKind>(['hit_flat', 'hit_volley', 'hit_bajada', 'hit_vibora', 'hit_smash']);
-const SOFT_HITS = new Set<ImpactKind>(['hit_dejada', 'hit_lob', 'hit_bandeja', 'hit_volley', 'hit_bajada', 'hit_flat']);
+/** The techniques that may use the heavy / the soft hall hits (see impactSound). The serve (three strengths, see impactSound), the volley (always full) and Por Tres / Cuatro have their own. */
+const HARD_HITS = new Set<ImpactKind>(['hit_flat', 'hit_bajada', 'hit_vibora', 'hit_smash']);
+const SOFT_HITS = new Set<ImpactKind>(['hit_dejada', 'hit_lob', 'hit_bandeja', 'hit_bajada', 'hit_flat']);
 /** The Powerful Smash recording carries its own glass: the separate glass sound stays quiet until then (AudioContext time). */
 let glassQuietUntil = 0;
 
@@ -350,6 +350,18 @@ export function impactSound(kind: ImpactKind, power: number): void {
     if (kind === 'hit_power') {
       if (playSample(c, 'hit_power', 1)) return;
       kind = 'hit_smash';
+    }
+    // The serve in three strengths (owner's hall recordings, v0.194), by the speed of the serve: Hard glass and At opponent are heavy
+    // with a long body, Spin glass a full flat hit, the T-serve darker and a little lower. Never quiet: a serve opens the point.
+    if (kind === 'hit_serve') {
+      const v = 0.6 + 0.4 * p;
+      if (p >= 0.8 && playSample(c, 'serve_hard', v, 1.05)) return;
+      if (p < 0.66 && playSample(c, 'serve_soft', v, 1)) return;
+      if (playSample(c, 'hit_serve', v, 1.02)) return;
+    }
+    // The volley is a full padel hit, also as a block: the power only changes the volume a little (never below 60 %).
+    if (kind === 'hit_volley') {
+      if (playSample(c, 'hit_volley', 0.6 + 0.4 * p, 1.05)) return;
     }
     // Strength and technique (owner's hall recordings of 2.12): a hard hit of a drive technique sometimes plays the heavy, full hall hit
     // with extra presence, a soft touch (dejada, lob, bandeja, a block, a soft volley) the darker, shorter, quieter one. Half of the

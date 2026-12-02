@@ -36,14 +36,14 @@
     "hall_mid_02.wav"
   ],
   "hit_volley": [
-    "volley_01.wav",
-    "volley_02.wav",
-    "hall_mid_01.wav",
-    "hall_mid_02.wav"
+    "volley_full_01.wav",
+    "volley_full_02.wav",
+    "volley_full_03.wav",
+    "hall_mid_01.wav"
   ],
   "hit_serve": [
-    "serve_01.wav",
-    "serve_02.wav"
+    "serve_mid_01.wav",
+    "serve_mid_02.wav"
   ],
   "floor": [
     "floor_01.wav",
@@ -120,5 +120,13 @@
   "hit_soft": [
     "hall_soft_01.wav",
     "hall_soft_02.wav"
+  ],
+  "serve_hard": [
+    "serve_hard_01.wav",
+    "serve_hard_02.wav"
+  ],
+  "serve_soft": [
+    "serve_soft_01.wav",
+    "serve_soft_02.wav"
   ]
 }

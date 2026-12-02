@@ -58,3 +58,5 @@ public/assets/
 ## Licensing
 Everything must be original or properly licensed (record the licence next to the file or in this doc).
 No assets from Captain Tsubasa, Tecmo, or any other game.
+
+- Serve and volley (v0.194): `serve_hard/mid/soft_01-02` and `volley_full_01-03` made from the owner's own recordings `odbicie1..3` (2026-12-02, in `tools/sounds_src/`) by `tools/make_serve_volley.py`. Own recordings, no third-party licence.
