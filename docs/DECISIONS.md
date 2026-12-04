@@ -124,3 +124,7 @@ cap + `gearHeadroom` so it cannot fill the scale early. Old saves are converted 
   with the closed test (12 testers, 14 days). Apple: individual enrollment. EU "trader" contact data (address, phone, e-mail) will be public
   on both stores: use a business address and a separate phone number.
 - The privacy policy now names Dawid Jaz; contact e-mail and release date are still placeholders (ask the owner before release).
+
+## 2026-12-04: longer progression (v0.197, owner)
+2 skill points per level (a maxed hero cannot have 20 everywhere), a steeper XP curve above level 10, and gear adds at most +4 to an
+attribute so it cannot replace skill points.

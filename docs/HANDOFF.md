@@ -1,6 +1,16 @@
 # Handoff
 
-_Last updated: 2026-12-04 (v0.196, fixes from the closed test list)_
+_Last updated: 2026-12-04 (v0.197, longer progression)_
+
+## v0.197 (2026-12-04, owner): longer progression, heroes have to specialise
+- Why: skill points ran out of room: at level 30 every hero had 20 in all seven attributes, and levels came at a steady pace (about 4-5 tournaments each).
+- **Skill points:** 4 at the start, then **2 per level** (was 3): 62 at level 30 of the 84 needed for 20 everywhere.
+- **XP curve:** unchanged up to level 10; from there every step also grows by 8% per level (`xpLateFrom`, `xpLateGrowth` in `levels.json`). Level 30: 164k XP (was 94k). Rough pace model: about 217 tournaments to level 30 for a slightly-better-than-CPU player (was 121).
+- **Gear:** adds at most **+4** to an attribute (`gearMax`), on top of the skill points; the old rule (up to level cap + 4, `gearCap`) is gone. HERO footnote and tutorial texts (EN/ES) updated.
+- Old saves: points are trimmed evenly to the new budget; the level can drop above level 10 because of the new curve.
+- **Division difficulty on the match engine** (`GEAR=1 npx vite-node scripts/simBalance.ts career 2000`, CPU vs CPU, balanced hero, full set), match win % before -> after: club 68->68, regional 73->70, rise 76->66, bronze 80->66, silver 70->56, gold 81->68, platinum 67->45, p2 64->44, p1 64->46, major 66->48, finals 58->44. Without gear from platinum up: 19-31% (was 48-60%).
+- **OPEN (owner to decide):** lower the ratings in `divisions.json`: rise 4.9, bronze 5.5, silver 6.1, gold 6.7, platinum 7.3, p2 7.9, p1 8.5, major 9.1, finals 9.6. Measured with gear: 68 / 70 / 74 / 78 / 70 / 78 / 64 / 63 / 64 / 62 / 50 %. NOT applied.
+- `scripts/simEconomy.ts` moved to the 1-20 scale (it still counted the old one).
 
 ## 2026-12-04 (owner): Spanish shot names stay Spanish, Bajada shortened
 - The owner first asked for identical shot names in every language, then reverted that (commit `355eded` is reverted): in Spanish the names stay Cristal duro, Cristal con efecto, Al rival, Saque a la T, Globo, Volea, Bloqueo, Golpe plano, Resto plano, Víbora. Change: "Bajada High Speed" = **Bajada alta** and "Bajada Low Speed" = **Bajada baja** (not "alta/baja velocidad"), also the two-line versions. English unchanged. The owner mentioned a second remark; it is not known yet.

@@ -1,6 +1,5 @@
 // Gear and consumables of the hero. Pure (no Phaser), tested. Data: src/data/gear.json, src/data/consumables.json.
-// Rule (shown 1-20 scale): total attribute = base + skill points + gear (gear up to the level cap + `levels.gearHeadroom`),
-// then a boost for one match on top, never above `levels.statMax`. See `heroPoints` in profile.ts.
+// Rule (shown 1-20 scale): total attribute = base + skill points + gear (at most `levels.gearMax` per attribute), then a boost for one match on top, never above `levels.statMax`. See `heroPoints` in profile.ts.
 // An item can be equipped only from its `minLevel`; items with `unlock` come to the inventory at that level (packs add more in B4).
 
 import consumablesData from '../data/consumables.json';

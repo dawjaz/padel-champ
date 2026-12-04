@@ -3,7 +3,7 @@ import levels from '../data/levels.json';
 import { STAT_KEYS } from '../game/attributes';
 import type { Appearance, PlayerDef } from '../game/types';
 import { SET_BONUS, addBoost, applyLook, boostOf, canEquip, consumeQueued, type Inventory, CONSUMABLES, equip, GEAR, gearBonus, gearById, hasNewIn, hasNewInBrand, isNewItem, markItemSeen, BRANDS, ownedOfBrand, setBonusOf, itemsOfBrand, itemsOfSlot, legacyRefund, markSeen, MAX_BOOSTS, MAX_QUEUED, newInventory, sanitizeInventory, SLOTS, syncUnlocks, toggleQueued, unequip, unlockedBetween } from './gear';
-import { award, gearCap, heroFrom, heroPoints, newProfile, spend, statValue, xpToReach } from './profile';
+import { award, heroFrom, heroPoints, newProfile, spend, statValue, xpToReach } from './profile';
 
 const look: Appearance = { gender: 'male', skin: '#c68642', hairStyle: 'short', hairColor: '#111111', shirt: '#e8554e', bottom: '#2b2b5e', bottomStyle: 'shorts', shoes: '#ffffff', racket: '#f2a33a' };
 
@@ -88,22 +88,24 @@ describe('the hero with gear and boosts', () => {
     expect(heroFrom(base, p).stats.power).toBeLessThanOrEqual(10);
   });
 
-  it('gear lifts an attribute only up to the level cap plus the headroom (owner: power maxed at level 6)', () => {
-    // level 6 with a full Toropad set of basic models: lots of power from gear
-    let p = award(newProfile(), { xp: xpToReach(6), coins: 0 });
-    for (const s of SLOTS) {
-      const id = `toropad_${s}_1`;
-      p = { ...p, inventory: equip(own(p.inventory, id), id, 6) };
+  it('gear adds at most `gearMax` to an attribute, whatever the level and the points', () => {
+    for (const level of [6, levels.maxLevel]) {
+      // a full Toropad set of basic models: more power from gear than may count
+      let p = award(newProfile(), { xp: xpToReach(level), coins: 0 });
+      for (const s of SLOTS) {
+        const id = `toropad_${s}_1`;
+        p = { ...p, inventory: equip(own(p.inventory, id), id, level) };
+      }
+      expect(gearBonus(p.inventory).power).toBeGreaterThan(levels.gearMax);
+      // an attribute without points: 8 + 4, even at the top level
+      expect(heroPoints(p).power).toBe(levels.startStat + levels.gearMax);
+      for (let i = 0; i < 40; i++) p = spend(p, 'power');
+      expect(heroPoints(p).power).toBe(Math.min(levels.statMax, statValue(p, 'power') + levels.gearMax));
+      for (const k of STAT_KEYS) {
+        expect(heroPoints(p)[k]).toBeGreaterThanOrEqual(statValue(p, k));
+        expect(heroPoints(p)[k] - statValue(p, k)).toBeLessThanOrEqual(levels.gearMax);
+      }
     }
-    for (let i = 0; i < 40; i++) p = spend(p, 'power');
-    const gear = gearBonus(p.inventory).power;
-    expect(gear).toBeGreaterThan(levels.gearHeadroom);
-    expect(heroPoints(p).power).toBe(gearCap(6));
-    expect(heroPoints(p).power).toBeLessThan(levels.statMax);
-    // gear never takes an attribute below its skill points, and an attribute without gear is just the points
-    for (const k of STAT_KEYS) expect(heroPoints(p)[k]).toBeGreaterThanOrEqual(statValue(p, k));
-    // at the top level the headroom ends at the maximum
-    expect(gearCap(levels.maxLevel)).toBe(levels.statMax);
   });
 
   it('the chosen boost lifts one match and is used up', () => {

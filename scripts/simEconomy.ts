@@ -2,6 +2,8 @@
 // Model (rough): a player who plays the best event he can enter every week, spreads his points evenly up to the cap, buys the best
 // partner he can afford and wins a match with a probability that depends on the strength of his pair against the division rating.
 // `edge` = how much better than the CPU AI the human plays, in rating points (0 = as good as the AI). No gear (see the notes).
+import levels from '../src/data/levels.json';
+import { STAT_SCALE } from '../src/game/attributes';
 import partnersData from '../src/data/partners.json';
 import { advanceWeek, entryProblem, eventsOfWeek, newCareer, WEEKS } from '../src/career/season';
 import { divisionById, prizeFor } from '../src/career/tournament';
@@ -37,7 +39,7 @@ for (let run = 0; run < runs; run++) {
       // best affordable partner (keep some coins for the entry fee)
       for (const p of list) if (!owned.has(p.id) && p.minLevel <= level && p.price <= coins - 60 && avg(p.stats) > avg(partner.stats)) { coins -= p.price; owned.add(p.id); partner = p; }
       const cap = statCap(level);
-      const heroAvg = Math.min(cap, 4 + pointsEarned(level) / 7);
+      const heroAvg = Math.min(cap, levels.startStat + pointsEarned(level) / 7) / STAT_SCALE; // mechanics scale
       const strength = (heroAvg + avg(partner.stats)) / 2 + edge;
       const options = eventsOfWeek(career.week).filter((e) => entryProblem(career, level, coins, e) === null);
       let event = options.sort((a, b) => (divisionById(b.division)!.rating - divisionById(a.division)!.rating))[0];
@@ -66,7 +68,7 @@ for (let run = 0; run < runs; run++) {
       }
       career = advanceWeek(career);
     }
-    sum[season - 1].push({ level: levelOf(xp), coins, rank: Math.round(career.rankPoints), bestDiv, titles, partner: partner.id, played, heroAvg: Math.min(statCap(levelOf(xp)), 4 + pointsEarned(levelOf(xp)) / 7) });
+    sum[season - 1].push({ level: levelOf(xp), coins, rank: Math.round(career.rankPoints), bestDiv, titles, partner: partner.id, played, heroAvg: Math.min(statCap(levelOf(xp)), levels.startStat + pointsEarned(levelOf(xp)) / 7) / STAT_SCALE });
   }
 }
 console.log(`human edge ${edge}, ${runs} runs, ${WEEKS} weeks per season`);

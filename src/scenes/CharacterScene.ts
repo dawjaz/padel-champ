@@ -4,7 +4,7 @@ import { showTip } from '../tutorial/tips';
 import { addToon } from '../art/toonTexture';
 import { drawIcon } from '../art/icons';
 import { WIDTH } from '../config';
-import { gearCap, heroPoints, withGender, canSpend, canUnspend, freePoints, heroLook, levelOf, levelProgress, respec, spend, statCap, nextCapLevel, statValue, unspend, xpToReach } from '../career/profile';
+import { heroPoints, withGender, canSpend, canUnspend, freePoints, heroLook, levelOf, levelProgress, respec, spend, statCap, nextCapLevel, statValue, unspend, xpToReach } from '../career/profile';
 import levels from '../data/levels.json';
 import { STAT_KEYS } from '../game/attributes';
 import type { StatKey } from '../game/types';
@@ -131,7 +131,7 @@ export class CharacterScene extends Phaser.Scene {
       this.dyn.push(ic);
       this.text(62, y + 14, LABEL[k], 14, TC.navy, 0, true);
       this.text(62, y + 31, HINT[k], 10, TC.sub, 0);
-      // Bar: value in blue, gear bonus in orange (only what counts: gear stops at the cap + headroom), the part above the level cap shaded.
+      // Bar: value in blue, gear bonus in orange (only what counts: gear adds at most `gearMax`), the part above the level cap shaded.
       const bx0 = 166;
       const bw = 66;
       const g = this.add.graphics();
@@ -180,6 +180,6 @@ export class CharacterScene extends Phaser.Scene {
       updateSave((d) => ({ ...d, profile: { ...d.profile, heroSide: side } }));
       this.redraw();
     }, 108, 24)) this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
-    this.text(WIDTH / 2, 551, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR UP TO {1}', nextCapLevel(level), gearCap(level)) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.sub);
+    this.text(WIDTH / 2, 551, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR ADDS UP TO +{1}', nextCapLevel(level), levels.gearMax) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.sub);
   }
 }

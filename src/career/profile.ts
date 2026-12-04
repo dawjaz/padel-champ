@@ -87,10 +87,18 @@ export const unlockedSpecials = (level: number): string[] =>
   [...SPECIALS].sort((a, b) => (a.unlockLevel ?? 0) - (b.unlockLevel ?? 0)).filter((s) => level >= (s.unlockLevel ?? 0)).map((s) => s.id);
 
 
-/** Total XP needed to reach `level` (level 1 = 0). */
+/**
+ * Total XP needed to reach `level` (level 1 = 0). Up to `xpLateFrom` the total is `xpBase * (level - 1) ^ xpExp`; from there on
+ * the step to every next level also grows by `xpLateGrowth` per level (+8% on 10 -> 11, +16% on 11 -> 12, ...), so the top levels
+ * take clearly longer.
+ */
 export function xpToReach(level: number): number {
-  if (level <= 1) return 0;
-  return Math.round(levels.xpBase * Math.pow(level - 1, levels.xpExp));
+  let total = 0;
+  for (let l = 2; l <= level; l++) {
+    const step = levels.xpBase * (Math.pow(l - 1, levels.xpExp) - Math.pow(l - 2, levels.xpExp));
+    total += step * (1 + levels.xpLateGrowth * Math.max(0, l - levels.xpLateFrom));
+  }
+  return Math.round(total);
 }
 
 export function levelOf(xp: number): number {
@@ -113,12 +121,6 @@ export function levelProgress(xp: number): number {
  */
 export const statCap = (level: number): number =>
   Math.min(levels.statMax, levels.capBase + Math.floor(Math.max(1, level) / levels.levelsPerCap));
-
-/**
- * Highest value one attribute may have with gear on: the level cap plus `levels.gearHeadroom`, never above `statMax`. Gear adds to
- * the skill points only up to here, so a strong set helps a lot early but does not fill the scale long before the top levels.
- */
-export const gearCap = (level: number): number => Math.min(levels.statMax, statCap(level) + levels.gearHeadroom);
 
 /** The next level at which the cap rises (null once the cap is at its maximum). */
 export const nextCapLevel = (level: number): number | null =>
@@ -207,17 +209,14 @@ export function sanitizeProfile(raw: unknown): Profile {
 }
 
 /**
- * The hero's attributes on the shown 1-20 scale: skill points plus gear (gear only up to `gearCap`), then the boost of the
- * queued consumables for one match on top, never above `statMax`.
+ * The hero's attributes on the shown 1-20 scale: skill points plus gear (gear adds at most `levels.gearMax` to an attribute, so it
+ * cannot stand in for points that were never spent), then the boost of the queued consumables for one match on top, never above
+ * `statMax`.
  */
 export function heroPoints(p: Profile, boost?: Boost): Record<StatKey, number> {
   const gear = gearBonus(p.inventory);
-  const withGear = gearCap(levelOf(p.xp));
   return Object.fromEntries(
-    STAT_KEYS.map((k) => {
-      const base = statValue(p, k);
-      return [k, Math.min(levels.statMax, Math.max(base, Math.min(withGear, base + gear[k])) + (boost?.stats[k] ?? 0))];
-    }),
+    STAT_KEYS.map((k) => [k, Math.min(levels.statMax, statValue(p, k) + Math.min(levels.gearMax, gear[k]) + (boost?.stats[k] ?? 0))]),
   ) as Record<StatKey, number>;
 }
 

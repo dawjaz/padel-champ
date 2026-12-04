@@ -2,7 +2,7 @@ import playersData from '../data/players.json';
 import { describe, expect, it } from 'vitest';
 import levels from '../data/levels.json';
 import { STAT_KEYS } from '../game/attributes';
-import { fitAlloc, gearCap, heroPoints, emptyAlloc, award, canSpend, freePoints, heroFrom, levelOf, levelProgress, matchReward, newProfile, pointsEarned, respec, sanitizeProfile, spend, withGender, heroLane, heroLook, HERO_DEFAULTS, statCap, nextCapLevel, statValue, unspend, xpToReach, unlockedSpecials } from './profile';
+import { fitAlloc, heroPoints, emptyAlloc, award, canSpend, freePoints, heroFrom, levelOf, levelProgress, matchReward, newProfile, pointsEarned, respec, sanitizeProfile, spend, withGender, heroLane, heroLook, HERO_DEFAULTS, statCap, nextCapLevel, statValue, unspend, xpToReach, unlockedSpecials } from './profile';
 import type { PlayerDef } from '../game/types';
 
 describe('levels', () => {
@@ -20,7 +20,7 @@ describe('levels', () => {
     expect(statCap(1)).toBe(levels.capBase);
     expect(statCap(levels.maxLevel)).toBe(levels.statMax);
     const room = STAT_KEYS.length * (levels.statMax - levels.startStat);
-    expect(pointsEarned(levels.maxLevel)).toBe(room); // a maxed hero is reachable and no point is ever stuck
+    expect(pointsEarned(levels.maxLevel)).toBeLessThan(room); // a maxed hero still has to choose what to be good at
   });
 
   it('the cap opens ON levels 3, 6, 9 ... (owner: reached a cap level and could not spend)', () => {
@@ -32,11 +32,12 @@ describe('levels', () => {
     expect(nextCapLevel(1)).toBe(step);
     expect(nextCapLevel(step)).toBe(2 * step);
     expect(nextCapLevel(levels.maxLevel)).toBeNull();
-    // a hero on a cap level with everything at the cap of the level before can spend again
-    let p = { ...newProfile(), xp: xpToReach(2 * step) };
-    for (const k of STAT_KEYS) p = spend(spend(p, k), k);
-    expect(freePoints(p)).toBeGreaterThan(0);
-    expect(STAT_KEYS.some((k) => canSpend(p, k))).toBe(true);
+    // an attribute stopped at the cap of the level before can grow again on the cap level
+    let p = { ...newProfile(), xp: xpToReach(2 * step - 1) };
+    while (canSpend(p, 'power')) p = spend(p, 'power');
+    expect(statValue(p, 'power')).toBe(statCap(2 * step - 1));
+    p = { ...p, xp: xpToReach(2 * step) };
+    expect(canSpend(p, 'power')).toBe(true);
   });
 
   it('1-20 scale: the attributes keep growing to the last levels, skill points never pile up', () => {
@@ -46,12 +47,23 @@ describe('levels', () => {
       const room = STAT_KEYS.length * (statCap(l) - levels.startStat);
       // at most one level's worth of points waits for the next cap
       expect(pointsEarned(l) - room).toBeLessThanOrEqual(levels.pointsPerLevel * levels.levelsPerCap);
-      expect(gearCap(l)).toBeGreaterThanOrEqual(statCap(l));
-      expect(gearCap(l)).toBeLessThanOrEqual(levels.statMax);
     }
     // nothing reaches 20 from skill points before level 30, and gear cannot get there before level 18
     expect(statCap(levels.maxLevel - 1)).toBeLessThan(levels.statMax);
-    expect(gearCap(17)).toBeLessThan(levels.statMax);
+    expect(statCap(17) + levels.gearMax).toBeLessThan(levels.statMax);
+  });
+
+  it('2 points a level on top of 4 at the start: 62 at level 30, too few for 20 everywhere', () => {
+    expect(pointsEarned(1)).toBe(4);
+    expect(pointsEarned(10)).toBe(22);
+    expect(pointsEarned(30)).toBe(62);
+  });
+
+  it('from level 11 every step costs 8% more per level than the base curve', () => {
+    const base = (l: number): number => levels.xpBase * Math.pow(l - 1, levels.xpExp);
+    for (let l = 2; l <= levels.xpLateFrom; l++) expect(xpToReach(l)).toBe(Math.round(base(l)));
+    expect((xpToReach(11) - xpToReach(10)) / (base(11) - base(10))).toBeCloseTo(1.08, 2);
+    expect((xpToReach(30) - xpToReach(29)) / (base(30) - base(29))).toBeCloseTo(2.6, 2);
   });
 });
 
@@ -112,14 +124,16 @@ describe('rewards', () => {
 });
 
 describe('the 1-20 scale for old saves', () => {
-  it('an old save keeps its strength: every old point is two now, inside the new caps and budget', () => {
+  it('an old save: every old point is two now, trimmed evenly into the budget', () => {
     // level 9 on the old scale: 2 + 8*2 = 18 points, cap 6 of 10 (2 above the start of 4)
     const xp = xpToReach(9);
     const old = { xp, alloc: { power: 2, spin: 2, technique: 2, accuracy: 2, stamina: 2, speed: 2, defense: 2 } };
     const p = sanitizeProfile(old);
     expect(p.statScale).toBe(20);
-    for (const k of STAT_KEYS) expect(statValue(p, k)).toBe(12); // old 6 of 10 = 12 of 20
-    expect(freePoints(p)).toBeGreaterThanOrEqual(0);
+    // 28 doubled points do not fit in the 20 of level 9 any more: all give up a share, evenly
+    const vals = STAT_KEYS.map((k) => statValue(p, k));
+    expect(Math.max(...vals) - Math.min(...vals)).toBeLessThanOrEqual(1);
+    expect(freePoints(p)).toBe(0);
     // a new save is not doubled again
     expect(sanitizeProfile(p).alloc).toEqual(p.alloc);
   });

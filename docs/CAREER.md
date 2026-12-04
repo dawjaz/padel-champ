@@ -27,7 +27,7 @@ Done in B1 (v0.34). Re-tuning rule: at all-5 attributes the engine behaves as be
 
 ## 2. Progression
 - **XP** per match (win/loss, points won, longest rally, winners, achievements) and per tournament round. Level curve in JSON.
-- **Levels** give skill points (e.g. 3 per level) to spend on the six attributes; per-level attribute cap so nobody maxes one stat early.
+- **Levels** give skill points (2 per level since v0.197) to spend on the six attributes; per-level attribute cap so nobody maxes one stat early.
 - **Training** (optional, later): spend calendar time for a small, free attribute gain.
 
 ## 3. Gear and consumables
