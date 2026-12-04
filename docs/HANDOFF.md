@@ -1,6 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-04 (v0.198, easier upper divisions)_
+_Last updated: 2026-12-04 (prototype: title celebrations)_
+
+## 2026-12-04: prototype of title celebrations, WAITING for the owner's yes or no (the game is unchanged, no version bump)
+- `proto/celebrations.html` + `src/proto/celebrations.ts` (added to the vite inputs; `build:app` already drops `dist/proto`). Online: https://dawjaz.github.io/padel-champ/proto/celebrations.html
+- Four shows: Rise-Gold (stands, cup, newspaper, headband), Platinum-Premier (night, beams, podium, fireworks, new celebration), Grand Slam (4 beats, rival's words, champion's outfit), Season Finals (6 beats: spotlight, giant cup, podium, career numbers, Hall of Fame, golden kit and crown). A touch goes to the next beat. Career numbers and names are examples.
+- If accepted: wire into the tournament end (`art/cutscenes.ts`, `CutsceneScene`), keep the rewards in the save, short cut for repeat titles, Spanish texts, crown on the start screen; SHARE needs the Capacitor share plugin (a native rebuild).
 
 ## v0.198 (2026-12-04, owner approved): upper divisions made easier after v0.197
 - Opponent ratings in `divisions.json`: rise 5.1->4.9, bronze 5.8->5.5, silver 6.4->6.1, gold 7.0->6.7, platinum 7.8->7.3, p2 8.4->7.9, p1 9.0->8.5, major 9.6->9.1, finals 10.0->9.6. Club and regional unchanged. This closes the OPEN point below.
