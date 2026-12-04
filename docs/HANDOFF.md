@@ -10,6 +10,7 @@ _Last updated: 2026-12-04 (v0.199: title ceremonies)_
 - Not done: SHARE button (needs the Capacitor share plugin and a native rebuild). Small fix on the way: the title-prize row on the result screen no longer runs off the screen for big prizes.
 - Checked: unit tests, EN/ES screenshots, one end-to-end Grand Slam final in the browser. To check on the phone: sound volume, the whole flow on a real title.
 - Goes into the next Play build (the closed-test AAB stays frozen).
+- Owner (4.12): title rewards stay looks only, no bonuses of any kind.
 
 ## v0.198 (2026-12-04, owner approved): upper divisions made easier after v0.197
 - Opponent ratings in `divisions.json`: rise 5.1->4.9, bronze 5.8->5.5, silver 6.4->6.1, gold 7.0->6.7, platinum 7.8->7.3, p2 8.4->7.9, p1 9.0->8.5, major 9.6->9.1, finals 10.0->9.6. Club and regional unchanged. This closes the OPEN point below.
