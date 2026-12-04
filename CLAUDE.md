@@ -36,4 +36,7 @@ Runs in the browser first; Android and iOS builds come later via Capacitor.
 - Never commit signing material (keystores, certificates, `.env`). See `.gitignore`.
 - Update `docs/HANDOFF.md` at the end of every working session.
 - Release workflow (tags, `main` = the 1.0 line, branches for new features, test ads vs live ads): `docs/RELEASE.md`.
+- Sounds for animations, ceremonies and other big moments: follow the **house style** in `docs/SOUNDS.md` (owner's choice,
+  2026-12-04). Same sources (FluidR3 GM instruments, the synthesis recipes of `tools/make_celebration_sounds.py`, the game's own
+  crowd recordings), extend that script, never chiptune or square waves, no synthesised beep as a fallback.
 - Language: code and docs in English; the owner chats in Polish.

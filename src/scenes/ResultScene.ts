@@ -91,7 +91,7 @@ export class ResultScene extends Phaser.Scene {
         { kind: 'xp', text: `+${fin.prize.xp}` },
         { kind: null, text: T('+{0} RANK', fin.prize.rank) },
         ...(fin.prize.pack ? [{ kind: null, text: '+PACK' }] : []),
-      ], { size: 13, left: true, gap: 9 });
+      ], fin.prize.coins >= 1000 ? { size: 11, left: true, gap: 6 } : { size: 13, left: true, gap: 9 });
       rowLabel(349, T('MATCHES ({0})', matchesPlayed));
       rewardRow(this, 118, 349, [{ kind: 'coin', text: `+${fin.matches.coins}` }, { kind: 'xp', text: `+${fin.matches.xp}` }], { size: 13, left: true, gap: 9 });
       const line = this.add.graphics();

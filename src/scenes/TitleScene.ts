@@ -4,6 +4,8 @@ import type { IconKind } from '../art/icons';
 import { addToon } from '../art/toonTexture';
 import { heroLook, levelOf, xpToReach } from '../career/profile';
 import { tournamentActive } from '../career/careerFlow';
+import { unlockedHonours } from '../career/honours';
+import { drawCrown } from '../art/crown';
 import { BUILD_ID, GAME_SUBTITLE, GAME_TITLE, GAME_VERSION, HEIGHT, SHOW_FREE_PRACTICE, WIDTH } from '../config';
 import { dayKey, hasWaiting } from '../career/daily';
 import { weekKey, weeklyWaiting } from '../career/weekly';
@@ -49,6 +51,12 @@ export class TitleScene extends Phaser.Scene {
     const hero = addToon(this, WIDTH / 2, 308, 236, heroLook(profile), 'front');
     this.tweens.add({ targets: hero, y: hero.y - 5, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.drawPlate(profile.xp);
+    // The crown of a Season Finals champion floats over the hero for good.
+    if (unlockedHonours(profile.cups).golden) {
+      const crown = this.add.graphics({ x: WIDTH / 2, y: 80 }).setDepth(4);
+      drawCrown(crown);
+      this.tweens.add({ targets: crown, y: 75, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
 
     // Daily rewards: a badge on the stage, with a pulsing dot while something waits to be claimed.
     const waiting = hasWaiting(save.daily, dayKey(new Date())) || weeklyWaiting(save.weekly, weekKey(new Date()));

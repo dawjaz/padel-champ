@@ -62,7 +62,8 @@ const STYLE: Partial<Record<SfxName, { wave: OscillatorType; gain: number }>> = 
 
 let ctx: AudioContext | null = null;
 
-function getContext(): AudioContext | null {
+/** The game's one audio context (also used by celebrationAudio.ts). */
+export function audioContext(): AudioContext | null {
   if (ctx) return ctx;
   const Ctor =
     window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -75,7 +76,7 @@ function getContext(): AudioContext | null {
 export function sfx(name: SfxName, pitch = 1): void {
   if (!getSave().settings.sound) return;
   try {
-    const c = getContext();
+    const c = audioContext();
     if (!c) return;
     // Browsers only allow audio after a user gesture; resume on the first tap.
     if (c.state === 'suspended') void c.resume();
@@ -328,7 +329,7 @@ function tone(c: AudioContext, at: number, dur: number, vol: number, from: numbe
 export function impactSound(kind: ImpactKind, power: number): void {
   if (!getSave().settings.sound) return;
   try {
-    const c = getContext();
+    const c = audioContext();
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     const p = Math.max(0.05, Math.min(1, power));
@@ -420,7 +421,7 @@ export function impactSound(kind: ImpactKind, power: number): void {
 export function powerSmashSound(): void {
   if (!getSave().settings.sound) return;
   try {
-    const c = getContext();
+    const c = audioContext();
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
@@ -459,7 +460,7 @@ const CROWD: Record<CrowdMoment, { power: number; fade?: Fade }> = {
 export function crowdSound(moment: CrowdMoment): void {
   if (!getSave().settings.sound) return;
   try {
-    const c = getContext();
+    const c = audioContext();
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
@@ -496,7 +497,7 @@ let oohEnds = 0;
 export function crowdOoh(strength: 'full' | 'light'): void {
   if (!getSave().settings.sound) return;
   try {
-    const c = getContext();
+    const c = audioContext();
     if (!c || c.currentTime < oohUntil) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);
@@ -523,7 +524,7 @@ export function crowdOoh(strength: 'full' | 'light'): void {
 export function specialSound(): void {
   if (!getSave().settings.sound) return;
   try {
-    const c = getContext();
+    const c = audioContext();
     if (!c) return;
     if (c.state === 'suspended') void c.resume();
     loadSamples(c);

@@ -4,6 +4,7 @@ import { award, levelOf, type Profile, type Reward } from './profile';
 import { closeSeason } from './seasonEnd';
 import { advanceWeek, entryProblem, eventById, eventName, HISTORY_LIMIT, partnerById, type CalendarEvent } from './season';
 import { cupOfEvent, recordCup, unclaimed, type CupKind } from './cups';
+import { ceremonyOf, grantTitle, titlesIn, unlockedHonours, type CeremonyKind } from './honours';
 import { buildBracket, divisionById, prizeFor, type Bracket, type Prize } from './tournament';
 
 /** The bracket of the tournament in progress, or null. */
@@ -40,6 +41,8 @@ export interface Finished {
   cupBonuses: Array<{ id: string; name: string; coins: number; packs: Record<string, number> }>;
   /** Lost in the final (the runner-up), as opposed to out before it. */
   lostFinal: boolean;
+  /** A title from PT Rise up has its ceremony. `first`: this title unlocked its reward. `season` and `rankPoints`: at the moment of the win. */
+  ceremony?: { kind: CeremonyKind; division: string; city: string; first: boolean; season: number; rankPoints: number };
 }
 
 /** Ends the tournament: prizes, ranking points, history, and the week moves on. */
@@ -60,6 +63,14 @@ function finish(p: Profile, bracket: Bracket): Finished {
   const cupDef = cupOfEvent(event.city, event.division);
   const cup = cupDef && kind ? { id: cupDef.id, city: cupDef.city, division: cupDef.division, kind } : undefined;
   const cupBonuses: Finished['cupBonuses'] = [];
+  const kindOfShow = champion ? ceremonyOf(event.division) : null;
+  let first = false;
+  if (cup && kindOfShow) {
+    // the title rewards: looks only, put on with the first title that unlocks them
+    const had = unlockedHonours(next.cups);
+    first = kindOfShow === 'tour' ? titlesIn(next.cups, event.division) === 0 : kindOfShow === 'premier' ? !had.salute : kindOfShow === 'slam' ? !had.champion : !had.golden;
+    next = { ...next, honours: grantTitle(next.honours, next.cups, event.division) };
+  }
   if (cup) {
     next = { ...next, cups: recordCup(next.cups, cup.id, cup.kind, next.career.season) };
     for (const ch of unclaimed(next.cups, next.cupClaims)) {
@@ -75,7 +86,7 @@ function finish(p: Profile, bracket: Bracket): Finished {
   const pre = { ...next.career, active: null, rankPoints: next.career.rankPoints + prize.rank, titles: next.career.titles + (champion ? 1 : 0), history, log };
   next = { ...next, career: advanceWeek(pre) };
   next = closeSeason(next, pre);
-  return { profile: next, event: eventName(event), roundsWon: bracket.roundsWon, champion, prize, matches, cup, cupBonuses, lostFinal: !champion && bracket.status === 'lost' && reachedFinal };
+  return { profile: next, event: eventName(event), roundsWon: bracket.roundsWon, champion, prize, matches, cup, cupBonuses, lostFinal: !champion && bracket.status === 'lost' && reachedFinal, ...(kindOfShow ? { ceremony: { kind: kindOfShow, division: event.division, city: event.city, first, season: pre.season, rankPoints: pre.rankPoints } } : {}) };
 }
 
 export interface Reported {

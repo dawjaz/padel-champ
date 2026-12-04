@@ -1,3 +1,23 @@
+# Sounds
+
+## House style for animation and ceremony sounds (owner, 2026-12-04: "I love it")
+Use this for **every new sound of an animation, ceremony or other big moment**. Smooth, rich, cinematic. Never 8-bit.
+
+- **Where:** add the new sound to `tools/make_celebration_sounds.py` (run from the repo root; needs `fluidsynth`,
+  `fluid-soundfont-gm`, `ffmpeg`, numpy, scipy). Output: 160 kb/s stereo mp3 in `public/assets/audio/celebration/`; add the name to
+  `Cue` and `SINGLE` in `src/celebrationAudio.ts` and play it with `playCue`.
+- **Library:** the FluidR3 GM soundfont (MIT, Frank Wen) rendered by fluidsynth. Reuse the same instruments: strings 48 / slow
+  strings 49, choir 52, French horn 60, brass section 61, trumpet 56, timpani 47, harp 46, celesta 8, tubular bells 14, piano 0,
+  contrabass 43, drum-kit crash / splash / kick. Melodies are our own, mostly D major and B flat - C - D.
+- **Patterns (functions in the script):** a title = timpani roll (`roll`) into a brass / trumpet call, a wide chord with strings (and
+  choir for the biggest), harp sweep (`gliss`), cymbal; a reward = harp sweep into celesta + bell; an arrival or impact = `boom`
+  (low thump) with `whoosh` (soft moving air); fireworks = `boom` + `crackle` + `sizzle` with the open-air echo `SKY`; people = the
+  owner's applause `crowd_game_01` layered and panned (`crowd`).
+- **Space and level:** music in the `HALL` reverb (wet about 0.3 - 0.5), `save` finishes the file (high-pass 28 Hz, soft saturation,
+  peak 0.7 - 0.94, long fade-out). In the game a limiter sits on the output, fireworks play quietly and at most one per 0.55 s.
+- **Rules:** bigger rank = longer and richer. No square or saw waves, no beeps; a missing file stays silent. Record the licence in
+  `docs/ASSETS.md`. Claude cannot listen: send the owner the files (or a preview page) and let him judge by ear.
+
 # PorTres: lista dźwięków do znalezienia
 
 Lista powstała z kodu gry (każde miejsce, w którym dziś gra coś syntetycznego albo nic). Przy każdym dźwięku: **do czego służy**, **ile wariantów**, **co wpisać w wyszukiwarkę** (po angielsku). Priorytet: **1** = bez tego gra brzmi źle, **2** = mocno podnosi jakość, **3** = ozdoba, można po wydaniu.

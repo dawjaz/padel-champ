@@ -142,7 +142,8 @@ export class CupsScene extends Phaser.Scene {
     const g = this.add.graphics().setPosition(12, 500);
     drawCard(g, WIDTH - 24, 96, { radius: 14 });
     if (!cup) {
-      themeText(this, WIDTH / 2, 548, 'TAP A CUP FOR DETAILS', { size: 12, color: TC.sub, font: 'display' });
+      themeText(this, WIDTH / 2, 524, 'TAP A CUP FOR DETAILS', { size: 12, color: TC.sub, font: 'display' });
+      makeThemeButton(this, WIDTH / 2, 566, 220, 38, 'TITLE REWARDS', () => this.scene.start('RewardsScene', { from: this.from }), 'primary', 15);
       return;
     }
     themeText(this, WIDTH / 2, 522, cup.name.toUpperCase(), { size: 15, color: TC.navy, font: 'display' });

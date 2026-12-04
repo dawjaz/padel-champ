@@ -8,7 +8,7 @@ import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
 import { placeToonSprite } from '../art/toonTexture';
 import { buildToon } from '../art/toon/character';
 import { drawOps, VIEW } from '../art/toon/ops';
-import { celebrateSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, poseSignature, racketEnds, Rig, smashSteps, strokeSteps } from '../art/rig';
+import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, poseSignature, racketEnds, Rig, smashSteps, strokeSteps } from '../art/rig';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
 import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
 import { chooseStance, standingSpot } from '../art/stance';
@@ -37,6 +37,9 @@ import { practicePoint, situation, SITUATIONS, type SituationId } from '../game/
 import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
+import { playCeremony, type CeremonyInfo } from './CeremonyScene';
+import { loadCelebrationAudio } from '../celebrationAudio';
+import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
 import { fatigueFactor, gutsRecovery, powerSpeedMul, receiveDecisionMs, spinMul } from '../game/attributes';
 import { reportMatch, type Finished } from '../career/careerFlow';
@@ -1070,11 +1073,27 @@ export class MatchScene extends Phaser.Scene {
     this.tweens.add({ targets: star, scale: 2, alpha: 0, angle: 40, duration: 320, ease: 'Quad.easeOut', onComplete: () => star.destroy() });
   }
 
+  /** Small gold and white stars bursting above a player's raised racket. */
+  private saluteFx(id: string): void {
+    const pt = project(this.pos[id].x, this.pos[id].z);
+    const h = pt.scale * VISUAL_HEIGHT_M;
+    const x = pt.x;
+    const y = pt.y - h * 1.35;
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const star = this.add.star(x, y, 5, h * 0.015, h * 0.04, i % 2 ? 0xffd23f : 0xffffff, 1).setDepth(9000);
+      this.tweens.add({ targets: star, x: x + Math.cos(a) * h * 0.45, y: y + Math.sin(a) * h * 0.35, alpha: 0, angle: 180, duration: 620, ease: 'Cubic.easeOut', onComplete: () => star.destroy() });
+    }
+  }
+
   /** A game or the match won: the winners raise their rackets (both arms and a few bounces for the match), the losers hang their heads. */
   private celebrate(winner: SideIndex, match: boolean): void {
     for (const p of TEAMS[winner]) {
-      this.react(p.id, celebrateSteps(match));
-      this.jump(p.id, match ? 14 : 8, match ? 320 : 260);
+      // the hero's title reward: the Sky Salute with a burst of stars over his racket
+      const salute = p.id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id && getSave().profile.honours.salute;
+      this.react(p.id, salute ? skySaluteSteps() : celebrateSteps(match));
+      if (salute) this.time.delayedCall(520, () => this.saluteFx(p.id));
+      this.jump(p.id, salute ? 20 : match ? 14 : 8, salute ? 420 : match ? 320 : 260);
       if (match) this.time.delayedCall(420, () => this.jump(p.id, 12, 300));
     }
     if (match) for (const p of TEAMS[other(winner)]) this.react(p.id, disappointSteps());
@@ -3441,7 +3460,10 @@ export class MatchScene extends Phaser.Scene {
       return { ...r, profile: claimed.profile, records, achievements: claimed.unlocked, daily, weekly };
     });
     const levelAfter = levelOf(getSave().profile.xp);
-    this.time.delayedCall(retired ? 150 : 500, () => sfx(retired ? 'retire' : winner === 0 ? 'win' : 'lose'));
+    // a title with a ceremony brings its own music: no win jingle in front of it
+    const ceremony = !retired && getSave().settings.cutscenes !== 'off' ? out.finished?.ceremony : undefined;
+    if (ceremony) void loadCelebrationAudio();
+    else this.time.delayedCall(retired ? 150 : 500, () => sfx(retired ? 'retire' : winner === 0 ? 'win' : 'lose'));
     if (this.exitButton) for (const part of this.exitButton.parts) (part as Phaser.GameObjects.GameObject & { setVisible: (v: boolean) => unknown }).setVisible(false);
     this.say(retired ? 'YOU RETIRE: THE OPPONENTS WIN BY RETIREMENT' : winner === 0 ? 'YOU WIN THE MATCH!' : 'CPU WINS THE MATCH...');
     const games: [number, number] = [this.matchScore.games[0], this.matchScore.games[1]];
@@ -3455,10 +3477,32 @@ export class MatchScene extends Phaser.Scene {
       ...(fin?.cup ? { cup: { division: fin.cup.division, city: fin.cup.city, symbol: cupDef?.symbol ?? '', metal: fin.cup.kind } } : {}),
     };
     const toResult = (go: () => void): void => {
-      if (occ) playCutscene(this, occ, cast, go);
+      if (ceremony) playCeremony(this, this.ceremonyInfo(ceremony), go);
+      else if (occ) playCutscene(this, occ, cast, go);
       else go();
     };
     this.time.delayedCall(occ ? 1400 : 2200, () => toResult(() => this.scene.start('ResultScene', { winner, games, reward: this.career && !out.finished ? undefined : this.career ? reward : undefined, levelUp: levelAfter > levelBefore ? levelAfter : 0, packs: Math.max(0, levelAfter - levelBefore), career: this.career !== null, retired, rival: this.career?.opponents[0] ? { name: this.career.opponents[0].name, nick: this.career.opponents[0].nick, appearance: this.career.opponents[0].appearance } : undefined, trophies: out.trophies, finished: out.finished ? { event: out.finished.event, roundsWon: out.finished.roundsWon, champion: out.finished.champion, prize: out.finished.prize, matches: out.finished.matches, cup: out.finished.cup, cupBonuses: out.finished.cupBonuses } : undefined })));
+  }
+
+  /** What the title ceremony shows: your pair, the beaten finalist, the tournament and the career in numbers. */
+  private ceremonyInfo(c: NonNullable<Finished['ceremony']>): CeremonyInfo {
+    const save = getSave();
+    const hero = TEAMS[HUMAN_SIDE][HUMAN_IDX];
+    const mate = TEAMS[HUMAN_SIDE][1 - HUMAN_IDX];
+    const rival = TEAMS[1][0];
+    return {
+      kind: c.kind,
+      division: c.division,
+      divisionName: divisionById(c.division)?.name ?? c.division,
+      city: c.city,
+      season: c.season,
+      first: c.first,
+      short: save.settings.cutscenes === 'short',
+      hero: { name: hero.name, appearance: hero.appearance },
+      mate: { name: mate.name, appearance: mate.appearance },
+      rival: { name: rival.name, appearance: rival.appearance },
+      numbers: { won: save.stats.won, titles: save.profile.career.titles, longestRally: save.records.longestRally, rankPoints: c.rankPoints },
+    };
   }
 
   /** Who and what the cutscenes of this match show: your pair, the opponents, the tournament and the round. */

@@ -128,3 +128,8 @@ cap + `gearHeadroom` so it cannot fill the scale early. Old saves are converted 
 ## 2026-12-04: longer progression (v0.197, owner)
 2 skill points per level (a maxed hero cannot have 20 everywhere), a steeper XP curve above level 10, and gear adds at most +4 to an
 attribute so it cannot replace skill points.
+
+## 2026-12-04: title ceremonies in 1.0, house style for sounds (v0.199, owner)
+Winning a bigger tournament has to feel like an achievement, so the ceremonies go into 1.0 on `main` (an exception to "functionally
+complete"). Their rewards are looks only and can only be won. The owner chose the sound style (sampled orchestra, synthesised
+fireworks, no chiptune) as the standard for further animation sounds.

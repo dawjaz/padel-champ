@@ -1,4 +1,4 @@
-# Sounds of the title celebrations (prototype). No square waves, no chiptune:
+# Sounds of the title ceremonies. The style (docs/SOUNDS.md) is the owner's choice of 4.12: use it for every new animation sound. No square waves, no chiptune:
 #  - music: our own short pieces, played by sampled instruments of the FluidR3 GM soundfont (MIT licence, Frank Wen),
 #  - fireworks, whooshes, deep hits: our own synthesis (filtered noise, low sweeps, stereo crackle, open-air echoes),
 #  - crowd: the game's own applause recording, layered and widened.
@@ -8,7 +8,7 @@ import numpy as np, scipy.io.wavfile as wf, scipy.signal as sg
 
 SR = 44100
 SF2 = '/usr/share/sounds/sf2/FluidR3_GM.sf2'
-OUT = 'public/proto/sounds/'
+OUT = 'public/assets/audio/celebration/'
 SFX = 'public/assets/audio/sfx/'
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(11)

@@ -1,12 +1,15 @@
 # Handoff
 
-_Last updated: 2026-12-04 (prototype: title celebrations)_
+_Last updated: 2026-12-04 (v0.199: title ceremonies)_
 
-## 2026-12-04: prototype of title celebrations, WAITING for the owner's yes or no (the game is unchanged, no version bump)
-- `proto/celebrations.html` + `src/proto/celebrations.ts` (added to the vite inputs; `build:app` already drops `dist/proto`). Online: https://dawjaz.github.io/padel-champ/proto/celebrations.html
-- Four shows: Rise-Gold (stands, cup, newspaper, headband), Platinum-Premier (night, beams, podium, fireworks, new celebration), Grand Slam (4 beats, rival's words, champion's outfit), Season Finals (6 beats: spotlight, giant cup, podium, career numbers, Hall of Fame, golden kit and crown). A touch goes to the next beat. Career numbers and names are examples.
-- Sound (owner: visuals fine, the first sounds were ugly and 8-bit): the prototype now plays only files from `public/proto/sounds/` through `src/proto/celebrationAudio.ts` (start button unlocks audio and loads them; no synthesised fallback). Made by `tools/make_celebration_sounds.py`: own fanfares on FluidR3 GM instruments (MIT), own synthesised fireworks and whooshes, the game's applause. **Owner still has to approve the new sounds by ear** (Claude cannot listen; only levels, spectra and playback were checked). On acceptance move the files into `public/assets/audio/`.
-- If accepted: wire into the tournament end (`art/cutscenes.ts`, `CutsceneScene`), keep the rewards in the save, short cut for repeat titles, Spanish texts, crown on the start screen; SHARE needs the Capacitor share plugin (a native rebuild).
+## v0.199 (2026-12-04, owner accepted the prototype and the new sounds): title ceremonies in the game
+- A won tournament from PT Rise up plays `CeremonyScene` instead of the champion cutscene: Rise-Gold (cup, newspaper, headband), Platinum-Premier (night, fireworks, Sky Salute), Grand Slam (4 pictures, champion's kit), Season Finals (6 pictures, real career numbers, Hall of Fame, golden kit). Full show for the first title that unlocks a reward, short for repeats; CUTSCENES setting: SHORT = short show, OFF = none (rewards are still granted). SKIP ends it. Club and Regional unchanged.
+- **Rewards** (looks only, never sold): `src/career/honours.ts`. Unlocks follow from the golden cups, so old saves have them; the choice is `profile.honours`, put on automatically with the first unlock. New screen TROPHIES > TITLE REWARDS (`RewardsScene`). Sky Salute plays in matches (games and match); the crown floats over the hero in the main menu.
+- **Sounds:** `public/assets/audio/celebration/`, `src/celebrationAudio.ts`, house style in `docs/SOUNDS.md` (and the rule in CLAUDE.md).
+- `proto/celebrations.html` now shows the game's own scene with example data.
+- Not done: SHARE button (needs the Capacitor share plugin and a native rebuild). Small fix on the way: the title-prize row on the result screen no longer runs off the screen for big prizes.
+- Checked: unit tests, EN/ES screenshots, one end-to-end Grand Slam final in the browser. To check on the phone: sound volume, the whole flow on a real title.
+- Goes into the next Play build (the closed-test AAB stays frozen).
 
 ## v0.198 (2026-12-04, owner approved): upper divisions made easier after v0.197
 - Opponent ratings in `divisions.json`: rise 5.1->4.9, bronze 5.8->5.5, silver 6.4->6.1, gold 7.0->6.7, platinum 7.8->7.3, p2 8.4->7.9, p1 9.0->8.5, major 9.6->9.1, finals 10.0->9.6. Club and regional unchanged. This closes the OPEN point below.

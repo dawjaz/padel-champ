@@ -334,6 +334,14 @@ export function tiredReady(tired: number): PoseSpec {
 }
 
 /** The racket raised high (a game won); `both`: both arms up (the match). */
+/** SKY SALUTE, the reward of a Platinum / Premier title: a deep dip, then the racket shot straight up, the other arm flung wide. */
+export function skySaluteSteps(): Step[] {
+  const dip = pose({ hand: [140, 150], racket: 150, off: [70, 150], crouch: 24, lean: 4 });
+  const sky = pose({ hand: [126, 0], racket: -4, off: [22, 112], crouch: -6, lean: -4 });
+  const wide = { ...sky, off: [30, 60] as [number, number], crouch: 6 };
+  return [[200, dip, easeOut], [180, sky, easeOut], [520, sky, lin], [180, wide, inOut], [180, sky, inOut], [600, sky, lin]];
+}
+
 export function celebrateSteps(both: boolean): Step[] {
   const up = both ? pose({ hand: [150, 4], racket: 6, off: [50, 10], crouch: 2, lean: -3 }) : pose({ hand: [148, 10], racket: 8, off: [64, 150], crouch: 4, lean: -2 });
   const bounce = { ...up, crouch: 14 };
