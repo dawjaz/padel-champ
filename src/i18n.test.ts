@@ -81,9 +81,8 @@ describe('i18n', () => {
 
   it('translates the match commentary built from parts and keeps names', () => {
     setLang('es');
-    // the names of the shots are the same in every language (Bajada Low Speed, Lob, Volley...); only the words around them are translated
-    expect(T('Bruno: Bajada Low Speed middle!')).toBe('Bruno: Bajada Low Speed centro!');
-    expect(T('Ines: Lob parallel! (risky)')).toBe('Ines: Lob paralela! (arriesgado)');
+    expect(T('Bruno: Bajada Low Speed middle!')).toBe('Bruno: Bajada baja centro!');
+    expect(T('Ines: Lob parallel! (risky)')).toBe('Ines: Globo paralela! (arriesgado)');
     expect(T('Lucy wins the point with a winner!')).toBe('¡Lucy gana el punto con un golpe ganador!');
     expect(T('Dani did not decide in time and never touched it. ACE!  >  POINT TO YOU')).toContain('PUNTO PARA TÚ');
     expect(T('HEADS! You win the toss and serve first.')).toBe('¡CARA! Ganas el sorteo y sacas primero.');
