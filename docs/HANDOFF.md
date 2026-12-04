@@ -1,6 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-04 (v0.197, longer progression)_
+_Last updated: 2026-12-04 (v0.198, easier upper divisions)_
+
+## v0.198 (2026-12-04, owner approved): upper divisions made easier after v0.197
+- Opponent ratings in `divisions.json`: rise 5.1->4.9, bronze 5.8->5.5, silver 6.4->6.1, gold 7.0->6.7, platinum 7.8->7.3, p2 8.4->7.9, p1 9.0->8.5, major 9.6->9.1, finals 10.0->9.6. Club and regional unchanged. This closes the OPEN point below.
+- Match win % on the engine with a full set (`GEAR=1 ... career 2000`): 68 / 70 / 74 / 78 / 70 / 78 / 64 / 63 / 64 / 62 / 50 (club to finals), close to the values before v0.197 except finals (58 before).
+- To check on the phone: the feel of Platinum and above.
 
 ## v0.197 (2026-12-04, owner): longer progression, heroes have to specialise
 - Why: skill points ran out of room: at level 30 every hero had 20 in all seven attributes, and levels came at a steady pace (about 4-5 tournaments each).

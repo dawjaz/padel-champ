@@ -37,7 +37,7 @@
    "minLevel": 6,
    "minRank": 0,
    "fee": 40,
-   "rating": 5.1,
+   "rating": 4.9,
    "title": {
     "coins": 500,
     "xp": 400,
@@ -52,7 +52,7 @@
    "minLevel": 9,
    "minRank": 0,
    "fee": 60,
-   "rating": 5.8,
+   "rating": 5.5,
    "title": {
     "coins": 800,
     "xp": 600,
@@ -67,7 +67,7 @@
    "minLevel": 12,
    "minRank": 0,
    "fee": 100,
-   "rating": 6.4,
+   "rating": 6.1,
    "title": {
     "coins": 1200,
     "xp": 900,
@@ -82,7 +82,7 @@
    "minLevel": 15,
    "minRank": 0,
    "fee": 150,
-   "rating": 7.0,
+   "rating": 6.7,
    "title": {
     "coins": 1800,
     "xp": 1300,
@@ -97,7 +97,7 @@
    "minLevel": 18,
    "minRank": 0,
    "fee": 220,
-   "rating": 7.8,
+   "rating": 7.3,
    "title": {
     "coins": 2600,
     "xp": 1800,
@@ -112,7 +112,7 @@
    "minLevel": 21,
    "minRank": 400,
    "fee": 300,
-   "rating": 8.4,
+   "rating": 7.9,
    "title": {
     "coins": 2900,
     "xp": 2500,
@@ -127,7 +127,7 @@
    "minLevel": 24,
    "minRank": 900,
    "fee": 400,
-   "rating": 9.0,
+   "rating": 8.5,
    "title": {
     "coins": 3200,
     "xp": 3300,
@@ -142,7 +142,7 @@
    "minLevel": 27,
    "minRank": 1800,
    "fee": 600,
-   "rating": 9.6,
+   "rating": 9.1,
    "title": {
     "coins": 4500,
     "xp": 4300,
@@ -157,7 +157,7 @@
    "minLevel": 28,
    "minRank": 3000,
    "fee": 0,
-   "rating": 10.0,
+   "rating": 9.6,
    "title": {
     "coins": 3500,
     "xp": 3000,
