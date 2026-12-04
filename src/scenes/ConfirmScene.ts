@@ -12,6 +12,8 @@ export interface ConfirmData {
   no: string;
   /** Emitted on the scene underneath (after it is resumed) when the player confirms. */
   event: string;
+  /** Called instead of the event when the player confirms (for questions that no scene underneath handles, like closing the app). */
+  onYes?: () => void;
 }
 
 /** A yes/no question on top of another scene. The scene underneath is paused (its timers and tweens stop) until the player answers. */
@@ -42,7 +44,8 @@ export class ConfirmScene extends Phaser.Scene {
     makeThemeButton(this, WIDTH / 2, 348, 240, 48, d.no, close, 'blue', 17);
     makeThemeButton(this, WIDTH / 2, 402, 240, 44, d.yes, () => {
       close();
-      this.scene.get(d.under).events.emit(d.event);
+      if (d.onYes) d.onYes();
+      else this.scene.get(d.under).events.emit(d.event);
     }, 'secondary', 15);
   }
 }

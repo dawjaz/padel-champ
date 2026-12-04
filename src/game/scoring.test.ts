@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { awardPoint, deuceLabel, isStarPoint, newScore, pointLabels } from './scoring';
+import { awardPoint, deuceLabel, isStarPoint, newScore, pointLabels, pointsInGame } from './scoring';
+import { serveLane } from './court';
 
 describe('scoring', () => {
   it('counts 0/15/30/40', () => {
@@ -80,5 +81,45 @@ describe('scoring', () => {
     expect(s.winner).toBe(1);
     // No more points after the match is over.
     expect(awardPoint(s, 0).score).toBe(s);
+  });
+});
+
+describe('serve side through a game', () => {
+  it('counts every point of a game, also at deuce and advantage', () => {
+    let s = newScore();
+    expect(pointsInGame(s)).toBe(0);
+    for (let i = 0; i < 3; i++) s = awardPoint(s, 0).score; // 40-0
+    for (let i = 0; i < 3; i++) s = awardPoint(s, 1).score; // 40-40: 6 played
+    expect(pointsInGame(s)).toBe(6);
+    s = awardPoint(s, 0).score; // advantage: 7
+    expect(pointsInGame(s)).toBe(7);
+    s = awardPoint(s, 1).score; // deuce 2: 8
+    expect(pointsInGame(s)).toBe(8);
+    s = awardPoint(s, 1).score; // advantage: 9
+    expect(pointsInGame(s)).toBe(9);
+    s = awardPoint(s, 0).score; // deuce 3, the Star Point: 10
+    expect(pointsInGame(s)).toBe(10);
+  });
+
+  it('alternates the serving side at every point, deuce included, and every new game starts from the right', () => {
+    for (const side of [0, 1] as const) {
+      const right = serveLane(side, 0);
+      let s = newScore();
+      let prev = serveLane(side, pointsInGame(s));
+      expect(prev).toBe(right);
+      // a long game: 3-3, then advantage and deuce back and forth
+      const winners: (0 | 1)[] = [0, 1, 0, 1, 0, 1, 0, 1, 1, 0];
+      for (const w of winners) {
+        s = awardPoint(s, w).score;
+        if (s.winner !== null || isStarPoint(s)) break;
+        const lane = serveLane(side, pointsInGame(s));
+        expect(lane).toBe(-prev);
+        prev = lane;
+      }
+      // after a won game the points are zero again: the next game starts from the right
+      const won = awardPoint(awardPoint(awardPoint(awardPoint(newScore(3), 0).score, 0).score, 0).score, 0);
+      expect(won.gameWon).toBe(true);
+      expect(serveLane(side, pointsInGame(won.score))).toBe(right);
+    }
   });
 });

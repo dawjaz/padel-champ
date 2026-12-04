@@ -6,7 +6,7 @@ import playersData from '../../data/players.json';
 import { pickHit, pickReceive, pickServe } from '../../game/ai';
 import { laneSign, NET_Z, restPos, serveSetup } from '../../game/court';
 import { startPoint, stepHit, stepServe, type PointState, type Step, type Teams } from '../../game/point';
-import { awardPoint, newScore, type MatchScore } from '../../game/scoring';
+import { awardPoint, newScore, pointsInGame, type MatchScore } from '../../game/scoring';
 import type { PlayerDef, SideIndex } from '../../game/types';
 import { ballPoint, buildFlight, flightDuration, type Flight } from '../../art/ballPath';
 import { P } from './arena';
@@ -144,7 +144,7 @@ export class Rally {
     return this.actors[TEAMS[side][idx].id];
   }
   private newPoint(now: number): void {
-    const played = this.score.points[0] + this.score.points[1];
+    const played = pointsInGame(this.score);
     this.state = startPoint(this.guts, this.server, this.serverIdx[this.server], played);
     const setup = serveSetup(this.server, played, this.serverIdx[this.server]);
     for (const side of [0, 1] as SideIndex[]) {

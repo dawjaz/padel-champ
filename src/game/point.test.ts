@@ -31,9 +31,9 @@ describe('startPoint', () => {
     expect(s.holder).toBe(0);
     expect(s.hitterIdx).toBe(1);
     expect(s.attempt).toBe(1);
-    // The near team serves the first point from its left (-x), so the receiver is on the far right: index 1.
-    expect(s.serveLane).toBe(-1);
-    expect(s.receiverIdx).toBe(1);
+    // The near team serves the first point from its right (+x), so the receiver is on the far left (+x side for the far team): index 0.
+    expect(s.serveLane).toBe(1);
+    expect(s.receiverIdx).toBe(0);
   });
 
   it('Star Point: the receiving pair choice decides the receiver and the serving lane', () => {
@@ -43,7 +43,7 @@ describe('startPoint', () => {
       expect(s.serveLane).toBe(choice === 0 ? 1 : -1); // cross: the server stands in the opposite lane
     }
     // without a choice nothing changes
-    expect(startPoint(freshGuts(), 0, 0, 6).serveLane).toBe(-1);
+    expect(startPoint(freshGuts(), 0, 0, 6).serveLane).toBe(1);
   });
 
   it('copies the guts instead of sharing them', () => {
@@ -70,8 +70,8 @@ describe('stepServe', () => {
 
   it('keeps the serving side for the second serve and switches it for the next point', () => {
     const first = stepServe(TEAMS, startPoint(freshGuts(), 0, 0, 0), shot('hard_glass'), fixedRng([0]));
-    expect(first.state.serveLane).toBe(-1);
-    expect(startPoint(freshGuts(), 0, 0, 1).serveLane).toBe(1);
+    expect(first.state.serveLane).toBe(1);
+    expect(startPoint(freshGuts(), 0, 0, 1).serveLane).toBe(-1);
   });
 
   it('records how the glass serve is received, and ignores the choice for serves that stay off the walls', () => {

@@ -106,7 +106,8 @@ export class ResultScene extends Phaser.Scene {
           watchAd(this, () => {
             updateSave((d) => ({ ...d, profile: { ...d.profile, coins: d.profile.coins + extra } }));
             for (const o of b.parts) o.destroy();
-            themeText(this, WIDTH - 70, 349, T('+{0} COINS', extra), { size: 12, color: TC.orange, font: 'display' });
+            const won2 = themeText(this, WIDTH - 70, 349, T('+{0} COINS', extra), { size: 12, color: TC.orange, font: 'display' });
+            this.tweens.add({ targets: won2, scale: { from: 0.6, to: 1.35 }, duration: 260, yoyo: true, ease: 'Back.easeOut' });
             sfx('win');
           }, 296);
         }, 'blue', 10);

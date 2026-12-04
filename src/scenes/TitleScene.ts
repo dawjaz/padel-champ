@@ -8,6 +8,7 @@ import { BUILD_ID, GAME_SUBTITLE, GAME_TITLE, GAME_VERSION, HEIGHT, SHOW_FREE_PR
 import { dayKey, hasWaiting } from '../career/daily';
 import { weekKey, weeklyWaiting } from '../career/weekly';
 import { getSave, updateSave } from '../save';
+import { askToQuit, isAndroid } from '../native';
 import { applyLightScreen, coinPill, drawBar, drawCard, drawStage, drawXp, iconChip, makeIconTile, makeThemeButton, SPORT, TC, themeText } from '../theme';
 
 
@@ -31,6 +32,17 @@ export class TitleScene extends Phaser.Scene {
     const barLogo = this.add.image(12, 30, 'logo_bar').setOrigin(0, 0.5).setDepth(6);
     barLogo.setScale(44 / barLogo.height);
     for (const o of coinPill(this, WIDTH - 12, 29, profile.coins)) (o as Phaser.GameObjects.Graphics).setDepth?.(6);
+    // Android only: a small, quiet cross in the bar that asks "close the game?" (iOS has none: Apple's guidelines).
+    if (isAndroid()) {
+      const cx = 196;
+      const cross = this.add.graphics().setDepth(6).setPosition(cx, 29);
+      cross.fillStyle(0xffffff, 0.14);
+      cross.fillCircle(0, 0, 10);
+      cross.lineStyle(2, 0xffffff, 0.6);
+      cross.lineBetween(-4, -4, 4, 4);
+      cross.lineBetween(-4, 4, 4, -4);
+      this.add.zone(cx, 29, 40, 40).setDepth(7).setInteractive({ useHandCursor: true }).on('pointerdown', () => askToQuit(this.game));
+    }
 
     // The hero on a pale stage, with a name plate (level and XP) over the feet.
     drawStage(this, WIDTH / 2, 190, 128);

@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-12-04 (v0.195, store texts)_
+_Last updated: 2026-12-04 (v0.196, fixes from the closed test list)_
+
+## v0.196 (2026-12-04): fixes from the post-test list (project doc `claude/portres-poprawki-po-tescie.md`; the closed-test AAB `v0.195-closed-test-1` stays frozen, these are on `main` for the 1.0 build)
+- **Serve side (#1):** every game now starts from the server's RIGHT, cross to the receiver's left, and alternates every point. Root cause: the side came from `points[0] + points[1]`, which stays at 6 from 40-40 on, so deuce / advantage points never alternated; and the old rule started on the left. New `pointsInGame(score)` in `src/game/scoring.ts` counts deuce (6 + 2 per extra deuce) and advantage (+1); `serveLane` (src/game/court.ts) is right-first. Used by MatchScene and the 3D proto rally. Tests in scoring / court / point tests.
+- **Camp result (#2):** `campCoins(stars, double)` in src/career/camp.ts; the result screen shows `+N` coins before the ad, after the ad the amount counts up N -> 2N with a pop and "COINS x2!". Tournament result: the "+N COINS" after the x2 ad pops too.
+- **New-item stars (#3):** the Gear screen already had them (row, brand tab, slot; a tap on the model marks it seen). Added to the Collection: a pulsing star on each new model (owned, wearable, not looked at), a tap marks it seen; a star on the brand arrows when another brand has something new.
+- **Quit question, Android only (#4):** `askToQuit(game)` in src/native.ts: the back button / back gesture asks "CLOSE THE GAME?" on every screen (also in a match; the scene is paused meanwhile), only YES calls `App.exitApp()`. A small quiet cross in the title bar of the main screen (TitleScene) does the same. iOS: neither (the functions return early when the platform is not Android). `ConfirmScene` got an optional `onYes`. Needs a rebuilt native app: not testable in a browser.
+- Not done: #5 (sound volume): the owner has not described it yet.
+- Next build for Google Play: raise `versionCode` (2), `versionName` 1.0.0 at the RC, new tag; live ads (`build:app`) only after the AdMob message is checked (published 4.12).
 
 ## 2026-12-04: closed test running, ASO texts, consent check
 - Closed test is live (3.12), testers added 4.12. No game code changed; the closed-test build `v0.195-closed-test-1` stays frozen. Fixes wait in the project doc `claude/portres-poprawki-po-tescie.md`.

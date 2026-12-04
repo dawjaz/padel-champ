@@ -53,6 +53,15 @@ export function pointLabels(score: MatchScore): [string, string] {
   return [LABELS[Math.min(score.points[0], 3)], LABELS[Math.min(score.points[1], 3)]];
 }
 
+/**
+ * How many points have been played in the current game. The serve side alternates every point, so this must also count the
+ * points after 40-40, where `points` stays at 3-3: deuce 1 = 6 played, advantage = +1, back to deuce = +2 each round.
+ */
+export function pointsInGame(score: MatchScore): number {
+  if (score.deuce === 0) return score.points[0] + score.points[1];
+  return 6 + 2 * (score.deuce - 1) + (score.advantage === null ? 0 : 1);
+}
+
 /** True when the next point decides the game (deuce 3). */
 export function isStarPoint(score: MatchScore): boolean {
   return score.deuce >= STAR_POINT_DEUCE;

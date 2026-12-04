@@ -126,6 +126,11 @@ export function nextMilestone(totalStars: number, claimed: string[]): { stars: n
   return { stars: last + n * CAMP.repeatEvery, fragments: CAMP.repeatFragments };
 }
 
+/** The coins a try pays by its stars; a rewarded ad doubles them. The result screen shows this before the ad. */
+export function campCoins(stars: number, double = false): number {
+  return Math.round(CAMP.baseCoins * (CAMP.coinShare[stars] ?? 0) * (double ? 2 : 1));
+}
+
 /**
  * Finishes a try with its score: stars, coins (a share of a match's pay by stars), on three stars maybe a basic boost (if the bag has
  * room), milestone fragments (enough of them make a Gear Pack). `double`: a rewarded ad doubles the coins.
@@ -134,7 +139,7 @@ export function finishTry(p: Profile, game: CampGameId, score: number, rng: Rng,
   const c = campNow(p);
   const stars = starsFor(game, score);
   const newBest = stars > (c.best[game] ?? 0);
-  const coins = Math.round(CAMP.baseCoins * (CAMP.coinShare[stars] ?? 0) * (double ? 2 : 1));
+  const coins = campCoins(stars, double);
   let boosts = p.inventory.boosts;
   let boost: string | undefined;
   if (stars === 3 && boosts.length < MAX_BOOSTS && rng() < CAMP.boostOnThreeStars) {

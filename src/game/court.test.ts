@@ -49,13 +49,14 @@ describe('landingX', () => {
 });
 
 describe('serve', () => {
-  it('serves the first point from the left, then alternates every point', () => {
-    expect(serveLane(0, 0)).toBe(-1);
-    expect(serveLane(0, 1)).toBe(1);
-    expect(serveLane(0, 2)).toBe(-1);
-    // the far team looks down the screen: its left is +x
-    expect(serveLane(1, 0)).toBe(1);
-    expect(serveLane(1, 1)).toBe(-1);
+  it('serves the first point from the server\'s right, then alternates every point', () => {
+    // the near team looks up the screen: its right is +x
+    expect(serveLane(0, 0)).toBe(1);
+    expect(serveLane(0, 1)).toBe(-1);
+    expect(serveLane(0, 2)).toBe(1);
+    // the far team looks down the screen: its right is -x
+    expect(serveLane(1, 0)).toBe(-1);
+    expect(serveLane(1, 1)).toBe(1);
   });
 
   it('always serves cross: the receiver stands in the opposite lane', () => {
@@ -83,10 +84,10 @@ describe('serve', () => {
   });
 
   it('never makes the partners swap halves: the server steps to the centre mark instead', () => {
-    // server idx 0 owns the left lane (-x); the first point is served from the left, the second from the right
-    const own = serveSetup(0, 0, 0);
+    // server idx 0 owns the left lane (-x); the first point is served from the right (the centre mark), the second from the left
+    const own = serveSetup(0, 1, 0);
     expect(own.server.x).toBe(-LANE_X);
-    const opposite = serveSetup(0, 1, 0);
+    const opposite = serveSetup(0, 0, 0);
     expect(opposite.server.x).toBeCloseTo(CENTRE_SERVE_X);
     expect(opposite.partner.x).toBe(laneX(1));
     // still on the correct side for a cross serve

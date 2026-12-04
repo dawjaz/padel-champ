@@ -133,16 +133,18 @@ export function aimDepth(base: number, rng: Rng, spread = AIM_HALF_DEPTH, prefer
 }
 
 /**
- * The lane the server stands in. The serve alternates between the left and the right side of the
- * server's own court every point of a game, LEFT first (the second point is served from the right, and so on).
+ * The lane the server stands in. The serve alternates between the right and the left side of the
+ * server's own court every point of a game, RIGHT first (the second point is served from the left, and so on),
+ * so every new game starts from the server's right, cross to the receiver's left. `pointsPlayed` is the number of
+ * points played in this game, deuce and advantage points included (see `pointsInGame`).
  * A second serve after a fault is taken from the same side. The near team looks up the screen, so its left
  * is -x; the far team looks down the screen, so its left is +x.
  */
 export function serveLane(servingSide: SideIndex, pointsPlayed: number, receiverIdx?: number): LaneSign {
   // Star Point: the receiving pair chose who receives, so the server stands in the opposite lane (the serve is cross).
   if (receiverIdx !== undefined) return -laneSign(receiverIdx) as LaneSign;
-  const ownLeft: LaneSign = servingSide === 0 ? -1 : 1;
-  return pointsPlayed % 2 === 0 ? ownLeft : (-ownLeft as LaneSign);
+  const ownRight: LaneSign = servingSide === 0 ? 1 : -1;
+  return pointsPlayed % 2 === 0 ? ownRight : (-ownRight as LaneSign);
 }
 
 export function formationZ(side: SideIndex, formation: Formation): number {

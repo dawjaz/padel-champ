@@ -4,7 +4,7 @@ import { WIDTH } from '../config';
 import { addTrial } from '../career/campGoals';
 import { addCampTrial, dayKey } from '../career/daily';
 import { addWeeklyCampTrial, weekKey } from '../career/weekly';
-import { campGame, finishTry, starsFor, type CampGameId, type CampReward } from '../career/camp';
+import { campCoins, campGame, finishTry, starsFor, type CampGameId, type CampReward } from '../career/camp';
 import { consumableById } from '../career/gear';
 import { adLabel } from '../ads';
 import { watchAd } from '../adFlow';
@@ -18,6 +18,7 @@ export class CampResultScene extends Phaser.Scene {
   private gameId: CampGameId = 'targets';
   private score = 0;
   private collected: CampReward | null = null;
+  private doubled = false;
 
   constructor() {
     super('CampResultScene');
@@ -27,6 +28,7 @@ export class CampResultScene extends Phaser.Scene {
     this.gameId = data.game;
     this.score = data.score;
     this.collected = null;
+    this.doubled = false;
   }
 
   create(): void {
@@ -45,6 +47,7 @@ export class CampResultScene extends Phaser.Scene {
       weekly: addWeeklyCampTrial(d.weekly, weekKey(now), r.reward.stars),
     }));
     this.collected = r.reward;
+    this.doubled = double;
     sfx('win');
     this.render();
   }
@@ -72,8 +75,10 @@ export class CampResultScene extends Phaser.Scene {
     });
     if (this.collected) {
       const r = this.collected;
-      rewardRow(this, WIDTH / 2, 270, [{ kind: 'coin', text: `+${r.coins}` }], { size: 16 });
+      const row = rewardRow(this, WIDTH / 2, 270, [{ kind: 'coin', text: `+${r.coins}` }], { size: 16 });
+      if (this.doubled && r.coins > 0) this.popDoubled(row, r.coins / 2, r.coins);
       const extra: string[] = [];
+      if (this.doubled && r.coins > 0) extra.push(T('COINS x2!'));
       if (r.boost) extra.push(T('BOOST: {0}', (consumableById(r.boost)?.name ?? r.boost).toUpperCase()));
       if (r.fragments > 0) extra.push(T('+{0} GEAR PACK FRAGMENTS', r.fragments));
       if (r.packs > 0) extra.push(T('{0} GEAR PACK{1} COMPLETED!', r.packs, T(r.packs > 1 ? 'S' : '')));
@@ -82,9 +87,24 @@ export class CampResultScene extends Phaser.Scene {
       makeThemeButton(this, WIDTH / 2, 396, 300, 50, 'BACK TO CAMP', () => this.scene.start('CampScene'), 'primary', 18);
       if (r.packs > 0) makeThemeButton(this, WIDTH / 2, 456, 300, 44, 'OPEN PACKS', () => this.scene.start('PackScene'), 'blue', 15);
     } else {
-      themeText(this, WIDTH / 2, 280, 'COLLECT YOUR REWARD', { size: 12, color: TC.sub, font: 'display' });
+      // the coins of this try are shown before the ad: the ad doubles exactly this amount
+      const base = campCoins(stars);
+      if (base > 0) rewardRow(this, WIDTH / 2, 266, [{ kind: 'coin', text: `+${base}` }], { size: 16 });
+      themeText(this, WIDTH / 2, 292, 'COLLECT YOUR REWARD', { size: 12, color: TC.sub, font: 'display' });
       makeThemeButton(this, WIDTH / 2, 396, 300, 50, 'COLLECT', () => this.collect(false), 'primary', 18);
       makeThemeButton(this, WIDTH / 2, 456, 300, 44, adLabel('x2 COINS: WATCH AN AD', 'x2 COINS  (PRO)'), () => watchAd(this, () => this.collect(true), 500), 'blue', 14);
     }
+  }
+
+  /** After the ad: the amount counts up from the plain reward to the doubled one while the row pops. */
+  private popDoubled(row: Phaser.GameObjects.GameObject[], from: number, to: number): void {
+    const label = row.find((o): o is Phaser.GameObjects.Text => o instanceof Phaser.GameObjects.Text);
+    if (!label) return;
+    label.setText(`+${from}`);
+    const box = this.add.container(0, 0, row as Phaser.GameObjects.GameObject[]);
+    box.setPosition(WIDTH / 2, 270).setScale(1);
+    row.forEach((o) => { const t = o as unknown as Phaser.GameObjects.Components.Transform; t.x -= WIDTH / 2; t.y -= 270; });
+    this.tweens.addCounter({ from, to, duration: 700, ease: 'Cubic.easeOut', onUpdate: (tw) => label.setText(`+${Math.round(tw.getValue() ?? to)}`), onComplete: () => label.setText(`+${to}`) });
+    this.tweens.add({ targets: box, scale: { from: 1, to: 1.35 }, duration: 260, yoyo: true, ease: 'Back.easeOut' });
   }
 }

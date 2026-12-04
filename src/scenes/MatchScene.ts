@@ -28,7 +28,7 @@ import { baseId, DIRECTIONS, shotsOfKind, SPECIALS } from '../game/catalog';
 import { laneSign, landingX, landingZ, NET_Z, restPos, serveSetup, targetMissChance } from '../game/court';
 import { GAME_BREAK_RECOVERY_MUL, recoverGuts, ringQuality, ringWindow, SECOND_SERVE_SPEED } from '../game/engine';
 import { canRunOut, doorShot, isPowerfulSmash, playableShots, reachAgainst, RUN_OUT_COST, runOutReturn, type DoorShot, type RunOutMode, specialsFor, withSpecial, type ReachPositions, shotLabel, startPoint, stepHit, stepServe, targetSpreadFor, unavailableReason, type HitOptions, type PointState, type Step, type Teams } from '../game/point';
-import { awardPoint, deuceLabel, isStarPoint, newScore, pointLabels, type MatchScore } from '../game/scoring';
+import { awardPoint, deuceLabel, isStarPoint, newScore, pointLabels, pointsInGame, type MatchScore } from '../game/scoring';
 import type { AimPreference, CourtPos, Direction, Formation, Height, PlayerDef, ReceiveMode, ShotDef, SideIndex } from '../game/types';
 import { paceFactor } from '../game/pace';
 import { seededRng } from '../game/rng';
@@ -1890,7 +1890,7 @@ export class MatchScene extends Phaser.Scene {
 
   /** Sets up one point: players walk to their serving positions, then the server's turn starts. */
   private startServe(receiverChoice?: number): void {
-    const pointsPlayed = this.matchScore.points[0] + this.matchScore.points[1];
+    const pointsPlayed = pointsInGame(this.matchScore);
     const idx = this.serverIdx[this.server];
     this.point = startPoint(this.guts, this.server, idx, pointsPlayed, receiverChoice);
 

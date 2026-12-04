@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { done, T } from '../i18n';
 import { WIDTH } from '../config';
-import { BRANDS, GEAR, itemsOfBrand, ownedOfBrand, setBonusOf, SET_BONUS, SET_PIECES, SLOT_LABEL, SLOTS, type Rarity } from '../career/gear';
+import { BRANDS, GEAR, isNewItem, itemsOfBrand, markItemSeen, ownedOfBrand, setBonusOf, SET_BONUS, SET_PIECES, SLOT_LABEL, SLOTS, type Rarity } from '../career/gear';
+import { levelOf } from '../career/profile';
+import { drawIcon } from '../art/icons';
 import { drawGear, shade } from '../art/gearArt';
 import { STAT_KEYS } from '../game/attributes';
-import { getSave } from '../save';
+import { getSave, updateSave } from '../save';
 import { showTip } from '../tutorial/tips';
 import { applyLightScreen, drawCard, makeArrowButton, screenHeader, TC, themeText } from '../theme';
 
@@ -34,6 +36,14 @@ export class CollectionScene extends Phaser.Scene {
     applyLightScreen(this, first);
     const save = getSave();
     const inv = save.profile.inventory;
+    const level = levelOf(save.profile.xp);
+    /** A star that pulses: something new (owned, can be worn, not looked at yet) is here. */
+    const star = (x: number, y: number, size: number): void => {
+      const st = this.add.graphics().setDepth(10).setPosition(x, y);
+      drawIcon(st, 'star', 0, 0, size, TC.gold);
+      this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    };
+    const brandHasNew = (id: string): boolean => SLOTS.some((s) => itemsOfBrand(s, id).some((it) => isNewItem(inv, it, level)));
     screenHeader(this, 'Collection', { onBack: () => this.scene.start('TitleScene'), coins: save.profile.coins });
     const br = BRANDS[this.brand];
     const step = (d: number): void => {
@@ -48,6 +58,11 @@ export class CollectionScene extends Phaser.Scene {
     drawCard(head, WIDTH - 140, 40, { radius: 12, fill: parseInt(br.colors[1].slice(1), 16), stroke: TC.navy });
     themeText(this, WIDTH / 2, 84, br.name.toUpperCase(), { size: 18, font: 'display', color: TC.white });
     themeText(this, WIDTH / 2, 101, done(`${T(br.tag.toUpperCase())}   ${ownedOfBrand(inv, br.id)}/20`), { size: 10, font: 'display', color: TC.white });
+    // a star on an arrow when another brand has something new (it goes when every new model there has been looked at)
+    if (BRANDS.some((o, i) => i !== this.brand && brandHasNew(o.id))) {
+      star(36 + 15, 90 - 17, 14);
+      star(WIDTH - 36 + 15, 90 - 17, 14);
+    }
 
     // Set bonus of the brand.
     const worn = setBonusOf(inv);
@@ -77,6 +92,7 @@ export class CollectionScene extends Phaser.Scene {
         const own = inv.owned.includes(it.id);
         const wearing = inv.equipped[s] === it.id;
         const rc = RARITY_COLOR[it.rarity];
+        const fresh = isNewItem(inv, it, level);
         const g = this.add.graphics().setPosition(x, y);
         drawCard(g, 58, th, { radius: 10, fill: own ? shade(rc, 0.85) : 0xf1f4f9, stroke: wearing ? TC.orange : own ? TC.navy : 0xb9c6da, shadow: own ? 3 : 1 });
         if (own) {
@@ -96,6 +112,15 @@ export class CollectionScene extends Phaser.Scene {
             tag.lineStyle(1.5, TC.navy, 1);
             tag.strokeRoundedRect(x + 12, y - 6, 34, 13, 6);
             themeText(this, x + 29, y + 1, 'WORN', { size: 8, font: 'display', color: TC.white });
+          }
+          if (fresh) {
+            star(x + 49, y + 14, 16);
+            // a tap on the model: it has been looked at, its star (and the brand's, when it was the last one) goes
+            const zone = this.add.zone(x + 29, y + th / 2, 58, th).setInteractive({ useHandCursor: true });
+            zone.on('pointerdown', () => {
+              updateSave((d) => ({ ...d, profile: { ...d.profile, inventory: markItemSeen(d.profile.inventory, it.id) } }));
+              this.render();
+            });
           }
         } else {
           themeText(this, x + 29, y + 62, T('LVL {0}', it.minLevel), { size: 9, font: 'display', color: 0x8896ad });
