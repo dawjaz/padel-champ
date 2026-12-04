@@ -2,6 +2,9 @@
 
 _Last updated: 2026-12-04 (v0.196, fixes from the closed test list)_
 
+## 2026-12-04 (owner): shot names are the same in every language
+- Owner: the names of the shots (buttons, commentary, descriptions' labels) must read as they do in the English edition, in Spanish too (mostly Spanish padel terms, some English: Hard glass, Spin glass, At opponent, T-serve, Lob, Flat return, Volley, Block, Flat shot, Bajada High/Low Speed). `src/i18n/es.ts`: those entries now map to themselves (the key must stay in the table, a test needs it), Vibora / Venom Vibora lost the accent, the lesson labels (VOLLEY, VIBORA, LOB, block) match. Words AROUND the names are still translated. `src/i18n.test.ts` updated. Spanish edition itself was completed in v0.165 and reviewed in v0.195.
+
 ## v0.196 (2026-12-04): fixes from the post-test list (project doc `claude/portres-poprawki-po-tescie.md`; the closed-test AAB `v0.195-closed-test-1` stays frozen, these are on `main` for the 1.0 build)
 - **Serve side (#1):** every game now starts from the server's RIGHT, cross to the receiver's left, and alternates every point. Root cause: the side came from `points[0] + points[1]`, which stays at 6 from 40-40 on, so deuce / advantage points never alternated; and the old rule started on the left. New `pointsInGame(score)` in `src/game/scoring.ts` counts deuce (6 + 2 per extra deuce) and advantage (+1); `serveLane` (src/game/court.ts) is right-first. Used by MatchScene and the 3D proto rally. Tests in scoring / court / point tests.
 - **Camp result (#2):** `campCoins(stars, double)` in src/career/camp.ts; the result screen shows `+N` coins before the ad, after the ad the amount counts up N -> 2N with a pop and "COINS x2!". Tournament result: the "+N COINS" after the x2 ad pops too.
