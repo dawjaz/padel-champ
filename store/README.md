@@ -1,6 +1,6 @@
 # Store materials
 
-- `listing-en.md`, `listing-es.md`: Google Play and App Store texts (English, Spanish), with the fields each store asks for and the checks before submitting.
+- `listing-en.md`, `listing-es.md`, `listing-pl.md`: Google Play and App Store texts (English, Spanish, Polish; the game itself is English and Spanish only), with the fields each store asks for and the checks before submitting.
   `python3 store/check.py` checks the character limits.
 - `privacy-policy.md`, `privacy-policy-es.md`: the privacy policy (source, English and Spanish; the hosted page has both, `#es` opens the Spanish one). The hosted copy is `public/privacy.html`, served at https://portresgame.com/privacy.html (site/, Coolify) and also published with the game at
   https://dawjaz.github.io/padel-champ/privacy.html. Developer name, contact email (portresgame@gmail.com) and website are filled in; only the effective date is left (both files).

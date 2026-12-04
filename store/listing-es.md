@@ -12,11 +12,11 @@ No añadas funciones que no estén en la versión que subes.
 PorTres: Padel Career
 
 **Short description** (máx. 80)
-Pádel táctico en tu móvil: elige cada golpe y construye una carrera profesional.
+Juego de pádel táctico: elige cada golpe, juega con el cristal y haz carrera.
 
 **Full description** (máx. 4000)
 
-Cada punto es una decisión. PorTres es un juego de pádel en el que tú eliges los golpes: cuando tu pareja tiene la pelota, decides el golpe y hacia dónde va. Tus estadísticas, tu energía, las paredes y la posición de los cuatro jugadores deciden el resto.
+Cada punto es una decisión. PorTres: Padel Career es un juego de pádel táctico en el que tú eliges los golpes: cuando tu pareja tiene la pelota, decides el golpe y hacia dónde va. Tus estadísticas, tu energía, las paredes y la posición de los cuatro jugadores deciden el resto.
 
 ELIGE CADA GOLPE
 • Más de 20 golpes reales de pádel: bandeja, víbora, bajada, volea, bloqueo, chiquita, globo, rulo, contrapared, dejada y más.
@@ -44,10 +44,10 @@ SIENTE EL PARTIDO
 • Un público que se levanta tras los grandes puntos y arenas en seis estilos en las distintas ciudades.
 • Breves lecciones animadas te enseñan el juego, y puedes saltarlas cuando quieras.
 
-No necesitas cuenta. Gratis, con anuncios opcionales y una mejora Pro opcional.
+Un jugador. Inglés y español. No necesitas cuenta. Gratis, con anuncios opcionales y una mejora Pro opcional.
 
 **Category:** Juegos › Deportes
-**Tags (elegir en Play Console):** Deportes, Deportes de raqueta, Táctica, Un jugador, Sin conexión, Estilizado
+**Tags (elegir en Play Console):** Deportes, Deportes de raqueta, Táctica, Un jugador, Estilizado (sin la etiqueta «Sin conexión»: las recompensas necesitan un anuncio, que necesita conexión)
 **Content rating:** rellenar el cuestionario IARC (sin violencia, sin apuestas, sin contenido de usuarios, sin datos compartidos: PEGI 3 / Todos previsto)
 **Contact email:** portresgame@gmail.com
 **Privacy policy URL:** https://portresgame.com/privacy.html#es
@@ -66,7 +66,7 @@ Pádel táctico, golpe a golpe
 Elige cada golpe, juega con el cristal y saca la pelota de la pista. Construye tu carrera de pádel de la Copa del Club a las Finales.
 
 **Keywords** (máx. 100, separadas por comas)
-padel,pádel,raqueta,deportes,carrera,táctica,dobles,remate,bandeja,vibora,torneo,sin conexión
+raqueta,deportes,estrategia,dobles,remate,bandeja,vibora,torneo,tenis,liga,pared,cristal,carrera
 
 **Description** (máx. 4000)
 _El mismo texto que la descripción completa de Google Play de arriba._

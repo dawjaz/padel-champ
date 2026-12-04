@@ -1,6 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-02 (v0.195)_
+_Last updated: 2026-12-04 (v0.195, store texts)_
+
+## 2026-12-04: closed test running, ASO texts, consent check
+- Closed test is live (3.12), testers added 4.12. No game code changed; the closed-test build `v0.195-closed-test-1` stays frozen. Fixes wait in the project doc `claude/portres-poprawki-po-tescie.md`.
+- Store texts reworked for search (project doc `claude/portres-aso.md`): short description now says "game", Play "Offline" tag and "offline" / "sin conexión" keywords removed (rewards need an ad, so a connection), Apple keywords no longer repeat words already in the name/subtitle, "Single player. English and Spanish." line added. New `store/listing-pl.md` (the game UI is still English and Spanish only). `python3 store/check.py` passes.
+- Consent: `src/adsNative.ts` already asks with Google's UMP form before the SDK starts and Settings has PRIVACY OPTIONS. Still to do by the owner: publish the GDPR message in AdMob (Privacy & messaging) before the live-ads build. iOS later needs the ATT prompt decision (not in the code yet).
 
 ## 2026-12-02 (evening): closed-test build made, release workflow
 - The owner built and signed the AAB from `7ec5812` (v0.195, test ads), created the app and the closed-test track in Play Console and filled all 12 dashboard tasks. Release draft saved, NOT sent for review; testers are added on 4.12. Rules for tags and branches: `docs/RELEASE.md`. Project doc: `claude/portres-play-console-stan.md`.

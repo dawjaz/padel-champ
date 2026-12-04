@@ -11,11 +11,11 @@ Everything claimed here exists in the game as of v0.161. Do not add features tha
 PorTres: Padel Career
 
 **Short description** (max 80)
-Tactical padel on your phone: call every shot and build a pro career.
+Tactical padel game: call every shot, play the glass, build a pro career.
 
 **Full description** (max 4000)
 
-Every point is a decision. PorTres is a padel game where you call the shots: when your pair has the ball, you pick the shot and where it goes. Your stats, your stamina, the walls and the positions of all four players decide the rest.
+Every point is a decision. PorTres: Padel Career is a tactical padel game where you call the shots: when your pair has the ball, you pick the shot and where it goes. Your stats, your stamina, the walls and the positions of all four players decide the rest.
 
 CALL EVERY SHOT
 • Over 20 real padel shots: bandeja, víbora, bajada, volley, block, chiquita, lob, rulo, contrapared, drop shot and more.
@@ -43,10 +43,10 @@ FEEL THE MATCH
 • A crowd that rises after the big points, and arenas in six styles across the cities.
 • Short animated lessons teach you the game, and you can skip them at any time.
 
-No account needed. Free to play, with optional ads and one optional Pro upgrade.
+Single player. English and Spanish. No account needed. Free to play, with optional ads and one optional Pro upgrade.
 
 **Category:** Games › Sports
-**Tags (choose in Play Console):** Sports, Racket sports, Tactics, Single player, Offline, Stylized
+**Tags (choose in Play Console):** Sports, Racket sports, Tactics, Single player, Stylized (no "Offline" tag: rewards need an ad, which needs a connection)
 **Content rating:** fill in the IARC questionnaire (no violence, no gambling, no user content; answer YES to "in-app purchases" and to ads). Expected PEGI 3 / Everyone with the "In-Game Purchases" notice.
 **Contains ads:** YES (rewarded ads, Google AdMob). **Target audience:** 13+ (not children: an audience under 13 puts the game in the Families programme, with stricter ad rules).
 **Data safety:** see `docs/MONETIZATION.md` (Device or other IDs, approximate location, app interactions, purchase history; shared with Google AdMob and RevenueCat; encrypted in transit; no account to delete).
@@ -54,7 +54,7 @@ No account needed. Free to play, with optional ads and one optional Pro upgrade.
 **Privacy policy URL:** https://portresgame.com/privacy.html
 
 **Graphics**
-- App icon 512 × 512: `design/brand/play-store-512.png`
+- App icon 512 × 512: `design/brand/android/play-store-512.png`
 - Feature graphic 1024 × 500: `store/graphics/feature-graphic-1024x500.png`
 - Phone screenshots 1080 × 1920: `store/screenshots/play/` (Google Play allows 2 to 8)
 
@@ -72,7 +72,7 @@ Tactical padel, shot by shot
 Call every shot, play the glass and smash it out of the court. Build your padel career from the Club Cup to the Season Finals.
 
 **Keywords** (max 100, comma separated, no spaces needed)
-padel,tennis,racket,sports,career,tactics,doubles,smash,bandeja,vibora,tournament,offline,coach
+paddle,tennis,racket,sports,strategy,doubles,smash,bandeja,vibora,tournament,coach,rpg,wall,glass
 
 **Description** (max 4000)
 _Same text as the Google Play full description above._
