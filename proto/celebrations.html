@@ -12,11 +12,13 @@
   button { flex: 1; max-width: 110px; font: 700 12px "Trebuchet MS", sans-serif; border: 2px solid #fff; border-radius: 16px; padding: 7px 4px; background: #fff; color: #0b2a5b; }
   button.on { background: #ff7a29; color: #fff; border-color: #ff7a29; }
   #game { flex: 1; min-height: 0; }
+  #gate { position: fixed; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: none; flex: none; white-space: nowrap; font-size: 16px; padding: 16px 22px; border-radius: 30px; background: #ff7a29; color: #fff; border-color: #fff; }
 </style>
 </head>
 <body>
   <div class="row" id="shows"></div>
   <div id="game"></div>
+  <button id="gate">&#9654; START WITH SOUND</button>
   <script type="module" src="../src/proto/celebrations.ts"></script>
 </body>
 </html>

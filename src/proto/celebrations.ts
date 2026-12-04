@@ -3,7 +3,6 @@
 import Phaser from 'phaser';
 import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-800.css';
-import { sfx } from '../audio';
 import { cityAccent, drawCup } from '../art/cupArt';
 import { celebrateSteps, easeOut, fistSteps, highFiveSteps, type Step } from '../art/rig';
 import { POSES, type PoseSpec } from '../art/toon/character';
@@ -13,6 +12,7 @@ import type { Appearance } from '../game/types';
 import { applyHd } from '../hd';
 import { StageActor } from '../scenes/stageActor';
 import { DISPLAY } from '../theme';
+import { fadeAll, play, unlockAudio } from './celebrationAudio';
 
 const HERO = playersData.you[0].appearance as Appearance;
 const MATE = playersData.you[1].appearance as Appearance;
@@ -53,6 +53,7 @@ class Celebration extends Phaser.Scene {
     this.beat = data.beat ?? 0;
     const beats = BEATS[this.show];
     const b = beats[this.beat];
+    fadeAll();
     b.run(this);
     this.cameras.main.fadeIn(220, 3, 6, 15);
     const last = this.beat === beats.length - 1;
@@ -135,7 +136,7 @@ class Celebration extends Phaser.Scene {
   }
 
   firework(x: number, y: number, color: number): void {
-    sfx('hit', 0.5);
+    play('firework');
     const flash = this.add.circle(x, y, 8, 0xffffff).setDepth(6).setBlendMode(Phaser.BlendModes.ADD);
     this.tweens.add({ targets: flash, scale: 5, alpha: 0, duration: 380, onComplete: () => flash.destroy() });
     for (let i = 0; i < 38; i++) {
@@ -200,7 +201,7 @@ class Celebration extends Phaser.Scene {
     const parts = [this.text(WIDTH / 2, y + 17, 'REWARD UNLOCKED', 11, '#d9570a'), this.text(WIDTH / 2, y + 40, name, 20, '#0b2a5b'), this.text(WIDTH / 2, y + 64, how, 10, '#0b2a5b')];
     parts.forEach((p) => p.setAlpha(0));
     this.tweens.add({ targets: [g, ...parts], alpha: 1, delay, duration: 300 });
-    this.later(delay, () => sfx('win'));
+    this.later(delay, () => play('reward'));
   }
 
   /** The cover of the game's own newspaper with the champions on the front. */
@@ -246,7 +247,7 @@ class Celebration extends Phaser.Scene {
     const v = this.text(320, y + 31, '0', 30, '#d9570a').setOrigin(1, 0.5).setAlpha(0);
     this.tweens.add({ targets: [g, l, v], alpha: 1, delay, duration: 220 });
     this.tweens.addCounter({ from: 0, to, delay: delay + 100, duration: 900, ease: 'Cubic.easeOut', onUpdate: (tw) => v.setText(Math.round(tw.getValue() ?? 0).toLocaleString('en-US')) });
-    this.later(delay, () => sfx('hit', 1.4));
+    this.later(delay, () => play(`count_${((delay - 400) / 350 + 1) as 1 | 2 | 3 | 4 | 5}`, 0.8));
   }
 
   crown(x: number, y: number, k: number): void {
@@ -269,7 +270,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.confetti(120);
         s.title('CHAMPIONS!', 'PT GOLD  ·  VIENNA');
         s.cameras.main.flash(220, 255, 236, 170);
-        sfx('win');
+        play('title_tour');
       },
     },
     {
@@ -277,6 +278,7 @@ const BEATS: Record<ShowId, Beat[]> = {
       run: (s) => {
         s.backdrop(0x0e2350, 0x1a3f7a, 0x14325f);
         s.newspaper('GOLDEN PAIR!', 'Toro and Mia take the PT Gold title in Vienna', 'gold', 'Vienna', { ...HERO, headband: '#f5c542' });
+        play('newspaper');
         s.reward(500, 'GOLD HEADBAND', 'Only for winning a PT Gold title', 900);
       },
     },
@@ -295,7 +297,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.fireworks(11, 460);
         s.confetti(60, GOLDS, 2600);
         s.title('CHAMPIONS!', 'PT PREMIER I  ·  PARIS', 52);
-        sfx('win');
+        play('title_premier');
       },
     },
     {
@@ -329,7 +331,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.cameras.main.flash(300, 255, 255, 255);
         s.cameras.main.zoomTo(HD_SCALE * 1.08, 2600);
         s.later(450, () => s.cameras.main.shake(260, 0.012));
-        sfx('win');
+        play('match_point');
       },
     },
     {
@@ -342,7 +344,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.confetti(170, GOLDS);
         s.fireworks(8, 550, 700);
         s.title('GRAND SLAM!', 'GRAND SLAM CUP CHAMPIONS', 62);
-        sfx('win');
+        play('title_slam');
       },
     },
     {
@@ -356,6 +358,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.later(1700, () => s.move(h, fistSteps(false)));
         s.bubble(180, 150, '"Today you were the best pair on the planet. See you next season."', 400);
         s.text(WIDTH / 2, 570, 'YOUR BEATEN FINALIST', 14, '#a9c6ff');
+        play('respect');
       },
     },
     {
@@ -367,6 +370,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.later(600, () => s.move(a, celebrateSteps(false)));
         s.confetti(50, GOLDS);
         s.title("CHAMPION'S KIT", 'worn only by Grand Slam winners', 58);
+        play('golden', 0.7);
         s.reward(480, 'GRAND SLAM OUTFIT', 'Cannot be bought. Only won.', 700);
       },
     },
@@ -378,10 +382,10 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.backdrop(0x000000, 0x02030a, 0x05070f);
         const a = s.actor(HERO, 180, 500, 230);
         a.sprite.setAlpha(0);
+        play('spotlight');
         s.later(900, () => {
           s.beam(180, 0xfff0c4, 0.3, 0);
           a.sprite.setAlpha(1);
-          sfx('hit', 0.4);
         });
         s.later(1900, () => s.move(a, fistSteps(false)));
         s.title('SEASON FINALS', 'one court, one name', 100, '#ffffff', 1300);
@@ -406,6 +410,7 @@ const BEATS: Record<ShowId, Beat[]> = {
           s.cameras.main.shake(200, 0.008);
         });
         s.confetti(40, GOLDS, 3000);
+        play('cup_rise');
       },
     },
     {
@@ -423,8 +428,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.title('LEGENDS!', 'SEASON FINALS CHAMPIONS', 52);
         s.cameras.main.flash(400, 255, 240, 180);
         s.later(900, () => s.cameras.main.shake(300, 0.01));
-        sfx('win');
-        s.later(1400, () => sfx('win', 1.25));
+        play('title_finals');
       },
     },
     {
@@ -452,10 +456,8 @@ const BEATS: Record<ShowId, Beat[]> = {
         s.cup(180, 285, 110, 'finals', 'Barcelona', 30);
         const n = s.text(180, 378, 'TORO  &  MIA', 30, '#ffd23f').setAlpha(0).setScale(2);
         s.tweens.add({ targets: n, alpha: 1, scale: 1, delay: 1100, duration: 300, ease: 'Back.easeOut' });
-        s.later(1350, () => {
-          s.cameras.main.shake(180, 0.01);
-          sfx('hit', 0.5);
-        });
+        play('hall_of_fame');
+        s.later(1350, () => s.cameras.main.shake(180, 0.01));
         s.text(180, 418, 'WORLD CHAMPIONS', 14, '#ffffff');
         s.confetti(40, GOLDS);
       },
@@ -468,6 +470,7 @@ const BEATS: Record<ShowId, Beat[]> = {
         const a = s.actor(GOLD_KIT, 180, 414, 216);
         s.later(800, () => s.move(a, celebrateSteps(false)));
         s.crown(180, 150, 0.9);
+        play('golden');
         s.title('THE GOLDEN ONE', 'the crown also shows on your start screen', 50);
         s.reward(438, 'GOLDEN KIT + GOLDEN RACKET', 'Only for the Season Finals champion', 700);
         const g = s.add.graphics().setDepth(46).fillStyle(0xff7a29, 1).fillRoundedRect(80, 540, 200, 44, 22);
@@ -480,6 +483,15 @@ const BEATS: Record<ShowId, Beat[]> = {
 };
 
 const start = async (): Promise<void> => {
+  const gate = document.getElementById('gate') as HTMLButtonElement;
+  await new Promise<void>((done) => {
+    gate.onclick = () => {
+      gate.disabled = true;
+      gate.textContent = 'LOADING SOUND...';
+      void unlockAudio().then(done);
+    };
+  });
+  gate.remove();
   await Promise.all([document.fonts.load('700 16px "Baloo 2"'), document.fonts.load('800 16px "Baloo 2"')]);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
