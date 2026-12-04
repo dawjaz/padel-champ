@@ -10,7 +10,7 @@ _Last updated: 2026-12-04 (v0.196, fixes from the closed test list)_
 - **Camp result (#2):** `campCoins(stars, double)` in src/career/camp.ts; the result screen shows `+N` coins before the ad, after the ad the amount counts up N -> 2N with a pop and "COINS x2!". Tournament result: the "+N COINS" after the x2 ad pops too.
 - **New-item stars (#3):** the Gear screen already had them (row, brand tab, slot; a tap on the model marks it seen). Added to the Collection: a pulsing star on each new model (owned, wearable, not looked at), a tap marks it seen; a star on the brand arrows when another brand has something new.
 - **Quit question, Android only (#4):** `askToQuit(game)` in src/native.ts: the back button / back gesture asks "CLOSE THE GAME?" on every screen (also in a match; the scene is paused meanwhile), only YES calls `App.exitApp()`. A small quiet cross in the title bar of the main screen (TitleScene) does the same. iOS: neither (the functions return early when the platform is not Android). `ConfirmScene` got an optional `onYes`. Needs a rebuilt native app: not testable in a browser.
-- Not done: #5 (sound volume): the owner has not described it yet.
+- Fix-list #5 (sound volume) was REMOVED by the owner on 4.12.2026 ("not now"); nothing open on the post-test list.
 - Next build for Google Play: raise `versionCode` (2), `versionName` 1.0.0 at the RC, new tag; live ads (`build:app`) only after the AdMob message is checked (published 4.12).
 
 ## 2026-12-04: closed test running, ASO texts, consent check
