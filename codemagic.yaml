@@ -1,7 +1,8 @@
 # Codemagic CI for the iOS app (Capacitor 8, Swift Package Manager). Details and the owner's setup: docs/IOS.md.
 # Start builds by hand (Start new build, branch `ios`), never automatically: the free plan has 500 macOS minutes a month.
 # Needs in Codemagic: Settings > Integrations > Developer Portal with an App Store Connect API key named `codemagic`.
-# No signing files or keys live in this repository; Codemagic creates the distribution certificate and the profile itself.
+# No signing files or keys live in this repository. Signing is automatic through the App Store Connect API key (fetch-signing-files --create);
+# the private key of the distribution certificate is the secret variable CERTIFICATE_PRIVATE_KEY in the Codemagic group `code-signing`.
 
 workflows:
   ios-testflight:
@@ -13,9 +14,8 @@ workflows:
     environment:
       node: 22
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: studio.davj.portres
+      groups:
+        - code-signing # holds CERTIFICATE_PRIVATE_KEY (secret), see docs/IOS.md; no ios_signing block: that one needs uploaded profiles
       vars:
         BUNDLE_ID: studio.davj.portres
     cache:
