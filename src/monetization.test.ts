@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ADMOB_LIVE, ADMOB_TEST, applyOwned, newPurchases, PRODUCT, rewardedUnit, sanitizePurchases } from './monetization';
+import { ADMOB_LIVE, ADMOB_TEST, applyOwned, newPurchases, PRODUCT, REVENUECAT_KEYS, rewardedUnit, sanitizePurchases } from './monetization';
 import { defaultSave, parseSave, resetSave, updateSave, getSave, type KeyValueStore } from './save';
 import { adLabel, rewardedAd, setRewardedAd, stubRewardedAd } from './ads';
 
@@ -26,6 +26,31 @@ describe('ad units', () => {
     }
     expect(readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')).toContain(`android:value="${ADMOB_LIVE.android.appId}"`);
     expect(readFileSync('ios/App/App/Info.plist', 'utf8')).toContain(`<string>${ADMOB_LIVE.ios.appId}</string>`);
+  });
+});
+
+describe('iOS app config (decided 7.12.2026: iPhone only, iOS 15+, no ATT prompt in 1.0)', () => {
+  const plist = readFileSync('ios/App/App/Info.plist', 'utf8');
+  const pbx = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
+
+  it('has the App Store RevenueCat key and the Google SKAdNetwork list', () => {
+    expect(REVENUECAT_KEYS.ios).toMatch(/^appl_[A-Za-z]{27}$/);
+    expect(plist.match(/\.skadnetwork<\/string>/g)?.length).toBe(50);
+    expect(plist).toContain('<string>cstr6suwn9.skadnetwork</string>');
+  });
+
+  it('declares no tracking prompt and no non-exempt encryption', () => {
+    expect(plist).not.toContain('NSUserTrackingUsageDescription');
+    expect(plist).toMatch(/<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/);
+  });
+
+  it('is iPhone only, portrait only, iOS 15+', () => {
+    expect(pbx).not.toContain('TARGETED_DEVICE_FAMILY = "1,2"');
+    expect(pbx.match(/TARGETED_DEVICE_FAMILY = 1;/g)?.length).toBe(2);
+    expect(pbx).not.toMatch(/IPHONEOS_DEPLOYMENT_TARGET = (?:1[0-4]|[0-9])\./);
+    expect(plist).not.toContain('UISupportedInterfaceOrientations~ipad');
+    expect(plist).toContain('UIInterfaceOrientationPortrait');
+    expect(plist).not.toContain('UIInterfaceOrientationLandscape');
   });
 });
 

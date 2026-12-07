@@ -84,10 +84,9 @@ export const interstitialShown = (p: AdPacing, now: number): AdPacing => ({ ...p
 export const rewardedWatched = (p: AdPacing, now: number): AdPacing => ({ ...p, lastRewardedAt: now });
 
 /**
- * RevenueCat public SDK keys (RevenueCat > Project > API keys). android = Google Play key (added 4.12.2026); ios stays empty until
- * the Apple setup. Empty = purchases are switched off and the PRO screen says "coming soon".
+ * RevenueCat public SDK keys (RevenueCat > Project > API keys). android = Google Play key (added 4.12.2026); ios = App Store key (added 7.12.2026). Empty = purchases are switched off and the PRO screen says "coming soon".
  */
-export const REVENUECAT_KEYS: Record<AdPlatform, string> = { android: 'goog_IFqWJRWmLXRmRdQOKeEahlbvutp', ios: '' };
+export const REVENUECAT_KEYS: Record<AdPlatform, string> = { android: 'goog_IFqWJRWmLXRmRdQOKeEahlbvutp', ios: 'appl_EpIngWuGxEBoKjTZqnnCJuDikVo' };
 
 export const purchasesConfigured = (platform: AdPlatform): boolean => REVENUECAT_KEYS[platform].trim() !== '';
 

@@ -15,7 +15,7 @@ Release (Play Store): create a keystore once (`keytool -genkey -v -keystore port
 keep it OUT of git (ignored: `*.keystore`, `keystore.properties`) and back it up in a password manager (lose it and you cannot update the app).
 Then Build > Generate Signed App Bundle (.aab) and upload it in Google Play Console. Needs a Google Play developer account (25 USD once).
 
-## iOS (needs a Mac with Xcode; an Apple ID is enough to run on your own iPhone)
+## iOS (own Mac with Xcode, or no Mac: Codemagic in the cloud, see `docs/IOS.md`)
     npx cap open ios      # Xcode: pick your team under Signing, Run on the phone
 The App Store needs the Apple Developer Program (99 USD a year); upload via Xcode (Product > Archive).
 

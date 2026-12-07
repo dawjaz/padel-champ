@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-12-07 (v0.201: run-out contact before the outside bounce)_
+_Last updated: 2026-12-07 (iOS setup on branch `ios`; game v0.201)_
+
+## iOS setup (2026-12-07, branch `ios`, no game change: still v0.201)
+- Owner decisions: iPhone only, portrait, iOS 15+, **no ATT prompt in 1.0** (UMP/GDPR only; revisit at the next update with real revenue data), test on a borrowed iPhone through TestFlight, build in the cloud on Codemagic. Details and the checklist: `docs/IOS.md`.
+- Changed: `ios/App/App/Info.plist` (Google's 50 SKAdNetwork ids, `ITSAppUsesNonExemptEncryption` false, `arm64`, iPad orientations removed), `ios/App/App.xcodeproj/project.pbxproj` (iPhone only, version 1.0.0), `src/monetization.ts` (`REVENUECAT_KEYS.ios`, public `appl_...` key), `src/monetization.test.ts` (3 new tests on the iOS config), `codemagic.yaml` (workflow `ios-testflight`), `docs/IOS.md`. The app ids and units for iOS were already in place.
+- Not done: the first Codemagic build (needs a start in the Codemagic panel, expect fixes to signing/Xcode), a second workflow with live ads for the store release, TestFlight test on the iPhone, App Store Connect listing (screenshots 6.9", App Privacy, age rating), a real PRO screenshot for the in-app purchase review. Merge the shared changes (`src/monetization.ts`) into `main` before the 1.0 release candidate. `docs/APP.md` still says iOS needs a Mac: it does not, see `docs/IOS.md`.
+- Tests: `npm test` 556 passed, `npm run typecheck` clean (7.12).
 
 ## v0.201 (2026-12-07, owner's bug report): the run-out ball is taken out of the air, before it bounces outside
 - Rule (FIP): a Por Tres has bounced once in the court and left over the side wall; the runner must take it out of the air. A bounce on the ground outside would be the second bounce and ends the point.
