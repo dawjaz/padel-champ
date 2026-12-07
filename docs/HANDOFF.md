@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-12-07 (v0.200: new coin toss sounds)_
+_Last updated: 2026-12-07 (v0.201: run-out contact before the outside bounce)_
+
+## v0.201 (2026-12-07, owner's bug report): the run-out ball is taken out of the air, before it bounces outside
+- Rule (FIP): a Por Tres has bounced once in the court and left over the side wall; the runner must take it out of the air. A bounce on the ground outside would be the second bounce and ends the point.
+- Bug: `runOutPlan` scanned the whole coast path for a sample at hitting height (0.5 to 1.4 m) and took the first one he could reach in time, so a slower runner met the ball on its REBOUND after the bounce outside (he "saved" a ball that had bounced twice).
+- Fix: the search is now `findRunOutContact` in `src/art/runOutContact.ts` (pure, tested in `runOutContact.test.ts`): only samples before the first `bounce` event of the coast count (`firstBounceT`); no contact before the bounce = no RUN OUT! button and the point stays won. `MatchScene.runOutPlan` just calls it (`RunOutPlan` type moved there too).
+- Effect, measured on 720 real Por Tres flights (runner starting at the door, fresh, both sides, crosses and parallels; before the fix 100% had a run-out, 23% of those with the contact after the bounce): now speed 5 gets a run-out on about 60% of Por Tres, speed 6.5 on 80%, speed 8 on 90%. Speed already decides the chance of making the shot (`runOutChance`); now it also decides whether the ball can be reached at all.
+- To tune if the run-out feels too rare for slow players: `RUN_OUT_MAX_STRETCH` (how much slower than life the ball may float, 2.3), the window `RUN_OUT_H_MIN` / `RUN_OUT_H_MAX` (0.5 / 1.4 m), or the runner's pace (`runOutPace`).
+- Goes into the 1.0 production build (the closed-test AAB stays frozen). Not checked in a running match here: the owner to play the RUN OUT situation in Practice and a real match.
 
 ## v0.200 (2026-12-07, owner): new coin toss sound, two versions picked at random
 - The old toss recording did not suit the owner. Now two short, own-synthesis versions (house style, `docs/SOUNDS.md`): `coin_toss_a` (a thumb flick and a metal coin ringing while it spins, 1.3 s, the ring flutters with the animation's Sine.easeInOut turn) and `coin_toss_b` (soft thump, rising air, a glass glitter in D major up to one bell, 1.6 s). The toss only: no landing sound (the synthesised `coinLand` is no longer played; `sfx('coinFlip')` is no longer used either, the old `coin_flip_01` file stays in the manifest, unused).

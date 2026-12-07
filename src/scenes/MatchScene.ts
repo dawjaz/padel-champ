@@ -39,6 +39,7 @@ import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
 import { playCeremony, type CeremonyInfo } from './CeremonyScene';
 import { loadCelebrationAudio, loadCoinToss, playCoinToss } from '../celebrationAudio';
+import { findRunOutContact, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
 import { fatigueFactor, gutsRecovery, powerSpeedMul, receiveDecisionMs, spinMul } from '../game/attributes';
@@ -109,13 +110,6 @@ const VISUAL_HEIGHT_M = 1.75;
 /** How far outside the court the run-out ball is kept (the screen ends there). */
 const RUN_OUT_MAX_X = 6;
 /** A run-out that can be played: where he meets the ball, how much slower than life the ball moves, when it is there, how long his two legs of the run take (ms). */
-interface RunOutPlan {
-  contact: CourtPos;
-  stretch: number;
-  hitMs: number;
-  m1: number;
-  m2: number;
-}
 /** The shot menu in columns by intent: where each shot stands (see `showShotMenu`). */
 export type ShotFamily = 'd' | 'n' | 'a' | 's';
 const FAMILY_OF: Record<string, [ShotFamily, number, string]> = {
@@ -2967,32 +2961,14 @@ export class MatchScene extends Phaser.Scene {
 
   /**
    * Can the runner get to the ball? The ball carries on along the path physics gives it outside the court (`buildCoast`: it falls,
-   * bounces, the fence took some speed off it); he meets it at hitting height (0.5 to 1.4: on its way down, or after the bounce), outside the side wall
+   * bounces, the fence took some speed off it); he meets it at hitting height (0.5 to 1.4) on its way down, BEFORE it touches the ground outside (it has bounced once in the court already: a second bounce ends the point), outside the side wall
    * and in his own half, when it comes to him at his ordinary running pace (through the door by the net, then out to the ball) and
    * with the ring (0.9 s) closing as he arrives. The ball is allowed to be up to 2.3x slower than life for that (it floats like a high lob). null: out of reach, so no
    * run-out is offered and the point is simply lost.
    */
   private runOutPlan(runner: PlayerDef, runSide: SideIndex, from: CourtPos, coast: Coast): RunOutPlan | null {
-    const zMin = runSide === 0 ? NET_Z + 1.0 : 1.2;
-    const zMax = runSide === 0 ? 18.6 : NET_Z - 1.0;
-    const per = this.runOutPace(runner);
-    const fresh = Math.max(0.77, this.freshness(runner.id));
-    const path = coast.path;
-    for (let i = 2; i < path.length; i++) {
-      const s = path[i];
-      if (s.h < 0.5 || s.h > 1.4) continue;
-      if (Math.abs(s.x) < 5.25 || s.z < zMin || s.z > zMax) continue;
-      const sgn = Math.sign(s.x);
-      const cx = sgn * Math.min(Math.abs(s.x), RUN_OUT_MAX_X);
-      const gate: CourtPos = { x: sgn * 4.95, z: doorShot(runSide, { x: cx, z: s.z }).gate.z };
-      const spot: CourtPos = { x: cx + sgn * 0.45, z: s.z + (runSide === 0 ? 0.4 : -0.4) };
-      const m1 = Math.max(260, Math.hypot(gate.x - from.x, gate.z - from.z) * per) / fresh;
-      const m2 = Math.max(240, Math.hypot(spot.x - gate.x, spot.z - gate.z) * per) / fresh;
-      const natural = s.t * TIME_SCALE * 1000;
-      const stretch = Math.max(1, (m1 + m2 + 300) / natural);
-      if (stretch <= 2.3) return { contact: { x: cx, z: s.z }, stretch, hitMs: natural * stretch, m1, m2 };
-    }
-    return null;
+    // Only on the way down, before the ball touches the ground outside (`findRunOutContact`): it has bounced once in the court.
+    return findRunOutContact(coast, { runSide, from, per: this.runOutPace(runner), fresh: Math.max(0.77, this.freshness(runner.id)), maxX: RUN_OUT_MAX_X });
   }
 
   /**
