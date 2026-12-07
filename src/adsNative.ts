@@ -97,6 +97,12 @@ const admobRewarded: RewardedAd = {
   },
 };
 
+/** What UMP answered at start (status, form available, can request ads) or the error: shown in Settings of test-ads builds only. */
+let consentDiag = '';
+export const consentDiagnostics = (): string => (TEST_ADS ? consentDiag : '');
+const describeConsent = (info: AdmobConsentInfo): string =>
+  `UMP ${info.status} | form ${info.isConsentFormAvailable ? 'yes' : 'no'} | ads ${info.canRequestAds ? 'yes' : 'no'} | options ${info.privacyOptionsRequirementStatus}`;
+
 /** App start: consent (UMP), then the SDK and the first ad. Safe to call in a browser (does nothing). */
 export async function initAds(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
@@ -106,13 +112,18 @@ export async function initAds(): Promise<void> {
   try {
     await AdMob.initialize({ maxAdContentRating: MaxAdContentRating.Teen });
     let info = await AdMob.requestConsentInfo();
-    if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) info = await AdMob.showConsentForm();
+    consentDiag = describeConsent(info);
+    if (info.isConsentFormAvailable && info.status === AdmobConsentStatus.REQUIRED) {
+      info = await AdMob.showConsentForm();
+      consentDiag += `\nafter form: ${describeConsent(info)}`;
+    }
     privacyOptions = info.privacyOptionsRequirementStatus === ('REQUIRED' as AdmobConsentInfo['privacyOptionsRequirementStatus']);
     if (!info.canRequestAds) return;
     ready = true;
     void preload();
     void preloadInterstitial();
-  } catch {
+  } catch (e) {
+    consentDiag += `\nERROR ${String((e as { message?: string } | null)?.message ?? e)}`;
     // no ads this session (offline, SDK error): the reward buttons say "no ad right now"; the game itself never waits for an ad
   }
 }

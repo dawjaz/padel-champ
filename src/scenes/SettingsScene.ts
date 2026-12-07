@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { isNative, openUrl } from '../native';
-import { privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
+import { consentDiagnostics, privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
 import { HEIGHT, WIDTH } from '../config';
 import { DEBUG } from '../debug';
 import { getSave, resetSave, updateSave } from '../save';
@@ -113,6 +113,10 @@ export class SettingsScene extends Phaser.Scene {
     }, 'secondary', 20);
     // (no room for the note under the debug rows)
     if (!DEBUG) themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Reset clears your progress,\nmatch stats and settings.', { size: 12, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+
+    // Test-ads builds only (TestFlight, closed test): what Google's consent check answered, to find out why a form does or does not show.
+    const diag = consentDiagnostics();
+    if (isNative() && diag) this.add.text(WIDTH / 2, y + BTN / 2 + 40, diag, { fontSize: '9px', color: '#c62828', align: 'center', wordWrap: { width: WIDTH - 24 } }).setOrigin(0.5, 0).setDepth(50);
 
     // Social accounts: a row of brand icons at the bottom; a tap opens the profile in the browser / the platform's app.
     const ICON = 40;
