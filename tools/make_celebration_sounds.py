@@ -306,3 +306,99 @@ save('hall_of_fame', mix(5.0, [(0.0, music(notes, 4.4, 0.5), 0.9), (1.35, stereo
 # The golden kit: shimmering harp and celesta, the crown lands at 0.5 s.
 notes = gliss(0.0, 57, 86, 0.018, 60) + chord(0.5, 2.6, [(SLOW, [50, 62, 66, 69]), (CHOIR, [66, 69, 74])], 72) + [(CELESTA, 0.5, 2.0, [81, 86, 90], 90), (BELLS, 0.5, 2.4, 74, 70), (HORN, 0.5, 2.2, [62, 66], 66)] + gliss(1.3, 74, 98, 0.07, 48, CELESTA)
 save('golden', mix(4.4, [(0.0, music(notes, 3.8, 0.5), 0.95), (0.8, crowd(3.4, [(0, 0), (0.8, 0.8), (2.2, 0.5), (3.4, 0)], False), 0.22)]), 0.82, 1.0)
+
+# ---------- Coin toss before a match (owner, 2026-12-07): two short versions, the game picks one at random; the toss only, no landing ----------
+# Own synthesis only (no samples, so these two need no soundfont): a struck metal disc as a few inharmonic modes, filtered air, glass bells.
+# Own random generator, so the files do not change when the sections above change.
+crng = np.random.default_rng(7)
+
+def c_noise(s): return crng.standard_normal(n_(s))
+def c_env(s, tau, att=0.002):
+    t = np.arange(n_(s)) / SR; e = np.exp(-t / tau); k = max(1, n_(att)); e[:k] *= np.linspace(0, 1, k); return e
+def c_impulse(length, dec, lo=200, hi=7000):
+    n = n_(length); t = np.arange(n) / SR
+    h = crng.standard_normal((n, 2)) * np.exp(-t / dec)[:, None]
+    h = filt(h, 'band', [lo, hi]); h[:n_(0.012)] = 0
+    return h / np.sqrt((h ** 2).sum(0))
+COIN_ROOM = c_impulse(0.8, 0.16)
+
+def c_save(name, y, peak, fade):
+    y = filt(y, 'high', 30)
+    y = y / (np.abs(y).max() + 1e-9)
+    loud = np.where(np.abs(y).max(1) > 10 ** (-55 / 20))[0]
+    y = y[:loud[-1] + 1].copy()
+    k = min(len(y), n_(fade)); y[-k:] *= (np.linspace(1, 0, k) ** 2)[:, None]
+    y[:n_(0.002)] *= np.linspace(0, 1, n_(0.002))[:, None]
+    y = np.tanh(1.1 * y) / np.tanh(1.1) * peak
+    with tempfile.NamedTemporaryFile(suffix='.wav') as t:
+        wf.write(t.name, SR, (y * 32767).astype(np.int16))
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', t.name, '-b:a', '160k', OUT + name + '.mp3'], check=True)
+    print(f'{name:14s} {len(y) / SR:5.2f} s  rms {20 * np.log10(np.sqrt((y ** 2).mean())):6.1f} dB')
+
+def disc_ring(f0, s, tau, partials=((1, 1.0, 1.0), (1.59, 0.55, 0.75), (2.76, 0.45, 0.55), (4.07, 0.28, 0.4), (5.43, 0.2, 0.3)), beat=2.2):
+    """A struck metal disc: inharmonic modes, each a slightly detuned pair (the slow beating of a real coin)."""
+    t = np.arange(n_(s)) / SR; y = np.zeros(len(t))
+    for r, a, d in partials:
+        for det, ph in ((0.0, 0.0), (beat * r / 2.76, 1.3)):
+            y += a * np.sin(2 * np.pi * (f0 * r + det) * t + ph) * np.exp(-t / (tau * d)) * 0.5
+    return y
+
+def spin_am(s, turns, dur, depth):
+    """Flutter of a spinning coin (loudest face-on, quietest edge-on), following the toss animation's Sine.easeInOut turn."""
+    t = np.arange(n_(s)) / SR; u = np.clip(t / dur, 0, 1)
+    ang = turns * 2 * np.pi * 0.5 * (1 - np.cos(np.pi * u))
+    return 1 - depth + depth * np.abs(np.cos(ang))
+
+def c_whoosh(s, f0, f1, shape=1.6, tail=0.12):
+    x = c_noise(s); n = len(x); y = np.zeros(n); zi = None; blk = 128
+    for i in range(0, n, blk):
+        fc = f0 * (f1 / f0) ** (i / n)
+        sos = sg.butter(1, [fc * 0.7 / (SR / 2), min(fc * 1.45, SR / 2.3) / (SR / 2)], 'band', output='sos')
+        if zi is None: zi = np.zeros((sos.shape[0], 2))
+        y[i:i + blk], zi = sg.sosfilt(sos, x[i:i + blk], zi=zi)
+    u = np.linspace(0, 1, n)
+    return y / np.abs(y).max() * (u ** shape) * np.clip((1 - u) / tail, 0, 1)
+
+def glass(f, s, tau=0.35, bright=1.0):
+    """A soft glass / celesta-like bell: fundamental, octave, a short inharmonic top."""
+    t = np.arange(n_(s)) / SR
+    y = np.sin(2 * np.pi * f * t) * np.exp(-t / tau) + 0.35 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / (tau * 0.6))
+    y += 0.22 * bright * np.sin(2 * np.pi * 4.07 * f * t) * np.exp(-t / (tau * 0.22)) + 0.1 * bright * np.sin(2 * np.pi * 5.43 * f * t) * np.exp(-t / (tau * 0.15))
+    k = n_(0.003); y[:k] *= np.linspace(0, 1, k)
+    return y
+
+def flick(pan=0.0):
+    """The thumb flicking the coin: a tiny nail tick and a soft body thump, no hard click."""
+    tick = filt(c_noise(0.02), 'band', [2200, 6500]) * c_env(0.02, 0.0035, 0.0003)
+    tick = tick / np.abs(tick).max()
+    thump = np.sin(2 * np.pi * np.cumsum(150 * np.exp(-np.arange(n_(0.09)) / SR / 0.02) + 60) / SR) * c_env(0.09, 0.022, 0.001)
+    y = np.zeros((len(thump), 2))
+    y += stereo(0.5 * thump, pan * 0.5)
+    y[:len(tick)] += stereo(0.55 * tick, pan)
+    return y
+
+# coin_toss_a: the real thing. A bright thumb flick and a coin ringing as it spins up and away (1.3 s).
+T = 1.2
+ring = disc_ring(3350, T, 0.3) * spin_am(T, 4, 1.2, 0.55)
+ring = np.stack([ring, np.r_[np.zeros(n_(0.006)), ring[:-n_(0.006)]]], 1)
+ring = filt(ring, 'high', 900)
+air = stereo(c_whoosh(0.9, 500, 2600, 1.4, 0.35), -0.15)
+a = place(T + 0.1, [(0.0, flick(), 0.9), (0.004, ring, 0.55), (0.0, air, 0.16)])
+x = np.r_[a, np.zeros((len(COIN_ROOM), 2))]
+a = x + 0.2 * np.stack([sg.fftconvolve(x[:, c], COIN_ROOM[:, c])[:len(x)] for c in (0, 1)], 1)
+c_save('coin_toss_a', a[:n_(1.35)], 0.8, 0.4)
+
+# coin_toss_b: film sparkle. A soft thump, rising air, a glass glitter climbing D major to one bell at the top (1.6 s).
+scale = [74, 76, 78, 81, 83, 86, 88, 90, 93]
+thump = np.sin(2 * np.pi * np.cumsum(95 * np.exp(-np.arange(n_(0.28)) / SR / 0.05) + 48) / SR) * c_env(0.28, 0.07, 0.002)
+parts = [(0.0, stereo(thump, 0), 0.7), (0.0, stereo(filt(c_noise(0.012), 'band', [1500, 5000]) * c_env(0.012, 0.003, 0.0002), 0), 0.12),
+         (0.0, stereo(c_whoosh(0.6, 380, 3400, 1.2, 0.3), 0.1), 0.2)]
+for i, m in enumerate(scale):
+    f = 440 * 2 ** ((m - 69) / 12)
+    parts.append((0.07 + i * 0.05, stereo(glass(f, 0.7, 0.14), -0.6 + 1.2 * i / (len(scale) - 1)), 0.2 + 0.05 * i / len(scale)))
+f_top = 440 * 2 ** ((86 + 12 - 69) / 12)
+parts += [(0.55, stereo(glass(f_top, 0.9, 0.3), 0.0), 0.34), (0.55, stereo(glass(f_top / 2, 0.9, 0.4, 0.5), 0.0), 0.22)]
+b = place(1.5, parts)
+x = np.r_[b, np.zeros((len(COIN_ROOM), 2))]
+b = x + 0.3 * np.stack([sg.fftconvolve(x[:, c], COIN_ROOM[:, c])[:len(x)] for c in (0, 1)], 1)
+c_save('coin_toss_b', b[:n_(1.6)], 0.5, 0.45)

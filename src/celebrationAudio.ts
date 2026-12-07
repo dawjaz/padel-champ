@@ -5,12 +5,15 @@ import { getSave } from './save';
 
 export type Cue =
   | 'firework' | 'title_tour' | 'title_premier' | 'title_slam' | 'title_finals' | 'match_point' | 'respect' | 'reward' | 'newspaper'
-  | 'spotlight' | 'cup_rise' | 'count_1' | 'count_2' | 'count_3' | 'count_4' | 'count_5' | 'hall_of_fame' | 'golden';
+  | 'spotlight' | 'cup_rise' | 'count_1' | 'count_2' | 'count_3' | 'count_4' | 'count_5' | 'hall_of_fame' | 'golden'
+  | 'coin_toss_a' | 'coin_toss_b';
 
 const SINGLE: Array<Exclude<Cue, 'firework'>> = [
   'title_tour', 'title_premier', 'title_slam', 'title_finals', 'match_point', 'respect', 'reward', 'newspaper', 'spotlight', 'cup_rise',
-  'count_1', 'count_2', 'count_3', 'count_4', 'count_5', 'hall_of_fame', 'golden',
+  'count_1', 'count_2', 'count_3', 'count_4', 'count_5', 'hall_of_fame', 'golden', 'coin_toss_a', 'coin_toss_b',
 ];
+/** The two versions of the coin toss before a match; the game picks one at random. */
+const COIN_TOSS: Cue[] = ['coin_toss_a', 'coin_toss_b'];
 const FIREWORKS = ['firework_1', 'firework_2', 'firework_3', 'firework_4'];
 
 const buffers = new Map<string, AudioBuffer>();
@@ -26,22 +29,39 @@ export const setCelebrationBase = (path: string): void => {
   base = path;
 };
 
+async function loadOne(c: AudioContext, name: string): Promise<void> {
+  if (buffers.has(name)) return;
+  try {
+    const data = await (await fetch(new URL(`${base}${name}.mp3`, document.baseURI).href)).arrayBuffer();
+    buffers.set(name, await c.decodeAudioData(data));
+  } catch {
+    // a missing file stays silent
+  }
+}
+
+/** Loads the given files only (a match needs just the coin toss, not the whole ceremony set). */
+export function loadCues(names: readonly string[]): Promise<void> {
+  const c = audioContext();
+  if (!c || !getSave().settings.sound) return Promise.resolve();
+  if (c.state === 'suspended') void c.resume();
+  return Promise.all(names.map((n) => loadOne(c, n))).then(() => undefined);
+}
+
 /** Loads every file once; resolves when they are ready (a file that fails stays silent). */
 export function loadCelebrationAudio(): Promise<void> {
   const c = audioContext();
   if (!c || !getSave().settings.sound) return Promise.resolve();
   if (c.state === 'suspended') void c.resume();
-  loading ??= Promise.all(
-    [...SINGLE, ...FIREWORKS].map(async (name) => {
-      try {
-        const data = await (await fetch(new URL(`${base}${name}.mp3`, document.baseURI).href)).arrayBuffer();
-        buffers.set(name, await c.decodeAudioData(data));
-      } catch {
-        // a missing file stays silent
-      }
-    }),
-  ).then(() => undefined);
+  loading ??= Promise.all([...SINGLE, ...FIREWORKS].map((name) => loadOne(c, name))).then(() => undefined);
   return loading;
+}
+
+/** Call while the toss menu is up, so the files are ready when the coin leaves the thumb. */
+export const loadCoinToss = (): Promise<void> => loadCues(COIN_TOSS);
+
+/** The coin toss sound: one of two short versions, at random. The toss only; there is no landing sound. */
+export function playCoinToss(rng: () => number = Math.random): void {
+  playCue(COIN_TOSS[rng() < 0.5 ? 0 : 1]);
 }
 
 function output(c: AudioContext): AudioNode {

@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-12-04 (v0.199: title ceremonies)_
+_Last updated: 2026-12-07 (v0.200: new coin toss sounds)_
+
+## v0.200 (2026-12-07, owner): new coin toss sound, two versions picked at random
+- The old toss recording did not suit the owner. Now two short, own-synthesis versions (house style, `docs/SOUNDS.md`): `coin_toss_a` (a thumb flick and a metal coin ringing while it spins, 1.3 s, the ring flutters with the animation's Sine.easeInOut turn) and `coin_toss_b` (soft thump, rising air, a glass glitter in D major up to one bell, 1.6 s). The toss only: no landing sound (the synthesised `coinLand` is no longer played; `sfx('coinFlip')` is no longer used either, the old `coin_flip_01` file stays in the manifest, unused).
+- Code: `playCoinToss()` and `loadCoinToss()` in `src/celebrationAudio.ts` (new `loadCues`/`loadOne`; the toss menu in `MatchScene.coinToss` preloads the two files, `flipCoinAnimation` plays one at random). Files in `public/assets/audio/celebration/`, made by the last section of `tools/make_celebration_sounds.py` (needs no soundfont; own random generator, so the files do not change when the sections above change). Proposal script with the same code: `tools/proposals/make_coin_toss_proposals.py` (untracked folder).
+- To check by ear on the phone: level of the two versions against the match sounds and the crowd (volume via `playCue`, default 0.9 x file).
+- Goes into the 1.0 production build (the closed-test AAB stays frozen).
 
 ## v0.199 (2026-12-04, owner accepted the prototype and the new sounds): title ceremonies in the game
 - A won tournament from PT Rise up plays `CeremonyScene` instead of the champion cutscene: Rise-Gold (cup, newspaper, headband), Platinum-Premier (night, fireworks, Sky Salute), Grand Slam (4 pictures, champion's kit), Season Finals (6 pictures, real career numbers, Hall of Fame, golden kit). Full show for the first title that unlocks a reward, short for repeats; CUTSCENES setting: SHORT = short show, OFF = none (rewards are still granted). SKIP ends it. Club and Regional unchanged.

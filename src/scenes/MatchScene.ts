@@ -38,7 +38,7 @@ import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
 import { playCeremony, type CeremonyInfo } from './CeremonyScene';
-import { loadCelebrationAudio } from '../celebrationAudio';
+import { loadCelebrationAudio, loadCoinToss, playCoinToss } from '../celebrationAudio';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
 import { fatigueFactor, gutsRecovery, powerSpeedMul, receiveDecisionMs, spinMul } from '../game/attributes';
@@ -521,6 +521,7 @@ export class MatchScene extends Phaser.Scene {
       .setStroke(NAVY_CSS, 5)
       .setDepth(9995);
     this.menu.push(hint, sub);
+    void loadCoinToss();
   }
 
   private flipCoinAnimation(call: CoinFace): void {
@@ -535,7 +536,7 @@ export class MatchScene extends Phaser.Scene {
     const shadow = this.add.image(WIDTH / 2, baseY + 36, SHADOW_KEY).setDisplaySize(40, 10).setAlpha(0.5).setDepth(9994);
     // Heads ends after whole turns, tails after a half turn more.
     const angleEnd = (result === 'heads' ? 5 : 5.5) * Math.PI * 2;
-    sfx('coinFlip');
+    playCoinToss();
     this.tweens.addCounter({
       from: 0,
       to: 1,
@@ -554,7 +555,6 @@ export class MatchScene extends Phaser.Scene {
       onComplete: () => {
         coin.setDisplaySize(69, 69);
         this.tweens.add({ targets: coin, displayWidth: 60, displayHeight: 60, duration: 160 });
-        sfx('coinLand');
         const word = result.toUpperCase();
         const you = winner === HUMAN_SIDE;
         this.say(`${word}! ${you ? 'You win the toss' : `${SIDE_NAME[winner]} wins the toss`} and serve${you ? '' : 's'} first.`);
