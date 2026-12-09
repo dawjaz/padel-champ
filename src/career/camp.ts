@@ -33,6 +33,8 @@ export interface CampState {
   fragments: number;
   /** Milestones already paid: indexes into `milestones`, then repeats as "r<n>". */
   claimed: string[];
+  /** Minigames whose free training round has been played (the first visit to each one is a training round that uses no try). */
+  trained: CampGameId[];
 }
 
 export const CAMP = campData as unknown as {
@@ -55,7 +57,7 @@ export const campGame = (id: CampGameId): CampGameDef => CAMP_GAMES.find((g) => 
 
 const weekKey = (p: Profile): string => `${p.career.season}:${p.career.week}`;
 
-export const newCamp = (): CampState => ({ week: '', triesLeft: CAMP.triesPerWeek, extraUsed: 0, best: {}, totalStars: 0, fragments: 0, claimed: [] });
+export const newCamp = (): CampState => ({ week: '', triesLeft: CAMP.triesPerWeek, extraUsed: 0, best: {}, totalStars: 0, fragments: 0, claimed: [], trained: [] });
 
 /** The camp as it is this week: a new week refills the tries. */
 export function campNow(p: Profile): CampState {
@@ -68,6 +70,21 @@ export const campOpen = (p: Profile): boolean => p.career.active === null;
 
 /** Whether a try can be started now (open, tries left). */
 export const canTry = (p: Profile): boolean => campOpen(p) && campNow(p).triesLeft > 0;
+
+/** Whether the free training round of this minigame has been played (or the player has already played it for real). */
+export const isTrained = (p: Profile, game: CampGameId): boolean => p.camp.trained.includes(game) || p.camp.best[game] !== undefined;
+
+/** The first visit to a minigame is a training round: free, no stars, no reward, and it uses none of the week's tries. */
+export const needsTraining = (p: Profile, game: CampGameId): boolean => campOpen(p) && !isTrained(p, game);
+
+/** Whether PLAY on this minigame does anything now: a training round when it has not been played, else a try (open, tries left). */
+export const canPlay = (p: Profile, game: CampGameId): boolean => needsTraining(p, game) || canTry(p);
+
+/** Notes that the training round of `game` has been played. */
+export const markTrained = (p: Profile, game: CampGameId): Profile => (p.camp.trained.includes(game) ? p : { ...p, camp: { ...p.camp, trained: [...p.camp.trained, game] } });
+
+/** Rounds of a training run: a short one (a serve and a return in Serve & Return), then the player can repeat it or start for real. */
+export const TRAINING_ROUNDS = 2;
 
 /** Starts a try: one of the week's tries is used (also when the player leaves the minigame early). Null when there is none. */
 export function startTry(p: Profile): Profile | null {
@@ -175,6 +192,8 @@ export function sanitizeCamp(raw: unknown): CampState {
     totalStars: n(o.totalStars, 0),
     fragments: n(o.fragments, 0, CAMP.fragmentsPerPack - 1),
     claimed: Array.isArray(o.claimed) ? o.claimed.filter((k): k is string => typeof k === 'string') : [],
+    // an old save that already has a best result in a minigame has played it: no training for it
+    trained: CAMP_GAMES.filter((g) => (Array.isArray(o.trained) && (o.trained as unknown[]).includes(g.id)) || best[g.id] !== undefined).map((g) => g.id),
   };
 }
 

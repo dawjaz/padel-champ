@@ -4,7 +4,7 @@ import { SHOTS } from '../game/catalog';
 import { fixedRng, seededRng } from '../game/rng';
 import type { PlayerDef } from '../game/types';
 import {
-  CAMP, CAMP_GAMES, campNow, canTry, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
+  CAMP, CAMP_GAMES, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
   openSpotOf, returnFit, returnShotsFor, rollOn, returnResult, returnRound, returnWindow, serveOutcome, starsFor, tossQuality, tossWindow, startTry, targetZone, timingPoints, timingRound, zonePoints,
 } from './camp';
 import { newProfile, type Profile } from './profile';
@@ -75,6 +75,35 @@ describe('camp rewards', () => {
     expect(c.best).toEqual({ targets: 3 });
     expect(c.fragments).toBe(CAMP.fragmentsPerPack - 1);
     expect(c.claimed).toEqual(['0']);
+  });
+});
+
+describe('camp training round', () => {
+  it('the first visit to a minigame is a free training round; the others stay separate', () => {
+    let p = newProfile();
+    expect(needsTraining(p, 'timing')).toBe(true);
+    expect(isTrained(p, 'timing')).toBe(false);
+    p = markTrained(p, 'timing');
+    expect(needsTraining(p, 'timing')).toBe(false);
+    expect(needsTraining(p, 'serve')).toBe(true);
+    expect(markTrained(p, 'timing')).toBe(p); // already noted
+    expect(TRAINING_ROUNDS).toBeLessThanOrEqual(campGame('timing').rounds);
+  });
+  it('training can be played with no tries left, but not while a tournament is on; a real try needs one', () => {
+    let p = newProfile();
+    p = { ...p, camp: { ...p.camp, triesLeft: 0, week: `${p.career.season}:${p.career.week}` } };
+    expect(canTry(p)).toBe(false);
+    expect(canPlay(p, 'targets')).toBe(true); // training: free
+    p = markTrained(p, 'targets');
+    expect(canPlay(p, 'targets')).toBe(false); // now a try is needed
+    const closed = enterEvent({ ...newProfile(), coins: 999 }, EVENTS.find((e) => e.division === 'club')!.id, 3)!;
+    expect(canPlay(closed, 'targets')).toBe(false);
+  });
+  it('an old save with a best result in a minigame counts as trained; a stored list is kept', () => {
+    const c = sanitizeCamp({ best: { smash: 2 } });
+    expect(c.trained).toEqual(['smash']);
+    expect(sanitizeCamp({ trained: ['serve', 'nope', 'serve'] }).trained).toEqual(['serve']);
+    expect(sanitizeCamp(undefined).trained).toEqual([]);
   });
 });
 
