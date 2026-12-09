@@ -1,6 +1,10 @@
 # Handoff
 
-_Last updated: 2026-12-09 (v0.202: camp training round and START button)_
+_Last updated: 2026-12-09 (v0.203: basic racket is a teardrop)_
+
+## v0.203 (2026-12-09, owner: the basic racket looked like a toy paddle on the store screenshots)
+- The starter racket (`adaro_racket_1`, the free one) is now a **teardrop** (was round), and a hero with no racket item equipped gets a teardrop too (`applyLook` in `src/career/gear.ts`; the shape used to be picked from the colours, which is still how CPU players get theirs). Shapes are cosmetic only, no stat changes. Test adjusted in `gear.test.ts`.
+- Not done: the store screenshots (`store/raw/` captures of matches) still show the old rackets; retake the match captures and run `python3 store/compose.py` before the App Store upload.
 
 ## v0.202 (2026-12-09, tester feedback: the owner's wife got lost in the camp minigames)
 - First visit to each minigame is a free TRAINING round: 2 rounds, no try used, no reward, allowed even with 0 tries (not while a tournament is on). Stored in `CampState.trained` (`markTrained`, `isTrained`, `needsTraining`, `canPlay` in `src/career/camp.ts`; old saves with a `best` count as trained; tested in `camp.test.ts`).

@@ -185,7 +185,8 @@ export function applyLook(base: Appearance, inv: Inventory): Appearance {
   if (shoes) a.shoes = shoes;
   const racket = item('racket');
   if (racket?.color) a.racket = racket.color;
-  if (racket?.shape) a.racketShape = racket.shape;
+  // Without a racket item the hero plays the basic teardrop (not a shape picked from the colours, as the CPU players have).
+  a.racketShape = racket?.shape ?? a.racketShape ?? 'teardrop';
   if (racket) {
     a.racketFace = racket.rarity === 'epic' || racket.rarity === 'legendary' ? 'carbon' : 'glass';
     const accent = brandById(racket.brand)?.colors[3];

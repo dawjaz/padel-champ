@@ -62,7 +62,8 @@ describe('inventory', () => {
     expect(a.racketShape).toBe('diamond');
     expect(a.shoes).toBe(gearById('noctra_shoes_3')!.color);
     expect(a.shirt).toBe(look.shirt);
-    expect(applyLook(look, newInventory())).toEqual(look);
+    expect(applyLook(look, newInventory())).toEqual({ ...look, racketShape: 'teardrop' });
+    expect(applyLook({ ...look, racketShape: 'diamond' }, newInventory()).racketShape).toBe('diamond');
   });
 
   it('old gear (first release) is gone and pays coins back by rarity; free starters pay nothing', () => {
