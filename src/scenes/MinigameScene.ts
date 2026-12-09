@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import playersData from '../data/players.json';
-import { showTip } from '../tutorial/tips';
+import { openLessons, showTip } from '../tutorial/tips';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import { project, unproject } from '../art/camera';
 import { ballPoint, buildFlight, flightDuration, type Flight } from '../art/ballPath';
@@ -10,7 +10,7 @@ import { serveBallH } from '../art/serveDrop';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { ARENA_NET_KEY, BALL_KEY, ensureArenaTextures, ensureBallTextures, ensureFlatTextures, SHADOW_KEY } from '../art/hdTextures';
 import {
-  campGame, isServeRound, SMASH_INPUT_LAG, type ServeKind, kickedFrom, SERVE_SPIN, serveKindOfSpot, landShot, openSpotOf, receiverX, returnResult, returnShotsFor, rollOn, returnRound, returnWindow, serveOutcome, serveSpotAt, SERVE_SPOTS, SMASH_SHOT, tossQuality, tossWindow, smashCore, smashResult, smashRound, targetZone, timingPoints, timingRound, zoneAt, zonePoints,
+  campGame, markTrained, TRAINING_ROUNDS, isServeRound, SMASH_INPUT_LAG, type ServeKind, kickedFrom, SERVE_SPIN, serveKindOfSpot, landShot, openSpotOf, receiverX, returnResult, returnShotsFor, rollOn, returnRound, returnWindow, serveOutcome, serveSpotAt, SERVE_SPOTS, SMASH_SHOT, tossQuality, tossWindow, smashCore, smashResult, smashRound, targetZone, timingPoints, timingRound, zoneAt, zonePoints,
   type CampGameId, type ReturnRound, type ReturnShot, type ServeSpot, type SmashKind, type SmashRound, type TimingRound, type Zone,
 } from '../career/camp';
 import { CampHero } from './campHero';
@@ -19,7 +19,7 @@ import { heroFrom, heroLook } from '../career/profile';
 import { SHOTS } from '../game/catalog';
 import { NET_Z } from '../game/court';
 import type { PlayerDef, ShotDef } from '../game/types';
-import { getSave } from '../save';
+import { getSave, updateSave } from '../save';
 import { applyHd } from '../hd';
 import { impactSound, sfx } from '../audio';
 import { DISPLAY, makeThemeButton, TC, themeText } from '../theme';
@@ -58,6 +58,8 @@ const TAP_ZONE_H = 600;
 
 export class MinigameScene extends Phaser.Scene {
   private gameId: CampGameId = 'targets';
+  /** The free first visit: a short run that uses no try, pays nothing and counts nowhere (see career/camp.ts). */
+  private training = false;
   private round = 0;
   private score = 0;
   private hero!: PlayerDef;
@@ -82,8 +84,9 @@ export class MinigameScene extends Phaser.Scene {
     super('MinigameScene');
   }
 
-  init(data: { game: CampGameId }): void {
+  init(data: { game: CampGameId; training?: boolean }): void {
     this.gameId = data.game;
+    this.training = data.training === true;
     this.round = 0;
     this.score = 0;
     this.busy = false;
@@ -114,37 +117,48 @@ export class MinigameScene extends Phaser.Scene {
     this.ballShadow = this.add.image(0, 0, SHADOW_KEY).setAlpha(0.35).setVisible(false).setDepth(5);
     this.ball = this.add.image(0, 0, BALL_KEY).setVisible(false).setDepth(9100);
     this.updateHud();
-    const start = (): void => this.countdown(() => this.nextRound());
+    const start = (): void => this.startPanel(() => this.nextRound());
     this.time.delayedCall(30, () => {
       if (!showTip(this, `camp_${this.gameId}`, start)) start();
     });
   }
 
-  /** 3, 2, 1, GO! before the first round, so the player is ready. */
-  private countdown(done: () => void): void {
+  /**
+   * Before the first round nothing moves until the player is ready: what to do, a big START, and HOW TO to read the lesson again.
+   * (It used to count 3, 2, 1 by itself, and a new player was in the first round before he had read a word.)
+   */
+  private startPanel(done: () => void): void {
     this.busy = true;
-    const help = themeText(this, WIDTH / 2, 440, campGame(this.gameId).desc, { size: 13, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100);
-    const steps = ['3', '2', '1', 'GO!'];
-    steps.forEach((label, i) => {
-      this.time.delayedCall(i * 700, () => {
-        const go = i === steps.length - 1;
-        const t = this.add
-          .text(WIDTH / 2, 200, label, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: go ? '64px' : '80px', color: go ? '#4ade80' : '#ffe066' })
-          .setOrigin(0.5)
-          .setStroke(NAVY_CSS, 10)
-          .setDepth(9700)
-          .setScale(1.8)
-          .setAlpha(0);
-        this.tweens.add({ targets: t, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
-        this.tweens.add({ targets: t, scale: 0.7, alpha: 0, delay: go ? 480 : 520, duration: 160, onComplete: () => t.destroy() });
-        sfx(go ? 'pointCrowd' : 'select');
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    parts.push(themeText(this, WIDTH / 2, 440, campGame(this.gameId).desc, { size: 13, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
+    if (this.training) parts.push(themeText(this, WIDTH / 2, 500, 'TRAINING ROUND: NO TRY IS USED,\nNO REWARD', { size: 12, color: 0x4ade80, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
+    let started = false;
+    const start = makeThemeButton(this, WIDTH / 2, 232, 220, 70, 'START', () => {
+      if (started) return;
+      started = true;
+      for (const o of parts) o.destroy();
+      const go = this.add
+        .text(WIDTH / 2, 200, 'GO!', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '64px', color: '#4ade80' })
+        .setOrigin(0.5)
+        .setStroke(NAVY_CSS, 10)
+        .setDepth(9700)
+        .setScale(1.8)
+        .setAlpha(0);
+      this.tweens.add({ targets: go, scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: go, scale: 0.7, alpha: 0, delay: 360, duration: 160, onComplete: () => go.destroy() });
+      sfx('pointCrowd');
+      this.time.delayedCall(560, () => {
+        this.busy = false;
+        done();
       });
-    });
-    this.time.delayedCall(steps.length * 700 - 120, () => {
-      help.destroy();
-      this.busy = false;
-      done();
-    });
+    }, 'primary', 30);
+    const how = makeThemeButton(this, WIDTH - 56, 618, 96, 30, 'HOW TO', () => {
+      if (!started) openLessons(this, [`camp_${this.gameId}`]);
+    }, 'secondary', 12);
+    for (const b of [start, how]) {
+      for (const o of b.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9300);
+      parts.push(...b.parts);
+    }
   }
 
   update(time: number, delta: number): void {
@@ -157,7 +171,8 @@ export class MinigameScene extends Phaser.Scene {
   }
 
   private get total(): number {
-    return campGame(this.gameId).rounds;
+    const rounds = campGame(this.gameId).rounds;
+    return this.training ? Math.min(TRAINING_ROUNDS, rounds) : rounds;
   }
 
   private heroSpot(): { x: number; z: number } {
@@ -177,7 +192,9 @@ export class MinigameScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
-    this.hud.setText(T('{0}   ROUND {1}/{2}   SCORE {3}', campGame(this.gameId).name.toUpperCase(), Math.min(this.round + 1, this.total), this.total, this.score));
+    const name = campGame(this.gameId).name.toUpperCase();
+    const round = Math.min(this.round + 1, this.total);
+    this.hud.setText(this.training ? T('{0}   TRAINING {1}/{2}', name, round, this.total) : T('{0}   ROUND {1}/{2}   SCORE {3}', name, round, this.total, this.score));
   }
 
   private nextRound(): void {
@@ -186,7 +203,7 @@ export class MinigameScene extends Phaser.Scene {
     this.ball.setVisible(false).setRotation(0);
     this.ballShadow.setVisible(false);
     if (this.round >= this.total) {
-      this.time.delayedCall(400, () => this.finish());
+      this.time.delayedCall(400, () => (this.training ? this.trainingDone() : this.finish()));
       return;
     }
     this.updateHud();
@@ -204,7 +221,28 @@ export class MinigameScene extends Phaser.Scene {
   }
 
   private finish(): void {
-    this.scene.start('CampResultScene', { game: this.gameId, score: this.score });
+    // a training round pays nothing and used no try: leaving it goes back to the camp
+    if (this.training) this.scene.start('CampScene');
+    else this.scene.start('CampResultScene', { game: this.gameId, score: this.score });
+  }
+
+  /** The end of the free round: noted as trained (the next PLAY is a real try); the player can train again or go back. */
+  private trainingDone(): void {
+    updateSave((d) => ({ ...d, profile: markTrained(d.profile, this.gameId) }));
+    this.busy = true;
+    sfx('win');
+    const parts: Phaser.GameObjects.GameObject[] = [];
+    const card = this.add.graphics().setDepth(9400);
+    card.fillStyle(TC.navy, 0.94).fillRoundedRect(24, 150, WIDTH - 48, 250, 18);
+    parts.push(card);
+    parts.push(themeText(this, WIDTH / 2, 186, 'TRAINING DONE', { size: 22, color: TC.white, font: 'display' }).setDepth(9500));
+    parts.push(themeText(this, WIDTH / 2, 244, 'Now PLAY counts: stars, coins and prizes,\nand it uses one of the week\'s tries.', { size: 12, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 80 }).setDepth(9500));
+    const again = makeThemeButton(this, WIDTH / 2, 308, 240, 44, 'TRAIN AGAIN', () => this.scene.restart({ game: this.gameId, training: true }), 'blue', 16);
+    const back = makeThemeButton(this, WIDTH / 2, 358, 240, 40, 'BACK TO CAMP', () => this.scene.start('CampScene'), 'primary', 16);
+    for (const b of [again, back]) {
+      for (const o of b.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9600);
+      parts.push(...b.parts);
+    }
   }
 
   private hint(text: string): void {

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { T } from '../i18n';
 import { showTip } from '../tutorial/tips';
 import { WIDTH } from '../config';
-import { CAMP, CAMP_GAMES, campNow, campOpen, canTry, grantExtraTry, nextMilestone, startTry, type CampGameId } from '../career/camp';
+import { CAMP, CAMP_GAMES, campNow, campOpen, canPlay, grantExtraTry, needsTraining, nextMilestone, startTry, type CampGameId } from '../career/camp';
 import { adLabel } from '../ads';
 import { watchAd } from '../adFlow';
 import { goalsWaiting } from '../career/campGoals';
@@ -46,9 +46,11 @@ export class CampScene extends Phaser.Scene {
       themeText(this, 24, y + 18, game.name.toUpperCase(), { size: 15, color: TC.navy, font: 'display', origin: [0, 0.5] });
       drawStarRow(this.add.graphics(), WIDTH - 24 - 31, y + 18, c.best[game.id] ?? 0, 3, 9, 4);
       themeText(this, 24, y + 44, game.desc, { size: 11, color: TC.sub, origin: [0, 0.5], wrap: 210 });
-      themeText(this, 24, y + 76, T('{0} ROUNDS  ·  ★ {1}', game.rounds, game.stars.join(' / ')), { size: 9, color: TC.sub, origin: [0, 0.5] });
-      const can = canTry(p);
-      const b = makeThemeButton(this, WIDTH - 70, y + 60, 96, 40, 'PLAY', () => this.play(game.id), can ? 'primary' : 'secondary', 16);
+      // the first visit to a minigame is a free training round: it uses no try (see career/camp.ts)
+      const training = needsTraining(p, game.id);
+      themeText(this, 24, y + 76, training ? T('FIRST TIME: FREE TRAINING ROUND') : T('{0} ROUNDS  ·  ★ {1}', game.rounds, game.stars.join(' / ')), { size: 9, color: training ? TC.green : TC.sub, origin: [0, 0.5] });
+      const can = canPlay(p, game.id);
+      const b = makeThemeButton(this, WIDTH - 70, y + 60, 96, 40, training ? 'TRAIN' : 'PLAY', () => this.play(game.id), can ? 'primary' : 'secondary', 16);
       if (!can) b.text.setAlpha(0.5);
     });
 
@@ -70,7 +72,13 @@ export class CampScene extends Phaser.Scene {
   }
 
   private play(game: CampGameId): void {
-    const next = startTry(getSave().profile);
+    const p = getSave().profile;
+    // a game not trained yet starts as a free training round: no try is used
+    if (needsTraining(p, game)) {
+      this.scene.start('MinigameScene', { game, training: true });
+      return;
+    }
+    const next = startTry(p);
     if (!next) return;
     updateSave((d) => ({ ...d, profile: next }));
     this.scene.start('MinigameScene', { game });

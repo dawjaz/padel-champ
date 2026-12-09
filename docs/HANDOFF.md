@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-12-07 (v0.201: run-out contact before the outside bounce)_
+_Last updated: 2026-12-09 (v0.202: camp training round and START button)_
+
+## v0.202 (2026-12-09, tester feedback: the owner's wife got lost in the camp minigames)
+- First visit to each minigame is a free TRAINING round: 2 rounds, no try used, no reward, allowed even with 0 tries (not while a tournament is on). Stored in `CampState.trained` (`markTrained`, `isTrained`, `needsTraining`, `canPlay` in `src/career/camp.ts`; old saves with a `best` count as trained; tested in `camp.test.ts`).
+- The automatic 3-2-1 is replaced by a START panel (`startPanel` in `MinigameScene`): short description, START button and a HOW TO button that reopens the lesson card. After training, `trainingDone()` shows TRAIN AGAIN / BACK TO CAMP.
+- Camp cards show "FIRST TIME: FREE TRAINING ROUND" and a TRAIN button until the game is trained.
+- Checked headless (Playwright): camp, tip, START, 2 training rounds, end card. Not played on a phone yet.
+- Owner declined the other camp proposals (3, 4, 5). To record as item 11 in `claude/portres-poprawki-po-tescie.md`.
+- iOS follow-ups still open: second Codemagic workflow with live ads (`build:app`, not before consent is proven), 6.9" App Store screenshots (`store/compose.py`), Android UMP `debugGeography` test, Apple DSA "In Review".
 
 ## v0.201 (2026-12-07, owner's bug report): the run-out ball is taken out of the air, before it bounces outside
 - Rule (FIP): a Por Tres has bounced once in the court and left over the side wall; the runner must take it out of the air. A bounce on the ground outside would be the second bounce and ends the point.
