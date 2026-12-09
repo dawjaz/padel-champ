@@ -30,6 +30,7 @@ SHOTS = [
 SIZES = {
     'play': (1080, 1920),  # Google Play phone, 9:16
     'ios-6.9': (1320, 2868),  # App Store iPhone 6.9"
+    'ios-6.3': (1206, 2622),  # App Store Connect (Dec 2026) offers 6.1"/6.3" slots for the iPhone: 1206 x 2622 (the 6.9" size is not accepted there)
 }
 
 
