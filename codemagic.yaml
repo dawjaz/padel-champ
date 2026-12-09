@@ -4,6 +4,9 @@
 # No signing files or keys live in this repository. Signing is automatic through the App Store Connect API key (fetch-signing-files --create);
 # the private key of the distribution certificate is the secret variable CERTIFICATE_PRIVATE_KEY in the Codemagic group `code-signing`.
 
+# Two workflows: ios-testflight (Google TEST ads, for testers) and ios-release-live-ads (REAL ads, for App Review and the store).
+# Do not start ios-release-live-ads until the GDPR/UMP form is proven to show in the EU (docs/HANDOFF.md, claude/portres-rodo-admob.md).
+
 workflows:
   ios-testflight:
     name: iOS to TestFlight (Google test ads)
@@ -28,6 +31,51 @@ workflows:
         script: npm test
       - name: Build the web app and sync Capacitor (test ads, no marketing page)
         script: npm run build:app:testads
+      - name: Resolve Swift packages
+        script: xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
+      - name: Set up code signing
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "$BUNDLE_ID" --type IOS_APP_STORE --create
+          keychain add-certificates
+          xcode-project use-profiles
+      - name: Set the build number
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
+          grep -n "CURRENT_PROJECT_VERSION" ios/App/App.xcodeproj/project.pbxproj
+      - name: Build the ipa
+        script: xcode-project build-ipa --project "ios/App/App.xcodeproj" --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+
+  ios-release-live-ads:
+    name: iOS RELEASE (LIVE ads, do not start before the GDPR form is proven)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      node: 22
+      xcode: latest
+      groups:
+        - code-signing # holds CERTIFICATE_PRIVATE_KEY (secret), see docs/IOS.md; no ios_signing block: that one needs uploaded profiles
+      vars:
+        BUNDLE_ID: studio.davj.portres
+    cache:
+      cache_paths:
+        - $HOME/.npm
+    scripts:
+      - name: Install npm packages
+        script: npm ci
+      - name: Run tests
+        script: npm test
+      - name: Build the web app and sync Capacitor (LIVE ads, no marketing page)
+        script: npm run build:app
       - name: Resolve Swift packages
         script: xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
       - name: Set up code signing
