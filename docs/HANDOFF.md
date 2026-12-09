@@ -4,7 +4,7 @@ _Last updated: 2026-12-09 (v0.203: basic racket is a teardrop; iOS setup on bran
 
 ## v0.203 (2026-12-09, owner: the basic racket looked like a toy paddle on the store screenshots)
 - The starter racket (`adaro_racket_1`, the free one) is now a **teardrop** (was round), and a hero with no racket item equipped gets a teardrop too (`applyLook` in `src/career/gear.ts`; the shape used to be picked from the colours, which is still how CPU players get theirs). Shapes are cosmetic only, no stat changes. Test adjusted in `gear.test.ts`.
-- Not done: the store screenshots (`store/raw/` captures of matches) still show the old rackets; retake the match captures and run `python3 store/compose.py` before the App Store upload.
+- Store screenshots retaken (v0.203 look, teardrop racket, hero Dani level 14): `store/raw/` captures made with headless Chrome driving the dev server (seeded save: xp 34000, tips off), then `python3 store/compose.py` for both `play/` and `ios-6.9/`. compose.py needs Baloo 2 as a TTF at `/home/claude/brand/ttf/baloo-2-latin-800-normal.ttf` (convert `node_modules/@fontsource/baloo-2/files/baloo-2-latin-800-normal.woff` with fontTools). The smash shot (`r_special_7`) is a CPU smash with the caption line painted over; retake it with the hero winning if wanted.
 
 ## v0.202 (2026-12-09, tester feedback: the owner's wife got lost in the camp minigames)
 - First visit to each minigame is a free TRAINING round: 2 rounds, no try used, no reward, allowed even with 0 tries (not while a tournament is on). Stored in `CampState.trained` (`markTrained`, `isTrained`, `needsTraining`, `canPlay` in `src/career/camp.ts`; old saves with a `best` count as trained; tested in `camp.test.ts`).
