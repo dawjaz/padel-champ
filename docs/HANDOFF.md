@@ -1,6 +1,13 @@
 # Handoff
 
-_Last updated: 2026-12-09 (v0.203: basic racket is a teardrop)_
+_Last updated: 2026-12-11 (v0.204: match no longer hangs before the first serve, training card, Collection type)_
+
+## v0.204 (2026-12-11, owner's test of v0.195 on Android and v0.203 on iPhone)
+- **Hang before the first serve (owner saw it on iPhone, tournament match, after the coin toss): FIXED.** Cause: Phaser reuses the MatchScene object, and `create()` did not reset `coastRunning`. When a match ends (or is left) while the last ball is still rolling, the coast tween dies with the scene and its `onComplete` never sets the flag back; in the next match `startServe` waits for that ball (`place()` every 80 ms) forever: players stand in their serve spots, no ball, no ring, no menu. Not iPhone-specific and already in v0.195 (the closed-test AAB has it too). Reproduced in Chrome by setting the flag before a restart; WebKitGTK and Chrome both serve normally otherwise. `create()` now also resets `coastTween`, `crowdFor`, `powerStyle`, `lastSaid`, `serveSpots`, `stance`, `hitHeight`, `lunge`, `ballH`. Candidate for build 2 of the closed test (`docs/RELEASE.md`: urgent fix on `main`).
+- **TRAINING DONE card** (`MinigameScene.trainingDone`) ran into the navy bottom panel (card to y 400, panel from 392): now y 112-364 with a faint outline.
+- **Collection type:** one face (Baloo 2) and four sizes (`TYPE` in `CollectionScene`: brand 18, section 13, label 11, caption 10); the set-bonus lines and the footer were Nunito. State is shown by colour only (navy label, grey inactive, orange active). Other screens still mix Baloo 2 and Nunito: same treatment possible.
+- **Smoothness, iPhone v0.203 vs Android v0.195 (owner: iPhone much smoother):** nothing between v0.195 and v0.203 touches match rendering (sounds, ceremonies, camp, racket shape only), so the difference is the device / WebView, not the version. Measured in headless Chrome: match update ~1 ms per frame, ~0.5-1.5 texture uploads per frame (~0.02-0.05 MPix): light on the CPU side; the likely Android cost is GPU fill of the 720x1280 canvas (see v0.97 notes). Next step: an FPS readout on the phone (none in the game yet) and `chrome://inspect` profiling on the Android test phone; then try a lower render scale on Android only.
+
 
 ## v0.203 (2026-12-09, owner: the basic racket looked like a toy paddle on the store screenshots)
 - The starter racket (`adaro_racket_1`, the free one) is now a **teardrop** (was round), and a hero with no racket item equipped gets a teardrop too (`applyLook` in `src/career/gear.ts`; the shape used to be picked from the colours, which is still how CPU players get theirs). Shapes are cosmetic only, no stat changes. Test adjusted in `gear.test.ts`.

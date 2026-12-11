@@ -323,6 +323,18 @@ export class MatchScene extends Phaser.Scene {
     this.server = 0;
     this.serverIdx = [HUMAN_IDX, 0];
     this.busy = false;
+    // The scene object is reused from match to match: a ball still rolling when the last match ended (its tween died with the
+    // scene, so onComplete never ran) must not make the first serve of this one wait for it forever.
+    this.coastRunning = false;
+    this.coastTween = null;
+    this.crowdFor = null;
+    this.powerStyle = null;
+    this.lastSaid = '';
+    this.serveSpots = {};
+    this.stance = {};
+    this.hitHeight = {};
+    this.lunge = {};
+    this.ballH = HIT_HEIGHT_M;
     this.menu = [];
     this.views = {};
     this.pos = {};
