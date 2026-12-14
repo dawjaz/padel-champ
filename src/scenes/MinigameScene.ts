@@ -232,13 +232,15 @@ export class MinigameScene extends Phaser.Scene {
     this.busy = true;
     sfx('win');
     const parts: Phaser.GameObjects.GameObject[] = [];
+    // The card sits on the court, clear of the bottom panel (y 392): same navy as the panel, so it must not touch it.
     const card = this.add.graphics().setDepth(9400);
-    card.fillStyle(TC.navy, 0.94).fillRoundedRect(24, 150, WIDTH - 48, 250, 18);
+    card.fillStyle(TC.navy, 0.94).fillRoundedRect(24, 112, WIDTH - 48, 252, 18);
+    card.lineStyle(2, TC.white, 0.18).strokeRoundedRect(24, 112, WIDTH - 48, 252, 18);
     parts.push(card);
-    parts.push(themeText(this, WIDTH / 2, 186, 'TRAINING DONE', { size: 22, color: TC.white, font: 'display' }).setDepth(9500));
-    parts.push(themeText(this, WIDTH / 2, 244, 'Now PLAY counts: stars, coins and prizes,\nand it uses one of the week\'s tries.', { size: 12, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 80 }).setDepth(9500));
-    const again = makeThemeButton(this, WIDTH / 2, 308, 240, 44, 'TRAIN AGAIN', () => this.scene.restart({ game: this.gameId, training: true }), 'blue', 16);
-    const back = makeThemeButton(this, WIDTH / 2, 358, 240, 40, 'BACK TO CAMP', () => this.scene.start('CampScene'), 'primary', 16);
+    parts.push(themeText(this, WIDTH / 2, 146, 'TRAINING DONE', { size: 22, color: TC.white, font: 'display' }).setDepth(9500));
+    parts.push(themeText(this, WIDTH / 2, 200, 'Now PLAY counts: stars, coins and prizes,\nand it uses one of the week\'s tries.', { size: 12, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 80 }).setDepth(9500));
+    const again = makeThemeButton(this, WIDTH / 2, 266, 240, 44, 'TRAIN AGAIN', () => this.scene.restart({ game: this.gameId, training: true }), 'blue', 16);
+    const back = makeThemeButton(this, WIDTH / 2, 318, 240, 40, 'BACK TO CAMP', () => this.scene.start('CampScene'), 'primary', 16);
     for (const b of [again, back]) {
       for (const o of b.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9600);
       parts.push(...b.parts);
