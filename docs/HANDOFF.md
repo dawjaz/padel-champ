@@ -1,6 +1,11 @@
 # Handoff
 
-_Last updated: 2026-12-14 (v0.205: FPS readout for the Android smoothness test, TO BE REMOVED BEFORE PRODUCTION; v0.204: match no longer hangs before the first serve, training card, Collection type)_
+_Last updated: 2026-12-14 (iOS 1.0 submitted to App Review, build 1; v0.205: FPS readout for the Android smoothness test, TO BE REMOVED BEFORE PRODUCTION; v0.204: match no longer hangs before the first serve, training card, Collection type)_
+
+## 2026-12-14 afternoon: iOS 1.0 submitted to App Review (no code change)
+- The owner submitted iOS version 1.0 to App Review at about 13:40 (status Waiting for Review): **build 1** of workflow `ios-release-live-ads` (v0.204, live ads; this workflow has its own counter, separate from `ios-testflight` builds 2-4, which have test ads) plus the in-app purchase `portres_pro`, in one Draft Submission. Release is **manual**. Tested on an iPhone before submitting: consent form, a whole tournament (no hang before the first serve), purchase and restore, privacy options, camp, Collection, sound: all OK.
+- **Build number caution:** the next live-ads build of version 1.0.0 must have a number above 1, or Apple rejects the duplicate. If Codemagic reports it, fix the numbering in `codemagic.yaml`.
+- Android smoothness (item 14 of the post-test list) measured with the v0.205 FPS readout on a Motorola Edge 60: 60 FPS, worst frame 40-50 ms (one 100 ms), about 1 slow frame per second: fine, no render-scale change. **The FPS readout (`src/fpsMeter.ts`) still has to be removed before the 1.0 production build.**
 
 ## v0.205 (2026-12-14, owner: measure the Android smoothness before the 1.0 production build)
 - **FPS readout, a TEMPORARY test aid. TAKE IT OUT BEFORE THE 1.0 PRODUCTION BUILD** (owner, 2026-12-14). `src/fpsMeter.ts`: a small text in the top-left corner, updated every second: `FPS`, `worst` frame in ms, `slow` (frames over 33 ms, the visible stutter), and a line with the version, renderer (WEBGL or CANVAS), canvas size and device pixel ratio. Counts the game's own frames (Phaser `postrender`). Shown only in builds made with `npm run build:app:testads` (VITE_TEST_ADS=1) and in debug mode (dev server or `?debug`); a production `npm run build:app` does not show it (checked: the overlay is absent in a build without the flag). Pure part `summarizeFrames` tested in `fpsMeter.test.ts`.
