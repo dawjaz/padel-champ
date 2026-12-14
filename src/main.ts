@@ -10,6 +10,7 @@ import '@fontsource/nunito/latin-800.css';
 import '@fontsource/anton/latin-400.css';
 import { COLORS, css, HD_SCALE, HEIGHT, WIDTH } from './config';
 import { enforceMinHitArea } from './hitArea';
+import { attachFpsMeter } from './fpsMeter';
 import { initNative } from './native';
 import { BootScene } from './scenes/BootScene';
 import { CharacterScene } from './scenes/CharacterScene';
@@ -78,5 +79,7 @@ const game = new Phaser.Game({
 // Dev server only: lets screenshot scripts jump to a scene.
 // Development builds only: handles for automated checks (the game and the shot list).
 initNative(game);
+// TEMPORARY (remove before the 1.0 production build, see fpsMeter.ts): FPS readout in test-ads and debug builds only.
+attachFpsMeter(game);
 
 if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __game: game, __shots: SHOTS, __players: playersData });
