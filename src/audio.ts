@@ -68,8 +68,18 @@ export function audioContext(): AudioContext | null {
   const Ctor =
     window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctor) return null;
-  ctx = new Ctor();
+  ctx = new Ctor({ latencyHint: 'interactive' });
   return ctx;
+}
+
+/**
+ * How many ms early a sound must be started to be heard together with the picture: the audio device's own latency (Chrome and Safari
+ * report it as `outputLatency` + `baseLatency`; Bluetooth headphones add 100-200 ms) plus about half a frame of timer rounding.
+ */
+export function audioLeadMs(): number {
+  const c = ctx;
+  const dev = c ? ((c.outputLatency ?? 0) + (c.baseLatency ?? 0)) * 1000 : 0;
+  return Math.max(8, Math.min(150, dev + 8));
 }
 
 /** `pitch` multiplies the frequencies (1 = as written). */
