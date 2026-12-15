@@ -2,6 +2,15 @@
 
 _Last updated: 2026-12-14 (iOS 1.0 submitted to App Review, build 1; v0.205: FPS readout for the Android smoothness test, TO BE REMOVED BEFORE PRODUCTION; v0.204: match no longer hangs before the first serve, training card, Collection type)_
 
+## v0.206 (15.12.2026): sound in time with the picture, FPS readout removed
+- Owner heard ball sounds (floor, glass, fence, net) slightly late in the browser. Measured with a Playwright probe (virtual clock, hooks on
+  `AudioBufferSourceNode.start` and `setBall`): the game starts them within one frame of the ball event, so the rest is the audio device's
+  latency. Fix: `audioLeadMs()` (`audio.ts`: outputLatency + baseLatency + 8 ms, 8-150) and `scheduleImpactSound` in MatchScene start these
+  sounds that much EARLY; dust and flashes stay on the event. AudioContext now created with `latencyHint: 'interactive'`.
+- Racket hits are still played at the start of the step (with the swing), not changed; if they still feel late, trim or delay the visual.
+- `src/fpsMeter.ts` and its test deleted, RELEASE.md updated. Tests 556.
+- Draft (not on main): branch `draft/shot-hints` (hint text under shot names); owner did not like it, a dashed-line preview is being prototyped.
+
 ## 2026-12-14 afternoon: iOS 1.0 submitted to App Review (no code change)
 - The owner submitted iOS version 1.0 to App Review at about 13:40 (status Waiting for Review): **build 1** of workflow `ios-release-live-ads` (v0.204, live ads; this workflow has its own counter, separate from `ios-testflight` builds 2-4, which have test ads) plus the in-app purchase `portres_pro`, in one Draft Submission. Release is **manual**. Tested on an iPhone before submitting: consent form, a whole tournament (no hang before the first serve), purchase and restore, privacy options, camp, Collection, sound: all OK.
 - **Build number caution:** the next live-ads build of version 1.0.0 must have a number above 1, or Apple rejects the duplicate. If Codemagic reports it, fix the numbering in `codemagic.yaml`.

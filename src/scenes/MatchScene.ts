@@ -16,7 +16,7 @@ import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
 import { SHOT_HINT } from '../shotHints';
-import { crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -765,10 +765,8 @@ export class MatchScene extends Phaser.Scene {
     });
   }
 
-  /** Dust where the ball bounces, a flash where it hits the glass or the net. */
-  private impactFx(e: FlightEvent, path: Sample[], meshMin = 0): void {
-    const p = project(e.x, e.z, e.h);
-    // The sound depends on the material and on how hard the ball arrives.
+  /** The sound of a ball event (bounce, glass, fence, net): the material and how hard the ball arrives decide it. */
+  private impactSoundFor(e: FlightEvent, path: Sample[], meshMin = 0): void {
     const { v, vy } = speedAt(path, e.t);
     if (e.kind === 'bounce') {
       if (Math.abs(vy) > 0.6) impactSound('floor', Math.min(1, (Math.abs(vy) / 11) * 0.8 + (v / 40) * 0.2));
@@ -776,6 +774,21 @@ export class MatchScene extends Phaser.Scene {
       // `meshMin`: a rulo is made to hit the fence; the ball is already slow there (topspin, after the bounce), but the rattle is the shot.
       impactSound(e.kind, Math.max(e.kind === 'mesh' ? meshMin : 0, Math.min(1, v / (e.kind === 'net' ? 20 : 24))));
     }
+  }
+
+  /**
+   * Plays the sound of a ball event `ms` from now, a little EARLY: the audio device needs `audioLeadMs()` (output latency + about half
+   * a frame of timer rounding) to get the sound out, so starting it early makes it land with the picture instead of after it.
+   */
+  private scheduleImpactSound(ms: number, e: FlightEvent, path: Sample[], meshMin = 0): void {
+    const wait = ms - audioLeadMs();
+    if (wait <= 0) this.impactSoundFor(e, path, meshMin);
+    else this.time.delayedCall(wait, () => this.impactSoundFor(e, path, meshMin));
+  }
+
+  /** Dust where the ball bounces, a flash where it hits the glass or the net (the sound is scheduled separately, see `scheduleImpactSound`). */
+  private impactFx(e: FlightEvent): void {
+    const p = project(e.x, e.z, e.h);
     if (e.kind === 'bounce' && this.powerStyle !== null) {
       this.powerImpact(p, this.powerStyle);
       this.powerStyle = null;
@@ -2849,7 +2862,8 @@ export class MatchScene extends Phaser.Scene {
     for (const e of flight.events) {
       const at = flight.duration > 0 ? e.t / flight.duration : 0;
       if (at < from || at > hangU + 1e-6) continue;
-      this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e, flight.path, baseId(step.shot) === 'rulo' ? RULO_MESH_POWER : 0));
+      this.scheduleImpactSound(hold + (at - from) * duration, e, flight.path, baseId(step.shot) === 'rulo' ? RULO_MESH_POWER : 0);
+      this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e));
     }
     // The crowd reacts the moment the point is decided, a beat after it: the ball lands where nobody reaches it (a winner or an ace),
     // or hits the glass, fence or net outside (an error), and not when the ball has finished rolling.
@@ -2921,7 +2935,8 @@ export class MatchScene extends Phaser.Scene {
     const ms = Math.min(3400, coast.duration * TIME_SCALE * 1000);
     this.coastRunning = true;
     for (const e of coast.events) {
-      this.time.delayedCall((e.t / coast.duration) * ms, () => this.impactFx(e, coast.path));
+      this.scheduleImpactSound((e.t / coast.duration) * ms, e, coast.path);
+      this.time.delayedCall((e.t / coast.duration) * ms, () => this.impactFx(e));
     }
     const asFlight: Flight = { ...flight, path: coast.path, duration: coast.duration };
     this.coastTween = this.tweens.addCounter({
