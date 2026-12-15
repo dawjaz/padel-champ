@@ -15,7 +15,7 @@ import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { SHOT_HINT } from '../shotHints';
+import { GUIDE_TEXT, guideOn, SHOT_HINT } from '../shotHints';
 import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
@@ -185,6 +185,8 @@ interface ButtonSpec {
   fam?: ShotFamily;
   /** A short plain-words line under the name (columns layout). */
   hint?: string;
+  /** DRAFT shot guide: the shot, so a first tap can show where the ball goes (a second tap plays it). */
+  guide?: ShotDef;
   slot?: number;
   onPick: () => void;
 }
@@ -1432,9 +1434,68 @@ export class MatchScene extends Phaser.Scene {
 
   // ---------- menu ----------
 
+  private guided: string | null = null;
+  private guideRepaint: Array<(hover: boolean) => void> = [];
+  private guideObjs: Phaser.GameObjects.GameObject[] = [];
+
   private clearMenu(): void {
     for (const o of this.menu) o.destroy();
     this.menu = [];
+    this.clearGuide();
+    this.guided = null;
+    this.guideRepaint = [];
+  }
+
+  private clearGuide(): void {
+    for (const o of this.guideObjs) o.destroy();
+    this.guideObjs = [];
+  }
+
+  /** DRAFT: draws the flight of `shot` from the hitter as a dashed line (a ring where it bounces, a bar where it hits the glass) and says in one sentence what the shot is. */
+  private showGuide(shot: ShotDef): void {
+    this.clearGuide();
+    const st = this.point;
+    const hitter = TEAMS[0][st.hitterIdx];
+    const from = this.pos[hitter.id];
+    if (!from) return;
+    const dir: Direction = shot.fixedDirection ?? 'middle';
+    const landX = dir === 'middle' ? 0 : (dir === 'parallel') === (st.hitterIdx === 0) ? -2.3 : 2.3;
+    let flight: Flight;
+    try {
+      flight = buildFlight({ from: { x: from.x, z: from.z }, startH: 1, hitterSide: 0, shot, landX, outcome: 'continue', glass: st.ball.glass });
+    } catch {
+      return;
+    }
+    const g = this.add.graphics().setDepth(5200);
+    const n = 60;
+    let prev: { x: number; y: number } | null = null;
+    for (let i = 0; i <= n; i++) {
+      const b = ballPoint(flight.path, i / n);
+      const q = project(b.x, b.z, b.h);
+      if (prev && i % 2 === 1) {
+        g.lineStyle(3, 0xffffff, 0.85);
+        g.lineBetween(prev.x, prev.y, q.x, q.y);
+      }
+      prev = q;
+    }
+    for (const e of flight.events) {
+      const q = project(e.x, e.z, e.h);
+      if (e.kind === 'bounce') {
+        g.lineStyle(2, 0xffe066, 1);
+        g.strokeEllipse(q.x, q.y, 16, 7);
+      } else if (e.kind === 'glass') {
+        g.lineStyle(3, 0x8fd3ff, 1);
+        g.lineBetween(q.x - 7, q.y, q.x + 7, q.y);
+      }
+    }
+    this.guideObjs.push(g);
+    const text = this.add
+      .text(WIDTH / 2, 372, `${shot.name}: ${GUIDE_TEXT[shot.id] ?? SHOT_HINT[shot.id] ?? ''}\nTap again to play it`, {
+        fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '11px', color: '#ffffff', align: 'center', backgroundColor: '#0b1a3acc', padding: { x: 8, y: 4 }, wordWrap: { width: 320 },
+      })
+      .setOrigin(0.5)
+      .setDepth(9200);
+    this.guideObjs.push(text);
   }
 
   private showButtons(title: string, items: ButtonSpec[], layout?: 'directions' | 'columns'): void {
@@ -1502,6 +1563,18 @@ export class MatchScene extends Phaser.Scene {
         bg.on('pointerout', () => redraw(false));
         bg.on('pointerdown', () => {
           if (this.busy) return;
+          // Shot guide: the first tap on a shot shows a dashed line of its flight and one plain sentence, the second tap plays it.
+          if (item.guide && guideOn() && this.guided !== item.guide.id) {
+            this.guided = item.guide.id;
+            sfx('select');
+            this.showGuide(item.guide);
+            for (const r of this.guideRepaint) r(false);
+            redraw(true);
+            this.guideRepaint = this.guideRepaint.filter((r) => r !== redraw);
+            this.guideRepaint.push(redraw);
+            return;
+          }
+          this.guided = null;
           redraw(false, true);
           this.busy = true;
           sfx('select');
@@ -2224,7 +2297,7 @@ export class MatchScene extends Phaser.Scene {
         label: columns && f ? `${f[2]} [${sh.cost}]${tired ? '!' : ''}` : label(sh),
         tone: this.toneFor(sh, hitter),
         fam: columns && f ? f[0] : undefined,
-        hint: columns && f ? SHOT_HINT[sh.id] : undefined,
+        guide: columns && f ? sh : undefined,
         slot: f?.[1],
         onPick: () => (sh.fixedDirection ? this.performHit(sh, sh.fixedDirection) : this.showDirectionMenu(sh)),
       };
