@@ -15,6 +15,7 @@ import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
+import { SHOT_HINT } from '../shotHints';
 import { crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
@@ -182,6 +183,8 @@ interface ButtonSpec {
   disabled?: boolean;
   /** For the column layout: the family (d defence, n neutral, a attack, s special), the place inside it, and the short label. */
   fam?: ShotFamily;
+  /** A short plain-words line under the name (columns layout). */
+  hint?: string;
   slot?: number;
   onPick: () => void;
 }
@@ -1469,8 +1472,9 @@ export class MatchScene extends Phaser.Scene {
       const gfx = baked.rt.setDepth(9100);
       const redraw = (hover: boolean, pressed = false): void => baked.repaint(paint(hover, pressed));
       const bg = this.add.zone(x, y, w, h).setDepth(9101);
+      const hinted = !!item.hint && !!pl && item.fam !== 's';
       const text = this.add
-        .text(x, y, item.label, {
+        .text(x, hinted ? y - 7 : y, item.label, {
           fontFamily: DISPLAY, resolution: HD_SCALE,
           fontSize: pl ? (item.fam === 's' ? '10px' : h >= 34 ? '13px' : '11px') : dirs ? '15px' : compact ? '12px' : '14px',
           color: TONE_TEXT[item.tone],
@@ -1492,8 +1496,17 @@ export class MatchScene extends Phaser.Scene {
           item.onPick();
         });
       }
+      if (hinted) {
+        const hint = this.add.text(x, y + 9, item.hint!, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '9px', color: '#4b5b78', align: 'center' }).setOrigin(0.5).setDepth(9102);
+        this.menu.push(hint);
+      }
       this.menu.push(gfx, bg, text);
     });
+    if (colsLayout) {
+      for (const [i, name] of ['DEFEND', 'CONTROL', 'ATTACK'].entries()) {
+        this.menu.push(this.add.text(63 + i * 120, 437, name, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '9px', color: '#8fa6d6', align: 'center' }).setOrigin(0.5).setDepth(9102));
+      }
+    }
     this.busy = false;
   }
 
@@ -2198,6 +2211,7 @@ export class MatchScene extends Phaser.Scene {
         label: columns && f ? `${f[2]} [${sh.cost}]${tired ? '!' : ''}` : label(sh),
         tone: this.toneFor(sh, hitter),
         fam: columns && f ? f[0] : undefined,
+        hint: columns && f ? SHOT_HINT[sh.id] : undefined,
         slot: f?.[1],
         onPick: () => (sh.fixedDirection ? this.performHit(sh, sh.fixedDirection) : this.showDirectionMenu(sh)),
       };
