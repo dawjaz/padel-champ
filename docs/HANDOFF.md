@@ -1,6 +1,9 @@
 # Handoff
 
-_Last updated: 2026-12-16 (v0.212: the city shows at every tournament start; v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+_Last updated: 2026-12-16 (v0.213: the Map fits weeks with six tournaments; v0.212: the city shows at every tournament start; v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+
+## v0.213 (16.12.2026): the Map in weeks with five or six tournaments
+- Week 24 (six events) pushed the Season Finals card off the screen and the footer ran over the fifth card. The list now takes its row step from the number of events (58 px up to four, 52 px for five, 43 px for six); up to four events looks as before.
 
 ## v0.212 (16.12.2026): the city at every tournament start (owner: Doha and Sao Paulo did not show)
 - Cause: `tourStart` has two variants and `cutDecision` never repeats the last one, so with two variants they strictly alternate; the city backdrop was only in `city`, so every other tournament (Doha, Sao Paulo in the owner's test) showed none. Now `broadcast` shows the city too (the pair seen from behind, looking at the skyline, the band on top, the caption in the broadcast type).
