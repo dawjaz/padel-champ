@@ -26,6 +26,14 @@ export interface CutCast {
   cup?: { division: string; city: string; symbol: string; metal: 'gold' | 'silver' };
 }
 
+/** Starts loading a city's rendered backdrop (once; the texture is shared by all scenes). Call it before the tournament starts. */
+export function preloadCityBackdrop(scene: Phaser.Scene, city: string): void {
+  const key = cityBackdropKey(city);
+  if (scene.textures.exists(key)) return;
+  scene.load.image(key, assetUrl(cityBackdropPath(city)));
+  if (!scene.load.isLoading()) scene.load.start();
+}
+
 /**
  * Plays the cutscene of `occasion` over `scene` (which is paused meanwhile) if its turn has come (`cutDecision`: Settings > CUTSCENES,
  * how often it has been seen), then calls `done`. Without a cutscene `done` runs at once.
@@ -46,13 +54,14 @@ export function playCutscene(scene: Phaser.Scene, occasion: CutOccasion, cast: C
     scene.scene.launch('CutsceneScene', { occasion, variant: d.variant, short: d.short, cast, under: scene.scene.key });
     scene.scene.pause();
   };
-  // the city's rendered backdrop: loaded on first use (a moment at most; without it the drawn crowd stays)
+  // the city's rendered backdrop (both variants of a tournament's start): usually loaded already in the calendar; if not, the
+  // cutscene waits for it a moment (2 s at most; without it the drawn crowd stays)
   const key = cast.city ? cityBackdropKey(cast.city) : '';
-  if (occasion === 'tourStart' && d.variant === 'city' && cast.city && !scene.textures.exists(key)) {
-    scene.load.image(key, assetUrl(cityBackdropPath(cast.city)));
+  if (occasion === 'tourStart' && cast.city && !scene.textures.exists(key)) {
     scene.load.once(Phaser.Loader.Events.COMPLETE, go);
-    scene.load.start();
-    window.setTimeout(go, 700);
+    preloadCityBackdrop(scene, cast.city);
+    if (!scene.load.isLoading()) scene.load.start();
+    window.setTimeout(go, 2000);
     return;
   }
   go();
@@ -324,11 +333,13 @@ export class CutsceneScene extends Phaser.Scene {
         break;
       }
       case 'tourStart:broadcast': {
+        const seen = c.city ? this.cityBackdrop(c.city) : false;
         this.band(c.event ?? 'TOURNAMENT', `${c.round ?? 'FIRST ROUND'}  ·  ${names}`);
         const [a, b] = pair(460, 220, 'back');
         a.play(fistSteps(false));
         b?.play(highFiveSteps(-1));
-        this.caption('LET IT BEGIN!', '', '#ffe066', 700);
+        if (seen) this.broadcastCaption(T('LET IT BEGIN!'), '', 700);
+        else this.caption('LET IT BEGIN!', '', '#ffe066', 700);
         sfx('tourIntro');
         break;
       }

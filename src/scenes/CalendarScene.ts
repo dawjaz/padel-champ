@@ -12,6 +12,7 @@ import { applyLightScreen, bakedShape, drawCard, drawCoin, makeThemeButton, scre
 import { cityAccent, drawCup } from '../art/cupArt';
 import { lastTrophies } from '../career/cups';
 import { courtColour, drawWeekMap } from './weekMap';
+import { preloadCityBackdrop } from './CutsceneScene';
 
 /** The career hub: the week of the season, the events you can enter, partner, ranking. */
 /** The reason an event cannot be entered (English, from entryProblem), as the player's language, in capitals. */
@@ -164,6 +165,8 @@ export class CalendarScene extends Phaser.Scene {
       this.label(WIDTH / 2, y, T('THIS WEEK\'S EVENTS'), 13, TC.navy, 0.5, true);
       y += 12;
       for (const e of eventsOfWeek(c.week)) {
+        // the tournament's start shows this city: fetch its picture now, while the player reads the calendar
+        preloadCityBackdrop(this, e.city);
         const problem = entryCheck(p, e);
         const div = divisionById(e.division)!;
         const name = this.button(WIDTH / 2, y + 20, 336, 40, eventName(e).toUpperCase(), 12, problem ? 'secondary' : 'primary', () => {

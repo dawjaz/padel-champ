@@ -1,6 +1,10 @@
 # Handoff
 
-_Last updated: 2026-12-16 (v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+_Last updated: 2026-12-16 (v0.212: the city shows at every tournament start; v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+
+## v0.212 (16.12.2026): the city at every tournament start (owner: Doha and Sao Paulo did not show)
+- Cause: `tourStart` has two variants and `cutDecision` never repeats the last one, so with two variants they strictly alternate; the city backdrop was only in `city`, so every other tournament (Doha, Sao Paulo in the owner's test) showed none. Now `broadcast` shows the city too (the pair seen from behind, looking at the skyline, the band on top, the caption in the broadcast type).
+- Loading: `preloadCityBackdrop` (CutsceneScene) is called by `CalendarScene` for the week's events, so the picture is usually there before the tournament starts; `playCutscene` waits for it up to 2 s (was 0.7 s, too short for a cold fetch over a phone network on the web build) and then plays with the drawn crowd if it is still missing.
 
 ## v0.211 (16.12.2026): the owner's city renders
 - `public/assets/cities/`: the 24 backdrops replaced by the owner's own renders (`portres_cities.py --all --samples 128`, GPU), the same look with cleaner skies. No code change; the version moves so the phone shows which pictures it has. Rule kept: every push that changes what the player sees raises `GAME_VERSION`, assets included.
