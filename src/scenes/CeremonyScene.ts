@@ -12,7 +12,9 @@ import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import type { Appearance } from '../game/types';
 import { applyHd } from '../hd';
 import { done, T } from '../i18n';
-import { DISPLAY } from '../theme';
+import { DISPLAY, SPORT } from '../theme';
+import { assetUrl } from '../assets';
+import { prefetchVideo, videoWithin } from '../introVideo';
 import { StageActor } from './stageActor';
 
 type Player = { name: string; appearance: Appearance };
@@ -38,10 +40,26 @@ interface CeremonyData {
   /** The scene paused underneath (none on the preview page: the show starts again). */
   under?: string;
   beat?: number;
+  /** The rendered clip of the title (blob URL), decided once when the show starts; null: the drawn pictures. */
+  clip?: string | null;
 }
+
+/** The rendered clip of a division's title (Blender, tools/blender/portres_ceremony.py): 8 s, 540x960, no sound, no text. */
+let clipBase: string | null = null;
+/** For pages in a sub-folder (the preview page): where public/assets/ is from there. */
+export const setCeremonyClipBase = (path: string): void => {
+  clipBase = path;
+};
+export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${division}.mp4` : assetUrl(`ceremony/ceremony_${division}.mp4`));
+/** Start fetching the clip early (when the final is won), so it is there when the show starts. */
+export const prefetchCeremonyClip = (division: string): void => void prefetchVideo(ceremonyClipPath(division));
+/** Where a repeat title starts the clip (s): its last 3 s work on their own. */
+const CLIP_SHORT_FROM = 5.0;
+const CLIP_LEN = 8.0;
 
 /** Plays the ceremony over `scene` (paused meanwhile), then calls `after`. */
 export function playCeremony(scene: Phaser.Scene, info: CeremonyInfo, after: () => void): void {
+  prefetchCeremonyClip(info.division);
   scene.events.once('cutscene-done', after);
   scene.scene.launch('CeremonyScene', { info, under: scene.scene.key });
   scene.scene.pause();
@@ -61,6 +79,11 @@ export class CeremonyScene extends Phaser.Scene {
   private actors: StageActor[] = [];
   private data0!: CeremonyData;
   private over = false;
+  private clipVideo: Phaser.GameObjects.Video | null = null;
+  private clipCues: Array<{ t: number; run: () => void }> = [];
+  private clipAt = 0;
+  private clipMoving = false;
+  private clipFallback: (() => void) | null = null;
 
   constructor() {
     super('CeremonyScene');
@@ -74,43 +97,50 @@ export class CeremonyScene extends Phaser.Scene {
     this.scene.bringToTop();
     this.actors = [];
     this.over = false;
+    this.clipVideo = null;
+    this.clipCues = [];
     this.data0 = data;
-    const { info } = data;
-    const beats = beatsOf(info);
-    const index = Math.min(data.beat ?? 0, beats.length - 1);
-    const last = index === beats.length - 1;
     this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x03060f).setOrigin(0, 0);
-    const begin = (): void => {
-      const b = beats[index];
-      fadeCelebration();
-      b.run(this);
-      this.cameras.main.fadeIn(220, 3, 6, 15);
-      const next = (): void => {
-        if (!last) this.scene.restart({ ...data, beat: index + 1 });
-        else this.finish();
-      };
-      const hint = last ? T(data.under ? 'TAP TO CONTINUE' : 'TAP TO REPLAY') : `${T('TAP: NEXT')}  ${index + 1}/${beats.length}`;
-      this.text(WIDTH - 10, HEIGHT - 10, done(hint), 10, '#ffffff').setOrigin(1, 1).setAlpha(0.7).setDepth(100);
-      if (!last) {
-        const skip = this.text(34, HEIGHT - 16, T('SKIP'), 12, '#ffffff').setAlpha(0.7).setDepth(103);
-        this.add.zone(skip.x, skip.y, 70, 36).setDepth(104).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.finish());
-      }
-      this.time.delayedCall(700, () => {
-        this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(102).setInteractive().once('pointerdown', next);
-      });
-      if (!last) this.time.delayedCall(b.ms, next);
-    };
-    // the first picture waits for its sounds (never longer than a moment)
-    if (index === 0) {
+    if (data.clip === undefined) {
+      // the first picture waits for its sounds and its clip (never longer than a moment)
       let started = false;
+      let clip: string | null = null;
       const go = (): void => {
         if (started || !this.scene.isActive()) return;
         started = true;
-        begin();
+        this.show({ ...data, clip });
       };
-      void loadCelebrationAudio().then(() => this.time.delayedCall(1, go));
+      const url = ceremonyClipPath(data.info.division);
+      prefetchVideo(url);
+      void Promise.all([loadCelebrationAudio(), videoWithin(url, 2400).then((u) => (clip = u))]).then(() => this.time.delayedCall(1, go));
       this.time.delayedCall(2500, go);
-    } else begin();
+    } else this.show(data);
+  }
+
+  private show(data: CeremonyData): void {
+    this.data0 = data;
+    const { info } = data;
+    const beats = beatsOf(info, data.clip ?? null);
+    const index = Math.min(data.beat ?? 0, beats.length - 1);
+    const last = index === beats.length - 1;
+    const b = beats[index];
+    fadeCelebration();
+    b.run(this);
+    this.cameras.main.fadeIn(220, 3, 6, 15);
+    const next = (): void => {
+      if (!last) this.scene.restart({ ...data, beat: index + 1 });
+      else this.finish();
+    };
+    const hint = last ? T(data.under ? 'TAP TO CONTINUE' : 'TAP TO REPLAY') : `${T('TAP: NEXT')}  ${index + 1}/${beats.length}`;
+    this.text(WIDTH - 10, HEIGHT - 10, done(hint), 10, '#ffffff').setOrigin(1, 1).setAlpha(0.7).setDepth(100);
+    if (!last) {
+      const skip = this.text(34, HEIGHT - 16, T('SKIP'), 12, '#ffffff').setAlpha(0.7).setDepth(103);
+      this.add.zone(skip.x, skip.y, 70, 36).setDepth(104).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.finish());
+    }
+    this.time.delayedCall(700, () => {
+      this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(102).setInteractive().once('pointerdown', next);
+    });
+    if (!last) this.time.delayedCall(b.ms, next);
   }
 
   private finish(): void {
@@ -133,6 +163,123 @@ export class CeremonyScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     for (const a of this.actors) a.update(time, delta);
+    const v = this.clipVideo;
+    if (!v) return;
+    const t = v.getCurrentTime();
+    if (!this.clipMoving) {
+      if (t > 0.05) {
+        this.clipMoving = true;
+        v.setDisplaySize(WIDTH, HEIGHT);
+      } else if (performance.now() - this.clipAt > 1500) {
+        this.clipFallback?.();
+        return;
+      }
+    }
+    while (this.clipCues.length > 0 && t >= this.clipCues[0].t) this.clipCues.shift()?.run();
+  }
+
+  /**
+   * The rendered clip of the title, from `from` s (0: the whole 8 s; 5: the last 3 s of a repeat), with the titles and the music
+   * in time with the clip's own clock. If the clip cannot play, `drawn` (the drawn picture) runs instead.
+   */
+  clip(url: string, from: number, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0], drawn: () => void): void {
+    const v = this.add.video(WIDTH / 2, HEIGHT / 2).setDepth(1);
+    this.clipVideo = v;
+    this.clipMoving = false;
+    this.clipAt = performance.now();
+    let fallen = false;
+    const fallback = (): void => {
+      if (fallen) return;
+      fallen = true;
+      this.clipVideo = null;
+      this.clipCues = [];
+      v.destroy();
+      drawn();
+    };
+    this.clipFallback = fallback;
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    v.on(Phaser.GameObjects.Events.VIDEO_ERROR, fallback);
+    v.on(Phaser.GameObjects.Events.VIDEO_LOCKED, fallback);
+    v.loadURL(url, true);
+    const el = v.video;
+    if (from > 0 && el) {
+      const seek = (): void => void (el.currentTime = from);
+      if (el.readyState >= 1) seek();
+      else el.addEventListener('loadedmetadata', seek, { once: true });
+    }
+    v.play(false);
+    const at = (t: number, run: () => void): void => {
+      if (t >= from - 0.01) this.clipCues.push({ t, run });
+    };
+    // the music: the build-up under the dark, the hit when the lights snap on (1.5 s), the fanfare with the title
+    at(0, () => playCue('cup_rise', 0.8));
+    at(0.57, () => playCue('spotlight', 0.9));
+    const titleAt = from > 0 ? from + 0.35 : 2.15;
+    at(from > 0 ? from : 1.43, () => playCue(cue));
+    at(titleAt, () => this.goldTitle(main, sub, line, 470));
+    this.clipCues.sort((a, b) => a.t - b.t);
+  }
+
+  /** Broadcast-style lower third over a clip (and the main titles): Anton in a gold gradient, wiped in, a gold rule, a glint. */
+  goldTitle(main: string, sub: string, line: string, y: number): void {
+    const scrim = this.add.graphics().setDepth(40).setAlpha(0);
+    scrim.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.72, 0.72).fillRect(0, y - 90, WIDTH, HEIGHT - y + 90);
+    this.tweens.add({ targets: scrim, alpha: 1, duration: 350 });
+    const t = this.add.text(WIDTH / 2, y, main, { fontFamily: SPORT, fontSize: '60px', fontStyle: 'italic', color: '#f5c542', resolution: HD_SCALE, padding: { x: 12, y: 6 } })
+      .setOrigin(0.5).setDepth(60);
+    if (t.width > WIDTH - 20) t.setFontSize(Math.floor((60 * (WIDTH - 20)) / t.width));
+    const grd = t.context.createLinearGradient(0, 0, 0, t.height);
+    grd.addColorStop(0, '#fff1bf');
+    grd.addColorStop(0.46, '#f5c542');
+    grd.addColorStop(0.52, '#ffe79a');
+    grd.addColorStop(1, '#a8740c');
+    t.setFill(grd).setShadow(0, 3, '#000000', 10, false, true);
+    // crop works in the text's texture pixels (HD_SCALE times the screen size)
+    const fw = t.frame.width, fh = t.frame.height;
+    t.setCrop(0, 0, 1, fh).setScale(1.12);
+    this.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 320,
+      ease: 'Cubic.easeOut',
+      onUpdate: (tw) => t.setCrop(0, 0, Math.max(1, fw * (tw.getValue() ?? 1)), fh),
+      onComplete: () => t.setCrop(),
+    });
+    this.tweens.add({ targets: t, scale: 1, duration: 520, ease: 'Cubic.easeOut' });
+    this.cameras.main.shake(120, 0.004);
+    const rule = this.add.rectangle(WIDTH / 2, y + 36, 240, 2, 0xf5c542).setDepth(60).setScale(0, 1);
+    this.tweens.add({ targets: rule, scaleX: 1, delay: 250, duration: 450, ease: 'Cubic.easeOut' });
+    const st = this.add.text(WIDTH / 2, y + 54, sub, { fontFamily: SPORT, fontSize: '15px', color: '#ffffff', resolution: HD_SCALE }).setOrigin(0.5).setDepth(60).setAlpha(0);
+    st.setLetterSpacing(7);
+    this.tweens.addCounter({ from: 7, to: 3, delay: 380, duration: 520, ease: 'Cubic.easeOut', onUpdate: (tw) => st.setLetterSpacing(tw.getValue() ?? 3) });
+    this.tweens.add({ targets: st, alpha: 0.95, delay: 380, duration: 380 });
+    if (line) {
+      const lt = this.add.text(WIDTH / 2, y + 78, line, { fontFamily: SPORT, fontSize: '13px', fontStyle: 'italic', color: '#ffe9a8', resolution: HD_SCALE }).setOrigin(0.5).setDepth(60).setAlpha(0);
+      lt.setLetterSpacing(2);
+      this.tweens.add({ targets: lt, alpha: 0.85, delay: 600, duration: 380 });
+    }
+    this.later(1150, () => this.glint(t));
+  }
+
+  /** A light running over `t` (WebGL only: it needs a bitmap mask). */
+  glint(t: Phaser.GameObjects.Text): void {
+    if (this.game.renderer.type !== Phaser.WEBGL) return;
+    const key = 'gold_glint';
+    if (!this.textures.exists(key)) {
+      const c = this.textures.createCanvas(key, 48, 160);
+      if (!c) return;
+      const ctx = c.getContext();
+      const g = ctx.createLinearGradient(0, 0, 48, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.95)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 48, 160);
+      c.refresh();
+    }
+    const band = this.add.image(t.x - t.displayWidth * 0.7, t.y, key).setDepth(61).setAngle(16).setBlendMode(Phaser.BlendModes.ADD);
+    band.setMask(t.createBitmapMask());
+    this.tweens.add({ targets: band, x: t.x + t.displayWidth * 0.7, duration: 650, ease: 'Sine.easeInOut', onComplete: () => band.destroy() });
   }
 
   // ---------- building blocks ----------
@@ -160,11 +307,26 @@ export class CeremonyScene extends Phaser.Scene {
     return t;
   }
 
+  /** A picture's title, in the same broadcast style as the clips' titles (Anton, gold or `color`, sub with wide letter spacing). */
   title(main: string, sub: string, y = 66, color = '#ffe066', delay = 150): void {
-    const t = this.text(WIDTH / 2, y, main, 36, color).setStroke('#0b2a5b', 8).setScale(1.8).setAlpha(0);
-    this.tweens.add({ targets: t, scale: 1, alpha: 1, delay, duration: 300, ease: 'Back.easeOut' });
-    const s = this.text(WIDTH / 2, y + 36, sub, 14).setAlpha(0);
-    this.tweens.add({ targets: s, alpha: 1, delay: delay + 250, duration: 250 });
+    const t = this.add.text(WIDTH / 2, y, main, { fontFamily: SPORT, fontSize: '44px', fontStyle: 'italic', color, resolution: HD_SCALE, padding: { x: 10, y: 4 } })
+      .setOrigin(0.5).setDepth(60).setAlpha(0).setScale(1.15);
+    if (t.width > WIDTH - 20) t.setFontSize(Math.floor((44 * (WIDTH - 20)) / t.width));
+    if (color === '#ffe066') {
+      const grd = t.context.createLinearGradient(0, 0, 0, t.height);
+      grd.addColorStop(0, '#fff1bf');
+      grd.addColorStop(0.46, '#f5c542');
+      grd.addColorStop(0.52, '#ffe79a');
+      grd.addColorStop(1, '#a8740c');
+      t.setFill(grd);
+    }
+    t.setShadow(0, 3, '#000000', 10, false, true);
+    this.tweens.add({ targets: t, scale: 1, alpha: 1, delay, duration: 380, ease: 'Cubic.easeOut' });
+    const s = this.add.text(WIDTH / 2, y + 34, sub, { fontFamily: SPORT, fontSize: '14px', color: '#ffffff', resolution: HD_SCALE }).setOrigin(0.5).setDepth(60).setAlpha(0);
+    s.setLetterSpacing(3);
+    if (s.width > WIDTH - 24) s.setFontSize(Math.floor((14 * (WIDTH - 24)) / s.width));
+    this.tweens.add({ targets: s, alpha: 0.95, delay: delay + 250, duration: 300 });
+    this.later(delay + 700, () => this.glint(t));
   }
 
   backdrop(top: number, bottom: number, floor: number): void {
@@ -327,7 +489,7 @@ export class CeremonyScene extends Phaser.Scene {
 }
 
 /** The pictures of the show of `i`: all of them for a first title, only the main one (two for the Finals) for a repeat. */
-export function beatsOf(i: CeremonyInfo): Beat[] {
+export function beatsOf(i: CeremonyInfo, clip: string | null = null): Beat[] {
   const HERO = i.hero.appearance;
   const MATE = i.mate.appearance;
   const RIVAL = i.rival.appearance;
@@ -341,6 +503,11 @@ export function beatsOf(i: CeremonyInfo): Beat[] {
   const band = i.divisionName.replace('PT ', '').toUpperCase();
   const full = i.first && !i.short;
   const pick = (beats: Beat[], main: number[]): Beat[] => (full ? beats : main.map((n) => beats[n]));
+  /** The rendered clip in place of a drawn picture (the whole 8 s for a first title, the last 3 s for a repeat). */
+  const withClip = (drawn: Beat, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0]): Beat =>
+    clip
+      ? { ms: (full ? CLIP_LEN : CLIP_LEN - CLIP_SHORT_FROM) * 1000 + 300, run: (s) => s.clip(clip, full ? 0 : CLIP_SHORT_FROM, main, sub, line, cue, () => drawn.run(s)) }
+      : drawn;
   switch (i.kind) {
     case 'tour': {
       const beats: Beat[] = [
@@ -366,6 +533,7 @@ export function beatsOf(i: CeremonyInfo): Beat[] {
       },
     },
   ];
+      beats[0] = withClip(beats[0], T('CHAMPIONS!'), event, '', 'title_tour');
       // a short show of a new headband still names the reward
       return full ? beats : [beats[i.first ? 1 : 0]];
     }
@@ -406,6 +574,7 @@ export function beatsOf(i: CeremonyInfo): Beat[] {
       },
     },
   ];
+      beats[0] = withClip(beats[0], T('CHAMPIONS!'), event, '', 'title_premier');
       return full ? beats : [beats[i.first ? 1 : 0]];
     }
     case 'slam': {
@@ -465,6 +634,7 @@ export function beatsOf(i: CeremonyInfo): Beat[] {
       },
     },
   ];
+      beats[1] = withClip(beats[1], T('GRAND SLAM!'), T('GRAND SLAM CUP CHAMPIONS'), event, 'title_slam');
       return i.first && i.short ? [beats[3]] : pick(beats, [1]);
     }
     case 'finals': {
@@ -569,6 +739,9 @@ export function beatsOf(i: CeremonyInfo): Beat[] {
       },
     },
   ];
+      beats[2] = withClip(beats[2], T('LEGENDS!'), T('SEASON FINALS CHAMPIONS'), event, 'title_finals');
+      // the clip brings the cup up itself: the drawn rising cup goes
+      if (clip && full) return beats.filter((_, n) => n !== 1);
       return i.first && i.short ? [beats[2], beats[5]] : pick(beats, [2, 4]);
     }
   }

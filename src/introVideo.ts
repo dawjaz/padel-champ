@@ -1,28 +1,61 @@
-// The rendered background of the intro (public/assets/brand/intro_bg.mp4, made in Blender, see docs/ASSETS.md). It is fetched in the
-// background while the game loads (BootScene) and handed to the intro as a blob URL, so the loader never waits on a video element
-// (iOS may hold back a video's data until it plays). When the file is not there in time the intro plays its classic version.
+// Rendered videos (Blender): the intro background (public/assets/brand/intro_bg.mp4) and the title ceremony clips
+// (public/assets/ceremony/ceremony_<division>.mp4). They are fetched into blob URLs OUTSIDE the Phaser loader (iOS may hold back a video
+// element's data until it plays, which would hang the loader), and a scene that wants one waits for it only a moment; without it the
+// scene plays its drawn version.
 
-let pending: Promise<string | null> | null = null;
+const cache = new Map<string, Promise<string | null>>();
+let canPlay: boolean | null = null;
 
-/** Starts fetching the video once; resolves to a blob URL, or null if it cannot be had. */
-export function preloadIntroVideo(url: string): Promise<string | null> {
-  pending ??= (async (): Promise<string | null> => {
+function playsMp4(): boolean {
+  if (canPlay === null) {
     try {
-      if (typeof fetch !== 'function' || typeof URL.createObjectURL !== 'function') return null;
       const probe = document.createElement('video');
-      if (!probe.canPlayType || !probe.canPlayType('video/mp4; codecs="avc1.4D401F"')) return null;
-      const res = await fetch(url);
-      if (!res.ok) return null;
-      return URL.createObjectURL(await res.blob());
+      canPlay = !!probe.canPlayType && probe.canPlayType('video/mp4; codecs="avc1.4D401F"') !== '';
     } catch {
-      return null;
+      canPlay = false;
     }
-  })();
-  return pending;
+  }
+  return canPlay;
 }
 
-/** The blob URL if it is ready within `ms`, else null. */
+/** Starts fetching `url` once; resolves to a blob URL, or null if it cannot be had (missing file, no H.264, no network). */
+export function prefetchVideo(url: string): Promise<string | null> {
+  let p = cache.get(url);
+  if (!p) {
+    p = (async (): Promise<string | null> => {
+      try {
+        if (typeof fetch !== 'function' || typeof URL.createObjectURL !== 'function' || !playsMp4()) return null;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const blob = await res.blob();
+        // a dev server answers a missing file with the index page: only a video counts
+        if (blob.type && !blob.type.startsWith('video/')) return null;
+        return URL.createObjectURL(blob);
+      } catch {
+        return null;
+      }
+    })();
+    cache.set(url, p);
+  }
+  return p;
+}
+
+/** The blob URL of `url` if it is ready within `ms` (null if not fetched yet, missing or late). */
+export function videoWithin(url: string, ms: number): Promise<string | null> {
+  const p = cache.get(url);
+  if (!p) return Promise.resolve(null);
+  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+}
+
+let introUrl = '';
+
+/** BootScene: start fetching the intro's video. */
+export function preloadIntroVideo(url: string): Promise<string | null> {
+  introUrl = url;
+  return prefetchVideo(url);
+}
+
+/** SplashScene: the intro's video if it is ready within `ms`, else null. */
 export function introVideoWithin(ms: number): Promise<string | null> {
-  if (!pending) return Promise.resolve(null);
-  return Promise.race([pending, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+  return introUrl ? videoWithin(introUrl, ms) : Promise.resolve(null);
 }

@@ -11,6 +11,7 @@ public/assets/
 ## Brand
 `public/assets/brand/`: the PorTres logo and its layers, the bar logo, intro and start-screen art (see `design/brand/README.md`).
 `brand/intro_bg.mp4` (v0.207): the intro's video background, our own Blender render (2026-12-16), no third-party material; sounds of the intro are the game's own (glass, `firework_1`).
+`ceremony/ceremony_<division>.mp4` (v0.208, to come): title ceremony clips, our own Blender renders made with `tools/blender/portres_ceremony.py`; no third-party material.
 
 ## Adding an image
 1. Put `toro.png` in `public/assets/sprites/`.

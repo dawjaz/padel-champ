@@ -2,13 +2,14 @@
 import Phaser from 'phaser';
 import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-800.css';
+import '@fontsource/anton/latin-400.css';
 import type { CeremonyKind } from '../career/honours';
 import { loadCelebrationAudio, setCelebrationBase } from '../celebrationAudio';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import playersData from '../data/players.json';
 import type { Appearance } from '../game/types';
 import '../i18nPhaser';
-import { CeremonyScene, type CeremonyInfo } from '../scenes/CeremonyScene';
+import { CeremonyScene, setCeremonyClipBase, type CeremonyInfo } from '../scenes/CeremonyScene';
 
 const player = (p: { name: string; appearance: unknown }): { name: string; appearance: Appearance } => ({ name: p.name, appearance: p.appearance as Appearance });
 const SHOWS: Array<{ id: CeremonyKind; label: string; division: string; divisionName: string; city: string }> = [
@@ -28,6 +29,7 @@ const info = (id: CeremonyKind): CeremonyInfo => {
 
 const start = async (): Promise<void> => {
   setCelebrationBase('../assets/audio/celebration/');
+  setCeremonyClipBase('../assets/');
   const gate = document.getElementById('gate') as HTMLButtonElement;
   await new Promise<void>((resolve) => {
     gate.onclick = () => {
@@ -37,7 +39,7 @@ const start = async (): Promise<void> => {
     };
   });
   gate.remove();
-  await Promise.all([document.fonts.load('700 16px "Baloo 2"'), document.fonts.load('800 16px "Baloo 2"')]);
+  await Promise.all([document.fonts.load('700 16px "Baloo 2"'), document.fonts.load('800 16px "Baloo 2"'), document.fonts.load('400 16px "Anton"')]);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',

@@ -37,7 +37,7 @@ import { practicePoint, situation, SITUATIONS, type SituationId } from '../game/
 import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
-import { playCeremony, type CeremonyInfo } from './CeremonyScene';
+import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
 import { loadCelebrationAudio, loadCoinToss, playCoinToss } from '../celebrationAudio';
 import { findRunOutContact, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
@@ -3465,7 +3465,10 @@ export class MatchScene extends Phaser.Scene {
     const levelAfter = levelOf(getSave().profile.xp);
     // a title with a ceremony brings its own music: no win jingle in front of it
     const ceremony = !retired && getSave().settings.cutscenes !== 'off' ? out.finished?.ceremony : undefined;
-    if (ceremony) void loadCelebrationAudio();
+    if (ceremony) {
+      void loadCelebrationAudio();
+      prefetchCeremonyClip(ceremony.division);
+    }
     else this.time.delayedCall(retired ? 150 : 500, () => sfx(retired ? 'retire' : winner === 0 ? 'win' : 'lose'));
     if (this.exitButton) for (const part of this.exitButton.parts) (part as Phaser.GameObjects.GameObject & { setVisible: (v: boolean) => unknown }).setVisible(false);
     this.say(retired ? 'YOU RETIRE: THE OPPONENTS WIN BY RETIREMENT' : winner === 0 ? 'YOU WIN THE MATCH!' : 'CPU WINS THE MATCH...');

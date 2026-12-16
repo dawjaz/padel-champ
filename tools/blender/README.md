@@ -1,0 +1,25 @@
+# Blender renders (PorTres)
+
+Rendered video for the big moments (owner's decision 2026-12-16: the Blender look goes into 1.0). Plan and status:
+project doc `claude/portres-blender-animacje.md`. Blender **5.3** (the scripts use its 5.x API).
+
+## Title ceremonies: `portres_ceremony.py`
+One script for the nine titled divisions (rise, bronze, silver, gold, platinum, p2, p1, major, finals). 8 s clips (240 frames,
+30 fps, 540x960, H.264, no sound, no text), written straight to MP4 by Blender (compositor does the bloom and the vignette).
+
+    blender -b -P portres_ceremony.py -- --division gold --out ./clips
+    blender -b -P portres_ceremony.py -- --all --out ./clips
+    # options: --frames 0-239  --res 540x960  --samples 32  --png  --cpu
+
+A graphics card (OptiX, CUDA, HIP, oneAPI, Metal) is picked up by itself. Copy the files to `public/assets/ceremony/`
+(`ceremony_<division>.mp4`); `CeremonyScene` plays a clip when its file is there and the drawn picture when it is not.
+The design (levels, metals by the division's name, timeline: lights on at 1.5 s, the last 3 s also work alone for a
+repeat title) is described at the top of the script.
+
+## Intro: `intro/`
+`intro_scene.py` (scene, with `common.py`) renders the frames; `post_intro.py` (OpenCV, with `fx.py`) grades them and, with
+`NOLOGO=1`, makes the background used by the game (`public/assets/brand/intro_bg.mp4`; the logo is animated in code):
+
+    python3 intro_scene.py frames 0 119 540 960 20      # bpy module (pip install bpy) or Blender's Python
+    NOLOGO=1 python3 post_intro.py frames graded
+    ffmpeg -framerate 30 -i graded/f%04d.png -c:v libx264 -profile:v main -level 3.1 -crf 23 -pix_fmt yuv420p -an -movflags +faststart intro_bg.mp4
