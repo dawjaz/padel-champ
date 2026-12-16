@@ -27,16 +27,16 @@ CITIES = {
                    parts=[("fortress_hill", -260, dict(y=1.3)), ("lighthouse", 300, dict(h=85)), ("dome", 60, dict(r=26, drum=34, y=0.9))]),
     "Rome": dict(dist=680.0, mood="sunset", court="#3d5ca4", water=False, density=0.6, tall=0.0,
                  parts=[("dome", 30, dict(r=58, drum=62)), ("arena_ring", -330, {}), ("bell_tower", 330, dict(h=110))]),
-    "Brussels": dict(dist=700.0, mood="dusk", court="#92a9c6", water=False, density=0.55, tall=0.2,
-                     parts=[("town_hall", 0, {}), ("gabled_row", -380, dict(n=10)), ("gabled_row", 260, dict(n=8))]),
+    "Brussels": dict(z=-12.0, dist=520.0, mood="dusk", court="#92a9c6", water=False, density=0.45, tall=0.0,
+                     parts=[("guild_houses", 0, dict(y=0.42, n=9)), ("town_hall", 0, dict(y=1.0))]),
     "Sao Paulo": dict(dist=900.0, mood="night", court="#74c492", water=False, density=1.0, tall=1.0,
                       parts=[("skyscraper", 0, dict(h=260, w=46)), ("mast", 200, dict(h=300)), ("mast", -260, dict(h=270))]),
     "Madrid": dict(dist=600.0, mood="sunset", court="#6aaaf8", water=False, density=0.6, tall=0.35,
                    parts=[("palace", 0, dict(w=520)), ("dome", 0, dict(r=42, drum=44, y=0.98)), ("twin_leaning", 430, {})]),
-    "Bordeaux": dict(dist=450.0, mood="dusk", court="#9d8ae0", water=True, density=0.35, tall=0.0,
-                     parts=[("palace", 0, dict(w=760, lit=True)), ("spire", 300, dict(h=150, r=11))]),
-    "Gdansk": dict(dist=420.0, mood="dusk", court="#92a9c6", water=True, density=0.3, tall=0.05,
-                   parts=[("gabled_row", -160, dict(n=14, brick=True)), ("harbour_crane", 120, {}), ("bell_tower", -40, dict(h=150, brick=True))]),
+    "Bordeaux": dict(z=-8.0, dist=450.0, mood="dusk", court="#9d8ae0", water=True, density=0.3, tall=0.0,
+                     parts=[("palace", 40, dict(w=420, y=0.75)), ("stone_bridge", -330, dict(y=0.5, n=10)), ("spire", 300, dict(h=120, r=10, y=1.25))]),
+    "Gdansk": dict(z=-8.0, dist=420.0, mood="dusk", court="#92a9c6", water=True, density=0.25, tall=0.0,
+                   parts=[("canal_row", -170, dict(y=0.42, n=7, brick=True)), ("harbour_crane", 230, dict(y=0.42)), ("bell_tower", -60, dict(h=120, brick=True, y=1.15))]),
     "Barcelona": dict(dist=850.0, mood="sunset", court="#62c2c0", water=True, density=0.6, tall=0.25, palms=True,
                       parts=[("spire_cluster", 0, {}), ("hill", -650, dict(r=420, h=80))]),
     "Warsaw": dict(dist=850.0, mood="night", court="#9d8ae0", water=False, density=0.7, tall=0.6,
@@ -51,12 +51,12 @@ CITIES = {
                   parts=[("gothic_cathedral", 0, {}), ("skyscraper", 400, dict(h=230, w=44))]),
     "Athens": dict(dist=520.0, mood="sunset", court="#62c2c0", water=False, density=0.6, tall=0.0,
                    parts=[("hill", 0, dict(r=300, h=62)), ("temple", 0, dict(on_hill=62))]),
-    "Amsterdam": dict(dist=260.0, mood="dusk", court="#74c492", water=True, density=0.35, tall=0.0,
-                      parts=[("gabled_row", -40, dict(n=22, canal=True)), ("spire", 60, dict(h=75, r=9, y=1.6))]),
+    "Amsterdam": dict(z=-7.0, dist=260.0, mood="dusk", court="#74c492", water=True, density=0.25, tall=0.0,
+                      parts=[("canal_row", 0, dict(y=0.36, n=8)), ("spire", 230, dict(h=85, r=7, y=1.3))]),
     "Vienna": dict(dist=540.0, mood="dusk", court="#9d8ae0", water=False, density=0.55, tall=0.1,
                    parts=[("dome", -60, dict(r=40, drum=46, columns=True)), ("ferris_wheel", 320, {}), ("spire", -380, dict(h=150, r=14))]),
-    "Valencia": dict(dist=480.0, mood="sunset", court="#62c2c0", water=True, density=0.5, tall=0.2, palms=True,
-                     parts=[("bell_tower", -60, dict(h=120, octagon=True)), ("white_shells", 300, {})]),
+    "Valencia": dict(z=-10.0, dist=480.0, mood="sunset", court="#62c2c0", water=True, density=0.35, tall=0.1, palms=True,
+                     parts=[("rib_vault", 60, dict(y=0.62)), ("bell_tower", -330, dict(h=120, octagon=True, y=1.15))]),
     "Lisbon": dict(dist=600.0, mood="sunset", court="#6aaaf8", water=True, density=0.5, tall=0.0,
                    parts=[("hill", -1150, dict(r=220, h=70, y=0.7)), ("bridge", 40, dict(y=1.0))]),
     "Dubai": dict(dist=1300.0, mood="night", court="#92a9c6", water=True, density=0.9, tall=1.0, palms=True,
@@ -396,13 +396,22 @@ class Kit:
         y = self.dist * y if y < 50 else y
         x = x / 450.0 * 0.26 * y
         z = CITY_Z
-        box("hall", (x, y, z), (180, 40, 46), self.stone_lit)
-        for k in range(9):
-            prism("gab", (x - 80 + k * 20, y - 20, z + 46), 14, 4, 12, self.stone_lit)
-        box("tbase", (x, y - 5, z + 46), (16, 16, 50), self.stone_lit)
-        for k in range(4):
-            cyl("tseg", (x, y - 5, z + 96 + k * 18), 8 - k * 1.5, 7 - k * 1.5, 18, self.stone_lit, seg=8, smooth=False)
-        cyl("tspire", (x, y - 5, z + 168), 2.5, 0.2, 30, self.gold, seg=8)
+        hall = windows_material("hallwin", (0.62, 0.55, 0.42), (1.0, 0.82, 0.55), 0.6 + 2.4 * self.night, cell=(3.0, 4.0), share=0.75)
+        box("hall", (x, y, z), (150, 36, 40), hall)
+        prism("hroof", (x, y, z + 40), 150, 36, 16, principled("slate", (0.18, 0.2, 0.24), rough=0.6))
+        for k in range(12):
+            cyl("pin", (x - 70 + k * 12.7, y - 18, z + 40), 1.0, 0.2, 10, self.stone_lit, seg=6)
+        box("tbase", (x, y - 6, z), (18, 18, 66), hall)
+        hz = z + 66
+        for k in range(6):
+            r0 = 8.5 - k * 1.2
+            cyl("tseg", (x, y - 6, hz), r0, r0 * 0.9, 16, self.stone_lit, seg=8, smooth=False)
+            for j in range(8):
+                a_ = j / 8 * math.tau
+                cyl("tpin", (x + math.cos(a_) * r0, y - 6 + math.sin(a_) * r0, hz + 16), 0.5, 0.1, 5, self.stone_lit, seg=5)
+            hz += 16
+        cyl("tspire", (x, y - 6, hz), 2.0, 0.2, 22, self.stone_lit, seg=8)
+        sphere("saint", (x, y - 6, hz + 24), 1.6, self.gold, seg=10, scale=(0.8, 0.8, 1.6))
 
     def gabled_row(self, x, y=0.7, n=10, brick=False, canal=False, **_):
         y = self.dist * y if y < 50 else y
@@ -431,8 +440,8 @@ class Kit:
         x = x / 450.0 * 0.26 * y
         z = CITY_Z
         box("craneb", (x, y, z), (18, 14, 26), self.brick)
-        box("cranetop", (x - 4, y, z + 26), (26, 12, 14), principled("wood", (0.12, 0.08, 0.05), rough=0.9))
-        prism("cranerf", (x - 4, y, z + 40), 26, 12, 10, self.dark)
+        box("cranetop", (x - 4, y, z + 26), (26, 12, 14), windows_material("wood", (0.30, 0.20, 0.12), (1.0, 0.75, 0.45), 0.4 + 1.6 * self.night, cell=(3.0, 3.5), share=0.3))
+        prism("cranerf", (x - 4, y, z + 40), 26, 12, 10, principled("roofw", (0.22, 0.12, 0.08), rough=0.8))
         for s in (-1, 1):
             cyl("craneround", (x + s * 6, y - 8, z), 5, 5, 24, self.brick)
 
@@ -698,6 +707,99 @@ class Kit:
             o = sphere("wing", (x + s * 4, y, z + 96), 3, self.gold, scale=(1.6, 0.3, 1))
             o.rotation_euler = (0, s * -0.6, 0)
 
+
+    def canal_row(self, x, y=0.4, n=9, brick=False, **_):
+        """Narrow canal houses along the water, close: gables of three kinds, lit windows, a lit arched bridge and quay lamps."""
+        y = self.dist * y if y < 50 else y
+        x = x / 450.0 * 0.26 * y
+        z = CITY_Z
+        cols = ([(0.42, 0.16, 0.10), (0.50, 0.22, 0.14), (0.36, 0.14, 0.10), (0.58, 0.30, 0.18)] if brick else
+                [(0.30, 0.18, 0.12), (0.48, 0.40, 0.30), (0.20, 0.22, 0.26), (0.55, 0.28, 0.18), (0.62, 0.55, 0.44), (0.25, 0.16, 0.12)])
+        trim = principled("trim", (0.9, 0.88, 0.82), rough=0.6, emit=(1.0, 0.92, 0.8), emit_strength=0.2 + 0.8 * self.night)
+        total = 0.0
+        widths = [self.rnd.uniform(6.5, 9.0) for _ in range(n)]
+        cx = x - sum(widths) / 2
+        for k, w in enumerate(widths):
+            h = self.rnd.uniform(17, 25)
+            m = windows_material(f"canal{k}", cols[self.rnd.randrange(len(cols))], (1.0, 0.76, 0.48), 0.5 + 2.4 * self.night,
+                                 cell=(2.2, 3.0), share=0.55)
+            box("house", (cx + w / 2, y, z), (w, 10, h), m)
+            kind = self.rnd.randrange(3)
+            if kind == 0:  # bell gable
+                sphere("bell", (cx + w / 2, y - 5, z + h), w * 0.42, m, half=True, scale=(1, 0.2, 1.3))
+                sphere("bellcap", (cx + w / 2, y - 5.2, z + h + w * 0.52), w * 0.12, trim, half=True, scale=(1, 0.3, 1))
+            elif kind == 1:  # stepped gable
+                for st in range(4):
+                    box("step", (cx + w / 2, y - 4.6, z + h + st * 2.0), (w * (1 - st * 0.22), 1.2, 2.0), m)
+            else:  # pointed gable with a hoist beam
+                prism("gable", (cx + w / 2, y - 5, z + h), w, 1.5, w * 0.7, m)
+                box("hoist", (cx + w / 2, y - 6.5, z + h + w * 0.45), (0.4, 2.4, 0.4), trim)
+            box("cornice", (cx + w / 2, y - 5.2, z + h - 0.6), (w, 0.6, 0.6), trim)
+            cx += w + 0.2
+        # quay lamps and an arched bridge with lamps on it
+        lamp = principled("quaylamp", (1, 0.9, 0.7), emit=(1.0, 0.82, 0.55), emit_strength=25)
+        for k in range(8):
+            px = x - 30 + k * 8.5
+            cyl("lpost", (px, y - 9, z), 0.12, 0.12, 4, self.iron, seg=6)
+            sphere("lamp", (px, y - 9, z + 4.2), 0.35, lamp, seg=8)
+        torus("bridge", (x + 2, y - 22, z - 1), 9, 1.1, self.brick if brick else self.stone, rot=(math.radians(90), 0, 0))
+        box("bdeck", (x + 2, y - 22, z + 7.6), (26, 5, 1.2), self.brick if brick else self.stone)
+        for k in range(5):
+            sphere("blamp", (x - 8 + k * 5, y - 24.5, z + 9.2), 0.25, lamp, seg=8)
+
+    def guild_houses(self, x, y=0.5, n=10, **_):
+        """Ornate guild houses: tall narrow stone fronts with gold trim and curved or stepped gables."""
+        y = self.dist * y if y < 50 else y
+        x = x / 450.0 * 0.26 * y
+        z = CITY_Z
+        widths = [self.rnd.uniform(9, 13) for _ in range(n)]
+        cx = x - sum(widths) / 2
+        for k, w in enumerate(widths):
+            h = self.rnd.uniform(20, 28)
+            stone = (0.62, 0.52, 0.38) if k % 2 else (0.48, 0.40, 0.30)
+            m = windows_material(f"guild{k}", stone, (1.0, 0.82, 0.55), 0.6 + 2.6 * self.night, cell=(2.4, 3.4), share=0.7)
+            box("guild", (cx + w / 2, y, z), (w, 12, h), m)
+            if k % 3 == 0:
+                sphere("curve", (cx + w / 2, y - 6, z + h), w * 0.45, m, half=True, scale=(1, 0.2, 1.5))
+            else:
+                for st in range(5):
+                    box("step", (cx + w / 2, y - 5.6, z + h + st * 2.2), (w * (1 - st * 0.18), 1.2, 2.2), m)
+            box("goldline", (cx + w / 2, y - 6.2, z + h - 0.5), (w, 0.4, 0.5), self.gold)
+            sphere("gfinial", (cx + w / 2, y - 6, z + h + 11.5), 0.8, self.gold, seg=8)
+            cx += w + 0.2
+
+    def stone_bridge(self, x, y=0.45, n=9, **_):
+        """A long stone bridge of many arches with lamps along it."""
+        y = self.dist * y if y < 50 else y
+        x = x / 450.0 * 0.26 * y
+        z = CITY_Z
+        span = 22.0
+        lamp = principled("bridgelamp", (1, 0.9, 0.7), emit=(1.0, 0.8, 0.5), emit_strength=25)
+        for k in range(n):
+            px = x + (k - n / 2) * span
+            torus("arch", (px, y, z - 2), span * 0.38, 1.6, self.stone_lit, rot=(math.radians(90), 0, 0))
+            box("pier", (px + span / 2, y, z - 2), (3.2, 9, 8), self.stone_lit)
+            cyl("blamp", (px + span / 2, y - 4, z + 9.5), 0.1, 0.1, 3, self.iron, seg=6)
+            sphere("bl", (px + span / 2, y - 4, z + 12.7), 0.45, lamp, seg=8)
+        box("deck", (x - span / 2, y, z + 7), (n * span, 10, 2.4), self.stone_lit)
+
+    def rib_vault(self, x, y=0.6, n=15, **_):
+        """A modern white building of repeating arched ribs over a long glass hall, in a reflecting pool."""
+        y = self.dist * y if y < 50 else y
+        x = x / 450.0 * 0.26 * y
+        z = CITY_Z
+        white = principled("vaultwhite", (0.90, 0.90, 0.88), rough=0.35, emit=(1.0, 0.95, 0.85), emit_strength=0.1 + 0.8 * self.night)
+        hall = windows_material("vaulthall", (0.25, 0.30, 0.35), (0.85, 0.95, 1.0), 0.6 + 2.0 * self.night, cell=(3.0, 3.0), share=0.6)
+        length = 150
+        box("hall", (x, y + 4, z), (length, 18, 16), hall)
+        for k in range(n):
+            px = x - length / 2 + k * length / (n - 1)
+            hh = 34 + 14 * math.sin(k / (n - 1) * math.pi)
+            o = torus("rib", (px, y, z), 15, 0.9, white, rot=(0, math.radians(90), 0))
+            o.scale = (hh / 15, 1.15, 1)
+        sphere("eye", (x + length / 2 + 40, y, z), 30, white, half=True, scale=(1.6, 0.8, 0.8))
+        sphere("eyelid", (x + length / 2 + 40, y - 4, z + 18), 26, hall, half=True, scale=(1.5, 0.3, 0.45))
+
     # ---- generic city fabric
     def skyline(self, density, tall, avoid):
         D = self.dist
@@ -740,8 +842,10 @@ SKIES = {
 
 
 def build(city, a):
+    global CITY_Z
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cfg = CITIES[city]
+    CITY_Z = cfg.get("z", -26.0)  # cities with close buildings sit only a little below the terrace
     rnd = random.Random(sum(map(ord, city)))
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
