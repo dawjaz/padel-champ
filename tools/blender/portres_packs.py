@@ -5,6 +5,7 @@
   burst_rare/epic/legendary.mp4     540x540, 36 frames (1.2 s) on pure black: flash, shock rings, light rays, sparks in the rarity's
                                      colour. The game lays them over a dimmed screen with additive blending (black = transparent).
   burst_levelup.mp4                 the same for a level up (gold and white, stars rising), for the result screen.
+  icon_gear.png, icon_premium.png   the pack as a still, transparent background (360x480): the shop and the face-down cards.
 
 Run (Blender 5.3; a graphics card is found by itself):
   blender -b -P portres_packs.py -- --all --out ./packs
@@ -625,6 +626,8 @@ def build_burst(kind, a):
 
 
 def render(name, a):
+    if name.startswith("icon_"):
+        return render_icon(name[5:], a)
     if name.startswith("pack_"):
         sc = build_pack_clip(name[5:], a)
     else:
@@ -653,7 +656,30 @@ def render(name, a):
     print(f"PorTres: {name} done -> {sc.render.filepath}", flush=True)
 
 
-ALL = ["pack_gear", "pack_premium", "burst_rare", "burst_epic", "burst_legendary", "burst_levelup"]
+def render_icon(kind, a):
+    """The pack as a still with a transparent background, for the shop and the face-down cards (icon_<kind>.png, 360x480)."""
+    sc = build_pack_clip(kind, a)
+    for o in list(bpy.data.objects):
+        if o.name.startswith(("bok", "flash", "beam", "spk")):
+            bpy.data.objects.remove(o, do_unlink=True)
+    sc.render.film_transparent = True
+    sc.render.use_motion_blur = False
+    sc.render.resolution_x, sc.render.resolution_y = int(360 * a["scale"]), int(480 * a["scale"])
+    sc.frame_set(34)
+    sc.camera.data.lens = 62
+    sc.camera.data.dof.use_dof = False
+    sc.camera.location = (0.0, -4.4, 0.1)
+    im = sc.render.image_settings
+    im.media_type = "IMAGE"
+    im.file_format = "PNG"
+    im.color_mode = "RGBA"
+    os.makedirs(a["out"], exist_ok=True)
+    sc.render.filepath = os.path.join(os.path.abspath(a["out"]), f"icon_{kind}.png")
+    bpy.ops.render.render(write_still=True)
+    print(f"PorTres: icon_{kind} done -> {sc.render.filepath}", flush=True)
+
+
+ALL = ["icon_gear", "icon_premium", "pack_gear", "pack_premium", "burst_rare", "burst_epic", "burst_legendary", "burst_levelup"]
 
 if __name__ == "__main__":
     a = parse()

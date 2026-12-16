@@ -14,18 +14,20 @@ const SHORT: Record<string, string> = { power: 'POW', spin: 'SPIN', technique: '
 interface PackData {
   drops: Drop[];
   packName: string;
+  /** Which pack (its foil look on the face-down cards). */
+  packId: string;
 }
 
 /** Opens a pack: tap to turn the cards one by one. */
 export class PackScene extends Phaser.Scene {
-  private opened: PackData = { drops: [], packName: '' };
+  private opened: PackData = { drops: [], packName: '', packId: 'gear' };
 
   constructor() {
     super('PackScene');
   }
 
   init(data: Partial<PackData>): void {
-    this.opened = { drops: data.drops ?? [], packName: data.packName ?? '' };
+    this.opened = { drops: data.drops ?? [], packName: data.packName ?? '', packId: data.packId ?? 'gear' };
   }
 
   create(): void {
@@ -60,9 +62,20 @@ export class PackScene extends Phaser.Scene {
         g.strokeRoundedRect(-165, -cardH / 2, 330, cardH, 16);
       };
       frame(TC.navy, 3);
-      // A face-down card shows a tube of balls lying down (the same for every card, so the rarity stays hidden).
-      const tube = this.add.graphics().setPosition(WIDTH / 2, cy).setRotation(Math.PI / 2);
-      drawBallTube(tube, 104, undefined, false);
+      // A face-down card shows the pack it came from (the same for every card, so the rarity stays hidden): the rendered foil
+      // pack, or the drawn tube of balls if the picture is missing.
+      const icon = `pack_icon_${this.opened.packId}`;
+      let tube: Phaser.GameObjects.Container | Phaser.GameObjects.Graphics;
+      if (this.textures.exists(icon)) {
+        // in a container, so the card's pulse (absolute scale 1 to 1.02) works on it too
+        const im = this.add.image(0, 0, icon).setAngle(-8);
+        im.setScale(76 / im.height);
+        tube = this.add.container(WIDTH / 2, cy, [im]);
+      } else {
+        const gt = this.add.graphics().setPosition(WIDTH / 2, cy).setRotation(Math.PI / 2);
+        drawBallTube(gt, 104, undefined, false);
+        tube = gt;
+      }
       const sparks = this.add.graphics().setPosition(WIDTH / 2, cy);
       drawSparkle(sparks, -104, -14, 9);
       drawSparkle(sparks, 108, 12, 11);
