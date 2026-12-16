@@ -1,6 +1,9 @@
 # Handoff
 
-_Last updated: 2026-12-16 (v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+_Last updated: 2026-12-16 (v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+
+## v0.211 (16.12.2026): the owner's city renders
+- `public/assets/cities/`: the 24 backdrops replaced by the owner's own renders (`portres_cities.py --all --samples 128`, GPU), the same look with cleaner skies. No code change; the version moves so the phone shows which pictures it has. Rule kept: every push that changes what the player sees raises `GAME_VERSION`, assets included.
 
 ## v0.210 (16.12.2026): the packs are foil packs (Blender), owner's choice over the ball tubes
 - Owner (16.12) prefers the rendered foil pack of the opening clips to the drawn tube of balls, so the game shows the same pack everywhere: `public/assets/packs/icon_gear.png` and `icon_premium.png` (transparent stills from `tools/blender/portres_packs.py`, `--only icon_gear`) in the shop's pack cards (`ShopScene`) and on the face-down cards (`PackScene`, in a container so the card's absolute-scale pulse still works). `PackScene` gets `packId` from the shop. The drawn tube stays as the fallback when a picture is missing. Loaded at boot (~200 KB).
