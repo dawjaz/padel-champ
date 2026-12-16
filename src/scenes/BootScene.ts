@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { T } from '../i18n';
-import { ASSETS, assetUrl } from '../assets';
+import { ASSETS, assetUrl, INTRO_VIDEO } from '../assets';
+import { preloadIntroVideo } from '../introVideo';
+import { loadCues } from '../celebrationAudio';
 import { applyHd } from '../hd';
 import { HEIGHT, WIDTH } from '../config';
 import { loadThemeFonts } from '../theme';
@@ -42,6 +44,10 @@ export class BootScene extends Phaser.Scene {
       label.setText(T('LOADING {0}%', Math.round(p * 100)));
     });
 
+    // The intro's video comes in on its own (not through the loader), so a slow video never holds up the game.
+    void preloadIntroVideo(assetUrl(INTRO_VIDEO));
+    // the boom under the logo (the first firework recording); a missing file stays silent
+    void loadCues(['firework_1']);
     for (const a of ASSETS.images) this.load.image(a.key, assetUrl(a.path));
     for (const a of ASSETS.audio) this.load.audio(a.key, assetUrl(a.path));
   }

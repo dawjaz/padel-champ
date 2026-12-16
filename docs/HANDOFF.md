@@ -1,6 +1,14 @@
 # Handoff
 
-_Last updated: 2026-12-14 (iOS 1.0 submitted to App Review, build 1; v0.205: FPS readout for the Android smoothness test, TO BE REMOVED BEFORE PRODUCTION; v0.204: match no longer hangs before the first serve, training card, Collection type)_
+_Last updated: 2026-12-16 (v0.207: rendered video intro from Blender; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+
+## v0.207 (16.12.2026): the intro is a rendered video (Blender), owner's decision for 1.0
+- Owner (16.12): the Blender look goes into **1.0**, starting with the intro; the whole list (title ceremonies, city backdrops, packs) follows. Plan, status and the ceremony design: project doc `claude/portres-blender-animacje.md`.
+- `public/assets/brand/intro_bg.mp4` (744 KB, 540x960, H.264 Main 3.1, 30 fps, 4.0 s, **no sound, no logo**): night court seen through the back glass, a burning ball smashes the glass at the camera (frame 38 = 1.267 s), the shards hang in slow motion. Rendered in Blender 5.3 (Cycles CPU, motion blur, AgX) and graded in post (bloom, flash, chromatic hit, scrim behind the logo, vignette, grain). Our own render: no licence issue (docs/ASSETS.md). The scripts are not in the repo yet (to move to `tools/blender/` with the ceremony scripts).
+- `src/introVideo.ts`: BootScene fetches the video into a blob URL **outside the Phaser loader** (iOS may hold back a video element's data, which would hang the loader). `SplashScene` waits for it up to 1.2 s (the studio board usually covers that), plays it muted inline (Phaser Video, `loadURL(blob, noAudio)`), and builds the logo from its layers **in code, timed by the video's own clock** (`getCurrentTime` in `update`): glass sound at the impact, TRES slams with a boom (`playCue('firework')`, `firework_1` preloaded in BootScene), POR drops, the burning ball flies in, the shards pop, PADEL CAREER wipes in (crop), a glint runs over the logo (WebGL bitmap mask; skipped on CANVAS). Video end + 250 ms: fade to StartScene; a touch skips as before.
+- **Fallback:** no video in time, an error, autoplay blocked (`VIDEO_LOCKED`) or no movement within 1.2 s: the classic 1.8 s intro (unchanged code, `classic()`). Hard cap 7 s. Pitfalls found: the scene clock is stale in `create()`, so guards use `performance.now()`; Phaser 3.90 emits `play`, not `playing`, here.
+- Checked in headless Chrome (H.264): stills at 0.5-4.0 s, transition to StartScene at video end; with the mp4 blocked, the classic intro plays. **Not yet on a phone:** check on the Motorola (Android WebView) and on an iPhone (WKWebView, muted inline autoplay) that the video version plays and not the classic one.
+- New content for 1.0: iOS needs a new build (build 1 is in App Review) once the ceremonies are in too.
 
 ## v0.206 (15.12.2026): sound in time with the picture, FPS readout removed
 - Owner heard ball sounds (floor, glass, fence, net) slightly late in the browser. Measured with a Playwright probe (virtual clock, hooks on

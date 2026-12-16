@@ -23,6 +23,9 @@ export const ASSETS: { images: AssetEntry[]; audio: AssetEntry[] } = {
   audio: [],
 };
 
+/** The intro's rendered background (Blender, 540x960 H.264, no sound): fetched by BootScene outside the loader, see introVideo.ts. */
+export const INTRO_VIDEO = 'brand/intro_bg.mp4';
+
 export function assetUrl(path: string): string {
   return `${import.meta.env.BASE_URL}assets/${path}`;
 }
