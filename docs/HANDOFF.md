@@ -9,7 +9,7 @@ _Last updated: 2026-12-14 (iOS 1.0 submitted to App Review, build 1; v0.205: FPS
   sounds that much EARLY; dust and flashes stay on the event. AudioContext now created with `latencyHint: 'interactive'`.
 - Racket hits are still played at the start of the step (with the swing), not changed; if they still feel late, trim or delay the visual.
 - `src/fpsMeter.ts` and its test deleted, RELEASE.md updated. Tests 556.
-- Draft (not on main): branch `draft/shot-hints` (hint text under shot names); owner did not like it, a dashed-line preview is being prototyped.
+- Item 8 (shot hints for beginners) PARKED by the owner 2026-12-16. Prototype on branch `draft/shot-hints` (not main): first tap on a shot shows a dashed flight line plus one plain sentence, second tap plays it. Owner is not convinced; the "hint under the name" variant was rejected. Sound fix confirmed OK by the owner 2026-12-16.
 
 ## 2026-12-14 afternoon: iOS 1.0 submitted to App Review (no code change)
 - The owner submitted iOS version 1.0 to App Review at about 13:40 (status Waiting for Review): **build 1** of workflow `ios-release-live-ads` (v0.204, live ads; this workflow has its own counter, separate from `ios-testflight` builds 2-4, which have test ads) plus the in-app purchase `portres_pro`, in one Draft Submission. Release is **manual**. Tested on an iPhone before submitting: consent form, a whole tournament (no hang before the first serve), purchase and restore, privacy options, camp, Collection, sound: all OK.
