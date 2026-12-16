@@ -16,6 +16,15 @@ A graphics card (OptiX, CUDA, HIP, oneAPI, Metal) is picked up by itself. Copy t
 The design (levels, metals by the division's name, timeline: lights on at 1.5 s, the last 3 s also work alone for a
 repeat title) is described at the top of the script.
 
+## City backdrops: `portres_cities.py`
+One still per city (24), 720x1280 JPG, for the tournament-start cutscene: a padel terrace in the city's court colour in front of
+a skyline at sunset, dusk or night with generic landmark shapes. Each city's recipe (mood, distance, water, hills, landmarks) is
+in `CITIES` at the top.
+
+    blender -b -P portres_cities.py -- --all --out ./cities      # or --city Paris; --res 720x1280 --samples 32
+
+Copy the files to `public/assets/cities/`.
+
 ## Intro: `intro/`
 `intro_scene.py` (scene, with `common.py`) renders the frames; `post_intro.py` (OpenCV, with `fx.py`) grades them and, with
 `NOLOGO=1`, makes the background used by the game (`public/assets/brand/intro_bg.mp4`; the logo is animated in code):

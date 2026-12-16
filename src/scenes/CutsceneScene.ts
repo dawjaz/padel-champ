@@ -9,7 +9,8 @@ import type { Appearance } from '../game/types';
 import { applyHd } from '../hd';
 import { getSave, updateSave } from '../save';
 import { sfx } from '../audio';
-import { DISPLAY } from '../theme';
+import { DISPLAY, SPORT } from '../theme';
+import { assetUrl, cityBackdropKey, cityBackdropPath } from '../assets';
 import { StageActor } from './stageActor';
 
 /** Who and what a cutscene shows. */
@@ -38,8 +39,23 @@ export function playCutscene(scene: Phaser.Scene, occasion: CutOccasion, cast: C
   }
   updateSave((s) => ({ ...s, cuts: d.history }));
   scene.events.once('cutscene-done', done);
-  scene.scene.launch('CutsceneScene', { occasion, variant: d.variant, short: d.short, cast, under: scene.scene.key });
-  scene.scene.pause();
+  let launched = false;
+  const go = (): void => {
+    if (launched) return;
+    launched = true;
+    scene.scene.launch('CutsceneScene', { occasion, variant: d.variant, short: d.short, cast, under: scene.scene.key });
+    scene.scene.pause();
+  };
+  // the city's rendered backdrop: loaded on first use (a moment at most; without it the drawn crowd stays)
+  const key = cast.city ? cityBackdropKey(cast.city) : '';
+  if (occasion === 'tourStart' && d.variant === 'city' && cast.city && !scene.textures.exists(key)) {
+    scene.load.image(key, assetUrl(cityBackdropPath(cast.city)));
+    scene.load.once(Phaser.Loader.Events.COMPLETE, go);
+    scene.load.start();
+    window.setTimeout(go, 700);
+    return;
+  }
+  go();
 }
 
 type P = Partial<PoseSpec>;
@@ -155,6 +171,47 @@ export class CutsceneScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The city's rendered skyline behind the players (if its picture is loaded): it fades in over the dimmed screen and drifts slowly
+   * closer. Returns false when there is no picture (the drawn crowd then).
+   */
+  private cityBackdrop(city: string): boolean {
+    const key = cityBackdropKey(city);
+    if (!this.textures.exists(key)) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, key).setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.02);
+    this.tweens.add({ targets: img, alpha: 1, duration: 220 });
+    this.tweens.add({ targets: img, scale: cover * 1.09, x: WIDTH / 2 - 6, duration: this.len + 400, ease: 'Sine.easeOut' });
+    return true;
+  }
+
+  /** The city's name in the broadcast type of the ceremonies: Anton, slanted, white with a gold rule, the event underneath. */
+  private broadcastCaption(text: string, sub: string, delay: number): void {
+    const t = this.add
+      .text(WIDTH / 2, 492, text, { fontFamily: SPORT, fontStyle: 'italic', resolution: HD_SCALE, fontSize: '46px', color: '#ffffff', padding: { x: 10, y: 4 } })
+      .setOrigin(0.5)
+      .setDepth(60)
+      .setShadow(0, 3, '#000000', 10, false, true)
+      .setAlpha(0)
+      .setScale(1.12);
+    if (t.width > WIDTH - 24) t.setFontSize(Math.floor((46 * (WIDTH - 24)) / t.width));
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, delay: this.at(delay), duration: 320, ease: 'Cubic.easeOut' });
+    const rule = this.add.rectangle(WIDTH / 2, 522, 220, 2, 0xf5c542).setDepth(60).setScale(0, 1);
+    this.tweens.add({ targets: rule, scaleX: 1, delay: this.at(delay + 150), duration: 380, ease: 'Cubic.easeOut' });
+    if (sub) {
+      const s = this.add
+        .text(WIDTH / 2, 540, sub.toUpperCase(), { fontFamily: SPORT, resolution: HD_SCALE, fontSize: '13px', color: '#ffffff' })
+        .setOrigin(0.5)
+        .setDepth(60)
+        .setShadow(0, 2, '#000000', 6, false, true)
+        .setAlpha(0);
+      s.setLetterSpacing(3);
+      if (s.width > WIDTH - 24) s.setFontSize(Math.floor((13 * (WIDTH - 24)) / s.width));
+      this.tweens.add({ targets: s, alpha: 0.95, delay: this.at(delay + 260), duration: 260 });
+    }
+  }
+
   /** A crowd behind the players: rows of heads in the dark, some camera flashes. */
   private crowd(flashes: number): void {
     const g = this.add.graphics().setDepth(2);
@@ -250,7 +307,8 @@ export class CutsceneScene extends Phaser.Scene {
     const oppNames = opp.map((o) => o.name.toUpperCase()).join(' & ');
     switch (`${d.occasion}:${d.variant}`) {
       case 'tourStart:city': {
-        this.crowd(8);
+        const backdrop = c.city ? this.cityBackdrop(c.city) : false;
+        if (!backdrop) this.crowd(8);
         const [a, b] = pair();
         a.x = -60;
         a.walkTo(128, this.at(700));
@@ -260,7 +318,8 @@ export class CutsceneScene extends Phaser.Scene {
         }
         this.loop(a, [[200, WAVE_A, easeOut], [200, WAVE_B, inOut], [200, WAVE_A, inOut], [300, POSES.ready, inOut]], 800, 1, 0);
         if (b) this.loop(b, [[200, WAVE_A, easeOut], [200, WAVE_B, inOut], [200, WAVE_A, inOut], [300, POSES.ready, inOut]], 900, 1, 0);
-        this.caption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', '#ffffff', 600);
+        if (backdrop) this.broadcastCaption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', 600);
+        else this.caption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', '#ffffff', 600);
         sfx('tourIntro');
         break;
       }

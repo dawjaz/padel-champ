@@ -1,6 +1,12 @@
 # Handoff
 
-_Last updated: 2026-12-16 (v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+_Last updated: 2026-12-16 (v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+
+## v0.209 (16.12.2026): rendered city backdrops (Blender list, item 4)
+- `public/assets/cities/city_<slug>.jpg` (24 cities, 720x1280 JPG, slug: lower case, spaces to `-`): the view from an outdoor padel terrace (court floor in the city's court colour, glass railing, two floodlights) across the city at sunset, dusk or night, with generic landmark shapes evocative of the city (not copies of real buildings). Rendered with `tools/blender/portres_cities.py` (Cycles, physical sky, lit windows, bloom; `--all`, `--city X`). Our own renders (docs/ASSETS.md).
+- Composition for 360x640: the horizon at ~56-60 %, the terrace edge at ~68 % (the players' feet at 440 px stand just in front of it), the landmark rises between and above the players, the floor below takes the caption.
+- `CutsceneScene` `tourStart:city`: `playCutscene` loads the city's picture into the calling scene's loader on first use (at most 0.7 s, then the cutscene starts anyway) and the scene shows it over the dimmed screen with a slow push-in; the city name is in the broadcast type (Anton slanted, white, gold rule, event underneath). No picture (missing file, slow load): the drawn crowd and the old caption, as before. Loaded per tournament, not at boot (~3 MB for all 24).
+- Checked in headless Chrome (Paris): picture, players, caption, transition back.
 
 ## v0.208 (16.12.2026): title ceremonies take rendered clips; broadcast title type
 - Owner's answers (16.12): one clip per titled division (9), **8 s**, the **cup's metal follows the division's name** (bronze, silver, gold, platinum; Rise steel; P2 platinum; P1 platinum with a gold ball; Grand Slam and Finals gold), a repeat title shows the **last 3 s**, the city is named in the text only, everything ships inside the app, the owner renders the clips himself on his PC with `tools/blender/portres_ceremony.py` (instructions: `tools/blender/README.md` and the project doc). The drawn pictures after the clip stay (newspaper, headband, Sky Salute, kit, numbers, Hall of Fame).
