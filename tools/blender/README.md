@@ -25,6 +25,15 @@ in `CITIES` at the top.
 
 Copy the files to `public/assets/cities/`.
 
+## Packs and bursts: `portres_packs.py`
+Pack opening clips (`pack_gear.mp4`, `pack_premium.mp4`: 540x960, 2.67 s, the foil pack drops in, shakes, tears open, light and
+sparks pour out, the picture flashes to the light card screen) and reveal bursts on pure black for additive blending
+(`burst_rare/epic/legendary.mp4`, 540x540, 1.2 s; `burst_levelup.mp4` for the level up of the result screen).
+
+    blender -b -P portres_packs.py -- --all --out ./packs        # or --only pack_premium; --samples 48 --png --frames a-b
+
+Copy the files to `public/assets/packs/` (the game code for them comes with the files).
+
 ## Intro: `intro/`
 `intro_scene.py` (scene, with `common.py`) renders the frames; `post_intro.py` (OpenCV, with `fx.py`) grades them and, with
 `NOLOGO=1`, makes the background used by the game (`public/assets/brand/intro_bg.mp4`; the logo is animated in code):
