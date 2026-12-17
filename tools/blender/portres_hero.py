@@ -504,13 +504,14 @@ def build_hero(a, look):
 
     # clothes: cut from the body by the bone each vertex follows, pushed out and thickened
     shirt_bones = {"spine01", "spine02", "spine03", "spine04", "spine05", "clavicle.L", "clavicle.R", "shoulder01.L",
-                   "shoulder01.R", "breast.L", "breast.R", "upperarm01.L", "upperarm01.R", "neck01", "levator02.L", "levator02.R"}
+                   "shoulder01.R", "breast.L", "breast.R", "upperarm01.L", "upperarm01.R", "neck01", "levator02.L", "levator02.R",
+                   "pelvis.L", "pelvis.R", "root", "upperleg01.L", "upperleg01.R"}
     def shirt_filter(f):
         if not region(f, shirt_bones):
             return False
-        return all(co[i].z > hip_z - 0.06 for i in f) and all(co[i].z < fig.joints["neck01____head"].z - 0.0 for i in f) if "neck01____head" in fig.joints else True
+        return all(co[i].z > hip_z - 0.012 for i in f) and all(co[i].z < fig.joints["neck01____head"].z - 0.0 for i in f) if "neck01____head" in fig.joints else True
     shirt_m = mat("shirt", (0.82, 0.82, 0.82), rough=0.75, sheen=0.4, aov="shirt", bump=(260, 0.12, "knit"))
-    shirt, _ = fig.mesh_from_groups("shirt", {"body"}, offset=0.02, extra_filter=shirt_filter)
+    shirt, _ = fig.mesh_from_groups("shirt", {"body"}, offset=0.027, extra_filter=shirt_filter)
     add_mat(shirt, shirt_m)
     sol = shirt.modifiers.new("thick", "SOLIDIFY")
     sol.thickness = 0.004
@@ -519,7 +520,7 @@ def build_hero(a, look):
     bottom_bones = {"pelvis.L", "pelvis.R", "upperleg01.L", "upperleg01.R", "spine05", "spine04", "root"}
     hem = hip_z - (hip_z - knee_z) * (0.42 if not a["skirt"] else 0.3)
     def shorts_filter(f):
-        return region(f, bottom_bones) and all(co[i].z > hem for i in f) and all(co[i].z < hip_z + 0.09 for i in f)
+        return region(f, bottom_bones) and all(co[i].z > hem for i in f) and all(co[i].z < hip_z + 0.02 for i in f)
     bottom_m = mat("bottom", (0.82, 0.82, 0.82), rough=0.7, sheen=0.3, aov="bottom", bump=(200, 0.08, "noise"))
     if a["skirt"]:
         sk, _ = fig.mesh_from_groups("skirt", {"helper-skirt"})
@@ -528,7 +529,7 @@ def build_hero(a, look):
         sol.thickness = 0.004
         subsurf(sk, 2)
     else:
-        shorts, _ = fig.mesh_from_groups("shorts", {"body"}, offset=0.024, extra_filter=shorts_filter)
+        shorts, _ = fig.mesh_from_groups("shorts", {"body"}, offset=0.02, extra_filter=shorts_filter)
         add_mat(shorts, bottom_m)
         sm = shorts.modifiers.new("drape", "SMOOTH")
         sm.factor, sm.iterations = 0.6, 8
