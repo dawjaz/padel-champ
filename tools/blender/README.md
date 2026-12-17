@@ -41,6 +41,21 @@ data (public domain, via the `global-land-mask` package), both packed into the s
 
     blender -b -P portres_season.py -- --out ./season      # --samples 12 is enough (mostly light), --png --frames a-b
 
+## Start screen (proposals, 17.12): `portres_title.py` and `portres_hero.py`
+Three backgrounds for the start screen ("TAP TO PLAY"), each a seamless 6 s loop (180 frames) or a still:
+`night` (club court under floodlights), `arena` (finals arena, full house, moving beams), `brand` (the logo's stripes as light
+bars over a black mirror floor, glass shards and balls in the air). Logo, hero and TAP TO PLAY stay in code on top.
+
+    blender -b -P portres_title.py -- --concept arena --still 0 --out ./title     # a still; without --still: the MP4 loop
+
+The hero in 3D: the player's hero in the smash pose, built on the MakeHuman base mesh, shape targets and skeleton (CC0, from
+github.com/makehumancommunity/makehuman, `makehuman/data`; point `PORTRES_MH` at that folder or copy it to
+`tools/blender/makehuman/`). Clothes, shoes, strand hair, brows, a smile and the padel racket are built by the script.
+Tintable parts render white and write masks (AOVs `m_shirt`, `m_bottom`, `m_shoes`, `m_racket`, `m_accent`, `m_headband`,
+`m_wristband`) to `*_masks.exr`, so the game can paint the player's own colours over one render.
+
+    blender -b -P portres_hero.py -- --gender female --light arena --shape teardrop --face carbon --out ./hero
+
 ## Intro: `intro/`
 `intro_scene.py` (scene, with `common.py`) renders the frames; `post_intro.py` (OpenCV, with `fx.py`) grades them and, with
 `NOLOGO=1`, makes the background used by the game (`public/assets/brand/intro_bg.mp4`; the logo is animated in code):
