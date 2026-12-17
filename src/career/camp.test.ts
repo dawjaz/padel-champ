@@ -4,7 +4,7 @@ import { SHOTS } from '../game/catalog';
 import { fixedRng, seededRng } from '../game/rng';
 import type { PlayerDef } from '../game/types';
 import {
-  CAMP, CAMP_GAMES, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
+  CAMP, CAMP_GAMES, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, smashCleanChance, SMASH_SPOILED_POINTS, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
   openSpotOf, returnFit, returnShotsFor, rollOn, returnResult, returnRound, returnWindow, serveOutcome, starsFor, tossQuality, tossWindow, startTry, targetZone, timingPoints, timingRound, zonePoints,
 } from './camp';
 import { newProfile, type Profile } from './profile';
@@ -223,6 +223,22 @@ describe('camp minigames', () => {
     expect(kinds.size).toBe(3);
   });
 
+  it('smash: a well-timed but badly chosen smash often fails, a fitting one does not (VERY HARD is a real risk)', () => {
+    const deep = { ...smashRound(0, seededRng(2)), lob: 'deep' as const };
+    const short = { ...smashRound(0, seededRng(2)), lob: 'short' as const };
+    expect(smashCleanChance(hero, deep, 'x4')).toBeLessThan(0.5);
+    expect(smashCleanChance(hero, deep, 'vibora')).toBe(1);
+    expect(smashCleanChance(hero, short, 'x3')).toBe(1);
+    // perfect timing, unlucky roll: it comes back off the glass for little
+    const bad = smashResult(hero, deep, 'x4', deep.closeMs, () => 0.99);
+    expect(bad).toEqual({ outcome: 'glass', points: SMASH_SPOILED_POINTS });
+    // perfect timing, lucky roll: the full 165
+    expect(smashResult(hero, deep, 'x4', deep.closeMs, () => 0).points).toBe(165);
+    // the average over many rolls: the Por Cuatro off a deep lob is worth less than the Vibora
+    const rng = seededRng(7);
+    const avg = (kind: 'x4' | 'vibora') => Array.from({ length: 400 }, () => smashResult(hero, deep, kind, deep.closeMs, rng).points).reduce((a, b) => a + b, 0) / 400;
+    expect(avg('x4')).toBeLessThan(avg('vibora'));
+  });
   it('smash: the green core of the ring is exactly the window that pays the full smash, and no window is hopeless', () => {
     for (const kind of ['x3', 'x4', 'vibora'] as const) {
       for (const z of [11.8, 13.5, 15.2]) {

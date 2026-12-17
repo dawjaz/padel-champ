@@ -349,12 +349,27 @@ export const SMASH_CORE = 0.4;
 /** Half-width (ms) of the green part: what the ring shows is what the result pays. */
 export const smashCore = (hero: PlayerDef, r: SmashRound, kind: SmashKind): number => smashWindow(hero, r, kind) * SMASH_CORE;
 export type SmashOutcome = 'out' | 'winner' | 'glass' | 'net';
-/** `tapMs`: when the player touched, from the start of the lob (null: never). The core of the window is its inner 40%. */
-export function smashResult(hero: PlayerDef, r: SmashRound, kind: SmashKind, tapMs: number | null): { outcome: SmashOutcome; points: number } {
+/** What a perfectly timed smash that is the wrong one for the lob pays: it comes back off the glass into play. */
+export const SMASH_SPOILED_POINTS = 50;
+/**
+ * The chance that a smash hit exactly on time comes off clean: the fit of the smash to the lob (the same table that narrows the
+ * window), a little better with accuracy. A Por Cuatro off a deep lob is clean only about one time in three even with perfect
+ * timing, so "VERY HARD" is a real risk and not only a narrower ring. Never above 1.
+ */
+export const smashCleanChance = (hero: PlayerDef, r: SmashRound, kind: SmashKind): number =>
+  Math.max(0, Math.min(1, SMASH_FIT[kind][r.lob] + 0.01 * hero.stats.accuracy));
+/**
+ * `tapMs`: when the player touched, from the start of the lob (null: never). The core of the window is its inner 40%. `rng` decides
+ * whether a well-timed smash comes off clean (see `smashCleanChance`); without it every well-timed smash is clean (tests).
+ */
+export function smashResult(hero: PlayerDef, r: SmashRound, kind: SmashKind, tapMs: number | null, rng: Rng = () => 0): { outcome: SmashOutcome; points: number } {
   if (tapMs === null) return { outcome: 'net', points: 0 };
   const w = smashWindow(hero, r, kind);
   const q = Math.abs(tapMs - r.closeMs) / Math.max(1, w);
-  if (q <= SMASH_CORE) return { outcome: kind === 'vibora' ? 'winner' : 'out', points: SMASH_TOP[kind] };
+  if (q <= SMASH_CORE) {
+    if (rng() >= smashCleanChance(hero, r, kind)) return { outcome: 'glass', points: SMASH_SPOILED_POINTS };
+    return { outcome: kind === 'vibora' ? 'winner' : 'out', points: SMASH_TOP[kind] };
+  }
   if (q <= 1) return { outcome: 'glass', points: Math.round(60 - (30 * (q - SMASH_CORE)) / (1 - SMASH_CORE)) };
   return { outcome: 'net', points: 0 };
 }

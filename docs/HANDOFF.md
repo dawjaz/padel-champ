@@ -51,6 +51,11 @@ _Last updated: 2026-12-17 (v0.215: season-start globe clip; v0.214: pack opening
 - Checked in headless Chrome (H.264): stills at 0.5-4.0 s, transition to StartScene at video end; with the mp4 blocked, the classic intro plays. **Not yet on a phone:** check on the Motorola (Android WebView) and on an iPhone (WKWebView, muted inline autoplay) that the video version plays and not the classic one.
 - New content for 1.0: iOS needs a new build (build 1 is in App Review) once the ceremonies are in too.
 
+## v0.216 (17.12.2026): Smash Show, a wrong smash can fail even with perfect timing
+- Owner: Por Cuatro marked VERY HARD still gave the full 165 every time. Cause: difficulty was only a narrower timing window, and `SMASH_MIN_WINDOW` (150 ms) clamped it, so a good tap always paid full.
+- `career/camp.ts`: `smashCleanChance` = fit of the smash to the lob (+0.01 per accuracy), `smashResult(..., rng)` rolls it for a tap in the green core; a failed roll comes back off the glass for `SMASH_SPOILED_POINTS` (50). Por Cuatro off a deep lob is clean about 1 time in 3 (fit 0.25), off a mid lob 1 in 2, a Vibora off a deep lob always. Average value: Cuatro deep < Vibora deep. Default `rng` = always clean (old tests). `MinigameScene` passes `Math.random`.
+- Tests added (`camp.test.ts`). Tune the fit table `SMASH_FIT` / `SMASH_SPOILED_POINTS` if it feels too harsh. Stars thresholds (`camp.json`, 250/450/600) not changed, check if 600 is still reachable (6 rounds).
+
 ## v0.206 (15.12.2026): sound in time with the picture, FPS readout removed
 - Owner heard ball sounds (floor, glass, fence, net) slightly late in the browser. Measured with a Playwright probe (virtual clock, hooks on
   `AudioBufferSourceNode.start` and `setBall`): the game starts them within one frame of the ball event, so the rest is the audio device's

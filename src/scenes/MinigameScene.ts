@@ -537,7 +537,7 @@ export class MinigameScene extends Phaser.Scene {
       if (done) return;
       done = true;
       ring.clear();
-      const res = smashResult(this.hero, r, kind, tapMs);
+      const res = smashResult(this.hero, r, kind, tapMs, Math.random);
       const from = tapMs === null ? ballAt(Math.min(this.time.now - t0, r.closeMs * 1.15)) : ballAt(Math.max(0, Math.min(tapMs, r.closeMs * 1.15)));
       if (kind === 'vibora') this.heroView.stroke('ov');
       else this.heroView.smash(340);
