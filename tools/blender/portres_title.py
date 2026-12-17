@@ -13,7 +13,7 @@ edge), TAP TO PLAY band at y 1152. Keep the area behind the logo dark enough to 
 Usage (Blender 4.2+ / 5.x, or `pip install bpy`):
   blender -b -P portres_title.py -- --concept night --still 0 --out C:/portres/title
   blender -b -P portres_title.py -- --concept arena --out C:/portres/title            # the 180-frame loop as MP4
-  options: --res 720x1280  --samples 48  --frames 0-179  --cpu
+  options: --res 720x1280  --samples 48  --frames 0-179  --step 2  --png  --cpu
 """
 import math
 import os
@@ -34,7 +34,7 @@ N = 180  # loop length in frames; every motion has a period that divides N
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     a = {"concept": "night", "still": None, "out": os.path.abspath("title_out"), "res": (720, 1280), "samples": 48,
-         "frames": (0, N - 1), "cpu": False}
+         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False}
     i = 0
     while i < len(argv):
         k = argv[i]
@@ -53,8 +53,10 @@ def parse_args():
         elif k == "--frames":
             f0, f1 = v.split("-")
             a["frames"] = (int(f0), int(f1))
-        elif k == "--cpu":
-            a["cpu"] = True
+        elif k == "--step":
+            a["step"] = int(v)
+        elif k in ("--cpu", "--png"):
+            a[k[2:]] = True
             i += 1
             continue
         i += 2
@@ -1126,6 +1128,16 @@ def main():
         print("PorTres: wrote", sc.render.filepath, flush=True)
         return
     sc.frame_start, sc.frame_end = a["frames"]
+    sc.frame_step = a["step"]
+    if a["png"]:  # frames as PNG (previews, or to encode yourself)
+        if hasattr(sc.render.image_settings, "media_type"):
+            sc.render.image_settings.media_type = "IMAGE"
+        sc.render.image_settings.file_format = "PNG"
+        sc.render.image_settings.color_mode = "RGB"
+        sc.render.filepath = os.path.join(a["out"], f"{a['concept']}_####")
+        bpy.ops.render.render(animation=True)
+        print("PorTres: wrote frames to", a["out"], flush=True)
+        return
     if hasattr(sc.render.image_settings, "media_type"):
         sc.render.image_settings.media_type = "VIDEO"
     sc.render.image_settings.file_format = "FFMPEG"
