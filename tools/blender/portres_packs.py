@@ -33,6 +33,9 @@ BURSTS = {
     "epic": dict(col=(0.62, 0.25, 1.0), col2=(1.0, 0.7, 1.0), rays=14, sparks=70, rings=2, stars=0, power=1.3),
     "legendary": dict(col=(1.0, 0.66, 0.05), col2=(1.0, 0.95, 0.7), rays=20, sparks=110, rings=3, stars=12, power=1.7),
     "levelup": dict(col=(1.0, 0.78, 0.25), col2=(1.0, 1.0, 1.0), rays=16, sparks=80, rings=2, stars=24, power=1.5, rise=True),
+    # between games: GAME! (gold, behind the player) and GAME TO THEM (no flash: a cold breath, slow blue dust falling)
+    "gamewon": dict(col=(1.0, 0.62, 0.12), col2=(1.0, 0.92, 0.7), rays=12, sparks=60, rings=1, stars=10, power=1.25, rise=True),
+    "gamelost": dict(col=(0.3, 0.48, 0.95), col2=(0.62, 0.75, 1.0), rays=0, sparks=70, rings=0, stars=0, power=0.55, fall=True, core=0.0),
 }
 LIGHT_SCREEN = (0.933, 0.957, 1.0)  # the card screen's background (#eef4ff), the pack clip ends on it
 
@@ -557,7 +560,8 @@ def build_burst(kind, a):
         o = sphere("spk", rnd.uniform(0.012, 0.03), spark_m if k % 3 else spark_m2, seg=6)
         ang = rnd.uniform(0, math.tau)
         sp = rnd.uniform(1.2, 3.4) * pw
-        sparks.append(dict(o=o, d=Vector((math.cos(ang), 0, math.sin(ang))), sp=sp, t0=rnd.uniform(0, 0.08)))
+        sparks.append(dict(o=o, d=Vector((math.cos(ang), 0, math.sin(ang))), sp=sp, t0=rnd.uniform(0, 0.08),
+                           start=Vector((rnd.uniform(-1.9, 1.9), rnd.uniform(-0.3, 0.3), rnd.uniform(-0.6, 2.0))), fv=rnd.uniform(0.45, 1.0)))
     # stars (legendary, level up): little four-point glints that pop and twinkle
     stars = []
     star_m, star_s, _ = emission("star", col2, 0.0)
@@ -579,7 +583,7 @@ def build_burst(kind, a):
         c = math.exp(-t / 0.10)
         core.scale = [max(0.001, (0.1 + 0.32 * ease_out(t / 0.08)) * c ** 0.5)] * 3
         key(core, f, loc=False, rot=False, scale=True)
-        keyval(core_s, 12 * pw * c, f)
+        keyval(core_s, 12 * pw * c * B.get("core", 1.0), f)
         for r in rings:
             u = max(0.0, (f - r["t0"]) / FPS)
             s = 0.2 + 2.6 * ease_out(u / 0.7, 2) * (0.9 + 0.1 * pw)
@@ -600,10 +604,12 @@ def build_burst(kind, a):
             p = s["d"] * dist
             if B.get("rise"):
                 p += Vector((0, 0, 0.9 * u))
+            elif B.get("fall"):  # a cold drizzle of light: specks spread over the frame, sinking slowly
+                p = s["start"] + Vector((0.08 * math.sin(u * 5 + s["sp"]), 0, -s["fv"] * u))
             else:
                 p += Vector((0, 0, -0.6 * u * u))
             s["o"].location = p
-            s["o"].hide_render = u >= 1.0
+            s["o"].hide_render = u >= (2.0 if B.get("fall") else 1.0)
             s["o"].keyframe_insert("hide_render", frame=f)
             key(s["o"], f, rot=False)
         for st in stars:
@@ -679,7 +685,8 @@ def render_icon(kind, a):
     print(f"PorTres: icon_{kind} done -> {sc.render.filepath}", flush=True)
 
 
-ALL = ["icon_gear", "icon_premium", "pack_gear", "pack_premium", "burst_rare", "burst_epic", "burst_legendary", "burst_levelup"]
+ALL = ["icon_gear", "icon_premium", "pack_gear", "pack_premium", "burst_rare", "burst_epic", "burst_legendary", "burst_levelup",
+       "burst_gamewon", "burst_gamelost"]
 
 if __name__ == "__main__":
     a = parse()

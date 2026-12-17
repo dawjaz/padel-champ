@@ -17,6 +17,9 @@ export const ASSETS: { images: AssetEntry[]; audio: AssetEntry[] } = {
     { key: 'logo_bar', path: 'brand/logo_bar.png' },
     { key: 'brand_cracks', path: 'brand/cracks.png' },
     { key: 'start_bg', path: 'brand/start_bg.jpg' },
+    // The cutscenes between games: the finals arena from the start screen as a close-up, stands far out of focus (Blender,
+    // tools/blender/portres_title.py --concept arena --cut).
+    { key: 'cut_game_bg', path: 'cuts/game_backdrop.jpg' },
     // The packs as rendered in Blender (tools/blender/portres_packs.py): the shop and the face-down cards.
     ...['gear', 'premium'].map((k) => ({ key: `pack_icon_${k}`, path: `packs/icon_${k}.png` })),
     // Links to the PorTres social accounts (Settings); brand tiles built from design/social/.

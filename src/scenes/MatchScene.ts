@@ -38,7 +38,7 @@ import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
 import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
-import { loadCelebrationAudio, loadCoinToss, playCoinToss } from '../celebrationAudio';
+import { loadCelebrationAudio, loadCoinToss, loadGameCues, playCoinToss } from '../celebrationAudio';
 import { findRunOutContact, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
@@ -528,6 +528,7 @@ export class MatchScene extends Phaser.Scene {
       .setDepth(9995);
     this.menu.push(hint, sub);
     void loadCoinToss();
+    void loadGameCues();
   }
 
   private flipCoinAnimation(call: CoinFace): void {

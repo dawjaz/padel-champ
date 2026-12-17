@@ -6,7 +6,7 @@ import { getSave } from './save';
 export type Cue =
   | 'firework' | 'title_tour' | 'title_premier' | 'title_slam' | 'title_finals' | 'match_point' | 'respect' | 'reward' | 'newspaper'
   | 'spotlight' | 'cup_rise' | 'count_1' | 'count_2' | 'count_3' | 'count_4' | 'count_5' | 'hall_of_fame' | 'golden'
-  | 'coin_toss_a' | 'coin_toss_b';
+  | 'coin_toss_a' | 'coin_toss_b' | 'game_won_a' | 'game_won_b' | 'game_lost_a' | 'game_lost_b';
 
 const SINGLE: Array<Exclude<Cue, 'firework'>> = [
   'title_tour', 'title_premier', 'title_slam', 'title_finals', 'match_point', 'respect', 'reward', 'newspaper', 'spotlight', 'cup_rise',
@@ -55,6 +55,9 @@ export function loadCelebrationAudio(): Promise<void> {
   loading ??= Promise.all([...SINGLE, ...FIREWORKS].map((name) => loadOne(c, name))).then(() => undefined);
   return loading;
 }
+
+/** The sounds of the cutscenes between games (GAME! and GAME TO THEM, two of each); a match loads them at its start. */
+export const loadGameCues = (): Promise<void> => loadCues(['game_won_a', 'game_won_b', 'game_lost_a', 'game_lost_b']);
 
 /** Call while the toss menu is up, so the files are ready when the coin leaves the thumb. */
 export const loadCoinToss = (): Promise<void> => loadCues(COIN_TOSS);

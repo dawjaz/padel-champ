@@ -34,7 +34,7 @@ N = 180  # loop length in frames; every motion has a period that divides N
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     a = {"concept": "night", "still": None, "out": os.path.abspath("title_out"), "res": (720, 1280), "samples": 48,
-         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False}
+         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False, "cut": False}
     i = 0
     while i < len(argv):
         k = argv[i]
@@ -55,7 +55,7 @@ def parse_args():
             a["frames"] = (int(f0), int(f1))
         elif k == "--step":
             a["step"] = int(v)
-        elif k in ("--cpu", "--png"):
+        elif k in ("--cpu", "--png", "--cut"):
             a[k[2:]] = True
             i += 1
             continue
@@ -1111,6 +1111,24 @@ def build_brand(sc, a):
     post(sc, a, bloom=0.8, threshold=0.75, vig=0.48)
 
 
+# ------------------------------------------------------------------ the between-games backdrop (--cut)
+
+
+def cut_camera(sc):
+    """The same place as a close-up backdrop for the cutscenes between games: the camera low on the court, the stands far out of
+    focus, a warm pool of light where the player stands (in the game at 73 % of the height, the feet of the drawn player)."""
+    co = sc.camera
+    co.animation_data_clear()
+    co.location = (0.0, 1.0, 1.35)
+    look_at(co, (0.0, 8.0, 1.35))
+    cd = co.data
+    cd.lens = 40
+    cd.dof.use_dof = True
+    cd.dof.focus_distance = 6.5
+    cd.dof.aperture_fstop = 0.45
+    light("cut_pool", "SPOT", (0.0, 5.5, 6.5), (0.0, 7.5, 0.0), 1800, (1.0, 0.9, 0.75), size=1.2, spot=math.radians(30), blend=0.9)
+
+
 # ------------------------------------------------------------------ output
 
 
@@ -1118,12 +1136,14 @@ def main():
     a = parse_args()
     sc = setup(a)
     {"night": build_night, "arena": build_arena, "brand": build_brand}[a["concept"]](sc, a)
+    if a["cut"]:
+        cut_camera(sc)
     os.makedirs(a["out"], exist_ok=True)
     if a["still"] is not None:
         sc.frame_set(a["still"])
         sc.render.image_settings.file_format = "PNG"
         sc.render.image_settings.color_mode = "RGB"
-        sc.render.filepath = os.path.join(a["out"], f"title_{a['concept']}_{a['still']:03d}.png")
+        sc.render.filepath = os.path.join(a["out"], f"{'cut' if a['cut'] else 'title'}_{a['concept']}_{a['still']:03d}.png")
         bpy.ops.render.render(write_still=True)
         print("PorTres: wrote", sc.render.filepath, flush=True)
         return

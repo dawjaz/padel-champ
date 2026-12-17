@@ -10,8 +10,8 @@ import { SPORT } from './theme';
 import { T } from './i18n';
 import { loadCelebrationAudio, playCue } from './celebrationAudio';
 
-export type BurstName = 'rare' | 'epic' | 'legendary' | 'levelup';
-const BURSTS: BurstName[] = ['rare', 'epic', 'legendary', 'levelup'];
+export type BurstName = 'rare' | 'epic' | 'legendary' | 'levelup' | 'gamewon' | 'gamelost';
+const BURSTS: BurstName[] = ['rare', 'epic', 'legendary', 'levelup', 'gamewon', 'gamelost'];
 const PACKS = ['gear', 'premium'];
 
 export const packClipUrl = (pack: string): string => assetUrl(`packs/pack_${pack}.mp4`);
@@ -57,6 +57,26 @@ export function playBurst(scene: Phaser.Scene, name: BurstName, x: number, y: nu
   v.loadURL(url, true);
   v.play(false);
   return true;
+}
+
+/**
+ * A burst inside a cutscene: no dimming (the cutscene has its own backdrop), the light added at `depth` (behind the players).
+ * Returns the video (null when the clip is not there), so the caller can start its sound when the light really starts.
+ */
+export function playCutBurst(scene: Phaser.Scene, name: BurstName, x: number, y: number, size: number, depth: number): Phaser.GameObjects.Video | null {
+  const url = readyVideo(burstUrl(name));
+  if (!url) return null;
+  const v = scene.add.video(x, y).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
+  const k = 1 / (1 - 0.22), o = -0.22 * k * 255;
+  v.preFX?.addColorMatrix().set([k, 0, 0, 0, o, 0, k, 0, 0, o, 0, 0, k, 0, o, 0, 0, 0, 1, 0]);
+  v.preFX?.addVignette(0.5, 0.5, 0.5, 1.0);
+  v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(size, size));
+  const end = (): void => void scene.tweens.add({ targets: v, alpha: 0, duration: 240, onComplete: () => v.destroy() });
+  v.once(Phaser.GameObjects.Events.VIDEO_COMPLETE, end);
+  v.once(Phaser.GameObjects.Events.VIDEO_ERROR, end);
+  v.loadURL(url, true);
+  v.play(false);
+  return v;
 }
 
 /**
