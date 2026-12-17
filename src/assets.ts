@@ -28,6 +28,12 @@ export const ASSETS: { images: AssetEntry[]; audio: AssetEntry[] } = {
 /** The intro's rendered background (Blender, 540x960 H.264, no sound): fetched by BootScene outside the loader, see introVideo.ts. */
 export const INTRO_VIDEO = 'brand/intro_bg.mp4';
 
+/**
+ * The start screen's living background (Blender, tools/blender/portres_title.py --concept arena): a seamless 6 s loop, 540x960
+ * H.264, no sound. `start_bg.jpg` is its first frame, shown at once and kept when the video cannot play.
+ */
+export const START_VIDEO = 'brand/start_loop.mp4';
+
 /** The rendered backdrop of a city (Blender, tools/blender/portres_cities.py): 720x1280 JPG, loaded when its tournament starts. */
 export const cityBackdropPath = (city: string): string => `cities/city_${city.toLowerCase().replace(/ /g, '-')}.jpg`;
 export const cityBackdropKey = (city: string): string => `city_${city.toLowerCase().replace(/ /g, '-')}`;

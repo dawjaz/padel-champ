@@ -11,6 +11,7 @@ public/assets/
 ## Brand
 `public/assets/brand/`: the PorTres logo and its layers, the bar logo, intro and start-screen art (see `design/brand/README.md`).
 `brand/intro_bg.mp4` (v0.207): the intro's video background, our own Blender render (2026-12-16), no third-party material; sounds of the intro are the game's own (glass, `firework_1`).
+`brand/start_loop.mp4` + `brand/start_bg.jpg` (v0.218): the start screen's finals arena (seamless 6 s loop, 540x960, no sound) and its first frame (720x1280 still, also the fallback), our own Blender render from `tools/blender/portres_title.py --concept arena` (2026-12-17); the crowd, beams and boards are built in the script, no third-party material. They replace the drawn start background.
 `cities/city_<slug>.jpg` (v0.209): city backdrops of the tournament-start cutscene, our own Blender renders made with `tools/blender/portres_cities.py` (generic shapes, no third-party material).
 `packs/icon_<pack>.png` (v0.210), `packs/pack_<pack>.mp4` and `packs/burst_<rarity|levelup>.mp4` (v0.214): the foil packs, their opening clips and the reveal bursts, our own Blender renders (`tools/blender/portres_packs.py`, rendered by the owner).
 `season/season_start.mp4` (v0.215): the season-start globe, our own Blender render (`tools/blender/portres_season.py`); land from NOAA GLOBE (public domain) via the MIT-licensed `global-land-mask` package.
