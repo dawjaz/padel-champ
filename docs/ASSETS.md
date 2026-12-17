@@ -13,6 +13,7 @@ public/assets/
 `brand/intro_bg.mp4` (v0.207): the intro's video background, our own Blender render (2026-12-16), no third-party material; sounds of the intro are the game's own (glass, `firework_1`).
 `cities/city_<slug>.jpg` (v0.209): city backdrops of the tournament-start cutscene, our own Blender renders made with `tools/blender/portres_cities.py` (generic shapes, no third-party material).
 `packs/icon_<pack>.png` (v0.210), `packs/pack_<pack>.mp4` and `packs/burst_<rarity|levelup>.mp4` (v0.214): the foil packs, their opening clips and the reveal bursts, our own Blender renders (`tools/blender/portres_packs.py`, rendered by the owner).
+`season/season_start.mp4` (v0.215): the season-start globe, our own Blender render (`tools/blender/portres_season.py`); land from NOAA GLOBE (public domain) via the MIT-licensed `global-land-mask` package.
 `ceremony/ceremony_<division>.mp4` (v0.208, to come): title ceremony clips, our own Blender renders made with `tools/blender/portres_ceremony.py`; no third-party material.
 
 ## Adding an image

@@ -13,6 +13,7 @@ import { cityAccent, drawCup } from '../art/cupArt';
 import { lastTrophies } from '../career/cups';
 import { courtColour, drawWeekMap } from './weekMap';
 import { preloadCityBackdrop } from './CutsceneScene';
+import { playSeasonIntro } from '../fxVideo';
 
 /** The career hub: the week of the season, the events you can enter, partner, ranking. */
 /** The reason an event cannot be entered (English, from entryProblem), as the player's language, in capitals. */
@@ -42,7 +43,18 @@ export class CalendarScene extends Phaser.Scene {
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('skip-confirmed'));
     this.redraw();
-    this.time.delayedCall(250, () => showTip(this, 'career'));
+    // the first week of a season opens with its globe clip (once per season), then the usual tip
+    const tip = (): void => void this.time.delayedCall(250, () => showTip(this, 'career'));
+    const save = getSave();
+    const c = save.profile.career;
+    if (c.week === 1 && save.seasonIntro < c.season) {
+      const cities = new Set(Array.from({ length: WEEKS }, (_, i) => eventsOfWeek(i + 1).map((e) => e.city)).flat()).size;
+      if (playSeasonIntro(this, c.season, cities, tip)) {
+        updateSave((d) => ({ ...d, seasonIntro: c.season }));
+        return;
+      }
+    }
+    tip();
   }
 
   private label(x: number, y: number, str: string, size: number, color: number, originX = 0.5, display = false): Phaser.GameObjects.Text {
