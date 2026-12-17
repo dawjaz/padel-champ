@@ -36,7 +36,8 @@ Copy the files to `public/assets/packs/` (the game code for them comes with the 
 
 ## Season start (demo): `portres_season.py`
 The earth at night turns from the Americas to Europe and the calendar's 24 cities light up in their court colours (6 s, 540x960,
-no text; the game would add "SEASON N"). Land outlines and city positions are the game's own data, packed into the script.
+no text; the game would add "SEASON N"). City positions are the game's own data; the land is a whole-world mask from NOAA's GLOBE
+data (public domain, via the `global-land-mask` package), both packed into the script.
 
     blender -b -P portres_season.py -- --out ./season      # --samples 12 is enough (mostly light), --png --frames a-b
 
