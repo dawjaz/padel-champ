@@ -12,6 +12,7 @@ import { rivalTalk } from '../speech';
 import type { Appearance } from '../game/types';
 import { levelOf, levelProgress, type Reward } from '../career/profile';
 import { sfx } from '../audio';
+import { playBurst } from '../fxVideo';
 import { cupById as cupOf } from '../career/cups';
 import { cityAccent, drawCup } from '../art/cupArt';
 import { applyLightScreen, bakedShape, drawBar, drawCard, makeThemeButton, rewardRow, tcss, TC, themeText } from '../theme';
@@ -215,6 +216,7 @@ export class ResultScene extends Phaser.Scene {
       return;
     }
     let shown = levelOf(xpBefore);
+    let burstDone = false;
     this.tweens.addCounter({
       from: 0,
       to: 1,
@@ -229,6 +231,8 @@ export class ResultScene extends Phaser.Scene {
           shown = level;
           lvlText.setText(label(level, true)).setColor(tcss(TC.orange));
           this.tweens.add({ targets: lvlText, scale: 1.25, duration: 150, yoyo: true });
+          // the rendered level-up burst behind the line (once, at the first new level)
+          if (!burstDone) burstDone = playBurst(this, 'levelup', WIDTH / 2, y + 6, WIDTH * 0.9, [lvlText, bar]);
           sfx('win');
         }
       },

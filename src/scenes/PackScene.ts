@@ -7,6 +7,8 @@ import { HEIGHT, WIDTH } from '../config';
 import { SLOT_LABEL } from '../career/gear';
 import type { Drop } from '../career/packs';
 import { applyLightScreen, makeThemeButton, TC, themeText } from '../theme';
+import { packClip, playBurst, type BurstName } from '../fxVideo';
+import { playCue } from '../celebrationAudio';
 
 const RARITY_COLOR: Record<string, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
 const SHORT: Record<string, string> = { power: 'POW', spin: 'SPIN', technique: 'TECH', accuracy: 'ACC', stamina: 'STA', speed: 'SPD', defense: 'DEF' };
@@ -113,8 +115,14 @@ export class PackScene extends Phaser.Scene {
             const ic = this.add.graphics();
             drawGear(ic, d.item, 306, cy, 56);
             added.push(ic);
-            if (d.item.rarity !== 'common') burst(color, shine);
-            if (shine) this.cameras.main.flash(180, 255, 240, 170);
+            if (d.item.rarity !== 'common') {
+              // the rendered burst behind the card over a dimmed screen; the drawn ring and dots if it is missing
+              const shown = playBurst(this, d.item.rarity as BurstName, WIDTH / 2, cy, WIDTH, [g, ...added]);
+              if (!shown) {
+                burst(color, shine);
+                if (shine) this.cameras.main.flash(180, 255, 240, 170);
+              }
+            }
           }
           for (const o of added) (o as Phaser.GameObjects.GameObject & { setAlpha: (a: number) => unknown }).setAlpha(0);
           this.tweens.add({ targets: added, alpha: 1, duration: 160 });
@@ -139,7 +147,38 @@ export class PackScene extends Phaser.Scene {
     };
     if (cards.length === 0) next();
     this.input.on('pointerdown', (_p: unknown, over: unknown[]) => {
-      if (over.length === 0) next();
+      if (over.length === 0 && !this.clipOn) next();
     });
+    this.playOpening();
+  }
+
+  private clipOn = false;
+
+  /** The pack's opening clip over the cards (a tap skips it), then the cards. */
+  private playOpening(): void {
+    const url = packClip(this.opened.packId);
+    if (!url || this.opened.drops.length === 0) return;
+    this.clipOn = true;
+    const cover = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x02040c, 1).setDepth(1000);
+    const v = this.add.video(WIDTH / 2, HEIGHT / 2).setDepth(1001);
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    let over = false;
+    const finish = (): void => {
+      if (over) return;
+      over = true;
+      skip.destroy();
+      // the clip ends light; it melts into the card screen
+      this.tweens.add({ targets: [v, cover], alpha: 0, duration: 320, onComplete: () => { v.destroy(); cover.destroy(); this.clipOn = false; } });
+    };
+    v.once(Phaser.GameObjects.Events.VIDEO_COMPLETE, finish);
+    v.once(Phaser.GameObjects.Events.VIDEO_ERROR, finish);
+    v.once(Phaser.GameObjects.Events.VIDEO_LOCKED, finish);
+    // the tear (frame 52): a boom from the house sounds
+    this.time.delayedCall(1730, () => { if (!over) playCue('firework', 1.6); });
+    this.time.delayedCall(4000, finish);
+    const skip = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(1002).setInteractive();
+    skip.once('pointerdown', finish);
+    v.loadURL(url, true);
+    v.play(false);
   }
 }

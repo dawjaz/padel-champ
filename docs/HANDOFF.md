@@ -1,6 +1,13 @@
 # Handoff
 
-_Last updated: 2026-12-16 (v0.213: the Map fits weeks with six tournaments; v0.212: the city shows at every tournament start; v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+_Last updated: 2026-12-17 (v0.214: pack opening clips, rarity and level-up bursts (owner's renders); v0.213: the Map fits weeks with six tournaments; v0.212: the city shows at every tournament start; v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
+
+## v0.214 (17.12.2026): pack opening clips, rarity bursts, level-up burst (Blender list items 5 and 6)
+- Files (owner's renders of `tools/blender/portres_packs.py --all`, ~1.8 MB): `public/assets/packs/pack_gear.mp4`, `pack_premium.mp4` (540x960, 2.67 s), `burst_rare/epic/legendary/levelup.mp4` (540x540, 1.2 s, on black), and the owner's `icon_gear/premium.png` (cropped like ours).
+- `src/fxVideo.ts`: BootScene prefetches all six as blobs (`prefetchFxVideos`); `introVideo.ts` gained `readyVideo(url)` (a blob already there, no waiting). `playBurst(scene, name, x, y, size, above)`: the screen dims (scrim at depth 40), the burst plays over it with ADD blending (black = nothing) at depth 41, `above` (the card or the level line) is raised to 42; a colour matrix crushes the render's dark grey glow to black (black point 0.22) and a vignette fades the square's edges (both WebGL preFX), so only the light shows; never longer than 1.7 s.
+- `PackScene`: the pack's clip (by `packId`) plays full screen over the cards (cover + video at depth 1000+; a tap skips; taps do not reveal cards while it plays), a boom (`playCue('firework')`) at the tear (1.73 s), then it fades into the card screen. A rare, epic or legendary reveal plays its burst behind the card; without the video the drawn ring and dots (and the flash for epic/legendary) as before.
+- `ResultScene`: the first new level in the XP bar plays `levelup` behind the "LEVEL UP!" line and the bar.
+- Checked in headless Chrome: clip, fade to the cards, legendary reveal, level-up burst. Not yet on a phone.
 
 ## v0.213 (16.12.2026): the Map in weeks with five or six tournaments
 - Week 24 (six events) pushed the Season Finals card off the screen and the footer ran over the fifth card. The list now takes its row step from the number of events (58 px up to four, 52 px for five, 43 px for six); up to four events looks as before.

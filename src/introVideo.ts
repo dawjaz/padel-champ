@@ -4,6 +4,8 @@
 // scene plays its drawn version.
 
 const cache = new Map<string, Promise<string | null>>();
+/** Videos already fetched (url -> blob URL), for code that cannot wait. */
+const ready = new Map<string, string>();
 let canPlay: boolean | null = null;
 
 function playsMp4(): boolean {
@@ -30,7 +32,9 @@ export function prefetchVideo(url: string): Promise<string | null> {
         const blob = await res.blob();
         // a dev server answers a missing file with the index page: only a video counts
         if (blob.type && !blob.type.startsWith('video/')) return null;
-        return URL.createObjectURL(blob);
+        const blobUrl = URL.createObjectURL(blob);
+        ready.set(url, blobUrl);
+        return blobUrl;
       } catch {
         return null;
       }
@@ -38,6 +42,11 @@ export function prefetchVideo(url: string): Promise<string | null> {
     cache.set(url, p);
   }
   return p;
+}
+
+/** The blob URL of `url` if it has been fetched already, else null (no waiting). */
+export function readyVideo(url: string): string | null {
+  return ready.get(url) ?? null;
 }
 
 /** The blob URL of `url` if it is ready within `ms` (null if not fetched yet, missing or late). */
