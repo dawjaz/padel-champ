@@ -34,6 +34,12 @@ sparks pour out, the picture flashes to the light card screen) and reveal bursts
 
 Copy the files to `public/assets/packs/` (the game code for them comes with the files).
 
+## Season start (demo): `portres_season.py`
+The earth at night turns from the Americas to Europe and the calendar's 24 cities light up in their court colours (6 s, 540x960,
+no text; the game would add "SEASON N"). Land outlines and city positions are the game's own data, packed into the script.
+
+    blender -b -P portres_season.py -- --out ./season      # --samples 12 is enough (mostly light), --png --frames a-b
+
 ## Intro: `intro/`
 `intro_scene.py` (scene, with `common.py`) renders the frames; `post_intro.py` (OpenCV, with `fx.py`) grades them and, with
 `NOLOGO=1`, makes the background used by the game (`public/assets/brand/intro_bg.mp4`; the logo is animated in code):
