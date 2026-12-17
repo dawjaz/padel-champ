@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { SPECIALS } from '../game/catalog';
-import { WIDTH } from '../config';
+import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import { getSave, updateSave } from '../save';
 import { adLabel } from '../ads';
 import { leaveWithAd, noteTournamentEnd, watchAd } from '../adFlow';
@@ -12,7 +12,8 @@ import { rivalTalk } from '../speech';
 import type { Appearance } from '../game/types';
 import { levelOf, levelProgress, type Reward } from '../career/profile';
 import { sfx } from '../audio';
-import { playBurst } from '../fxVideo';
+import { playBurst, playCutBurst } from '../fxVideo';
+import { SPORT } from '../theme';
 import { cupById as cupOf } from '../career/cups';
 import { cityAccent, drawCup } from '../art/cupArt';
 import { applyLightScreen, bakedShape, drawBar, drawCard, makeThemeButton, rewardRow, tcss, TC, themeText } from '../theme';
@@ -53,11 +54,14 @@ export class ResultScene extends Phaser.Scene {
     const text = (y: number, s: string, size: number, color: number, display = true, align: 'center' | 'left' = 'center'): Phaser.GameObjects.Text =>
       themeText(this, WIDTH / 2, y, s, { size, color, font: display ? 'display' : 'body', align });
 
-    // Big result banner
-    const ban = this.add.graphics().setPosition(30, 52);
-    drawCard(ban, WIDTH - 60, 84, { radius: 22, fill: won ? TC.gold : TC.white, shadow: 5 });
+    // Big result banner: the broadcast header in the Blender look (the arena for a win, the cold tunnel for a loss); the old card
+    // when the pictures are not there
     const retired = this.outcome.retired === true;
-    text(94, won ? 'YOU WIN!' : retired ? 'RETIRED' : 'YOU LOSE', 46, won ? TC.navy : 0xc62828);
+    if (!this.broadcastHeader(won, retired)) {
+      const ban = this.add.graphics().setPosition(30, 52);
+      drawCard(ban, WIDTH - 60, 84, { radius: 22, fill: won ? TC.gold : TC.white, shadow: 5 });
+      text(94, won ? 'YOU WIN!' : retired ? 'RETIRED' : 'YOU LOSE', 46, won ? TC.navy : 0xc62828);
+    }
     // Score
     const sc = this.add.graphics().setPosition(WIDTH / 2 - 80, 156);
     drawCard(sc, 160, 78, { radius: 18 });
@@ -170,6 +174,48 @@ export class ResultScene extends Phaser.Scene {
       small(WIDTH / 2 - 64, 510, 120, 48, 'HERO', 'CharacterScene');
       makeThemeButton(this, WIDTH / 2 + 64, 510, 120, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 15);
     }
+  }
+
+  /**
+   * The whole screen in the Blender look: the rendered arena (a win) or the players' tunnel, cold and grey (a loss) as the backdrop,
+   * the result on top in the ceremonies' type (gold for a win) with the light behind it (a gold burst, or the cold drizzle), and
+   * everything else (score, rewards, level, buttons) on a light, slightly see-through panel floating over the picture, so the
+   * light-theme cards and texts read as before. False without the pictures (the old light screen then).
+   */
+  private broadcastHeader(won: boolean, retired: boolean): boolean {
+    const key = won ? 'cut_game_bg' : 'cut_tunnel';
+    if (!this.textures.exists(key)) return false;
+    const TOP = 146;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, key);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.04);
+    this.tweens.add({ targets: img, scale: cover * 1.1, duration: 12000, ease: 'Sine.easeOut' });
+    if (!won) img.preFX?.addColorMatrix().saturate(-0.5);
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, won ? 0.28 : 0.5).setOrigin(0, 0);
+    // the panel: light like the rest of the game's screens, a touch see-through, a soft shadow; it slides up into place
+    const panel = this.add.graphics();
+    panel.fillStyle(0x000000, 0.28).fillRoundedRect(12, TOP + 6, WIDTH - 24, HEIGHT - TOP - 8, 22);
+    panel.fillStyle(0xeef4ff, 0.93).fillRoundedRect(10, TOP, WIDTH - 20, HEIGHT - TOP - 6, 22);
+    panel.lineStyle(2, won ? 0xf5c542 : 0x9fb3d1, 1).strokeRoundedRect(10, TOP, WIDTH - 20, HEIGHT - TOP - 6, 22);
+    panel.y = 24;
+    panel.alpha = 0;
+    this.tweens.add({ targets: panel, y: 0, alpha: 1, duration: 320, ease: 'Cubic.easeOut' });
+    const mask = this.add.rectangle(0, 0, WIDTH, TOP, 0xffffff).setOrigin(0, 0).setVisible(false).createGeometryMask();
+    const v = playCutBurst(this, won ? 'gamewon' : 'gamelost', WIDTH / 2, 78, won ? 330 : 360, 1);
+    v?.setMask(mask);
+    const t = this.add
+      .text(WIDTH / 2, 78, T(won ? 'YOU WIN!' : retired ? 'RETIRED' : 'YOU LOSE'), { fontFamily: SPORT, fontStyle: 'italic', resolution: HD_SCALE, fontSize: '58px', color: '#ffffff', padding: { x: 10, y: 4 } })
+      .setOrigin(0.5)
+      .setDepth(2)
+      .setShadow(0, 3, '#000000', 12, false, true)
+      .setScale(1.15)
+      .setAlpha(0);
+    if (won) t.setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+    else t.setTint(0xffffff, 0xffffff, 0xc9d8f2, 0xc9d8f2);
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 340, delay: 120, ease: 'Cubic.easeOut' });
+    const rule = this.add.rectangle(WIDTH / 2, 116, 200, 2, won ? 0xf5c542 : 0x9fb3d1).setDepth(2).setScale(0, 1);
+    this.tweens.add({ targets: rule, scaleX: 1, delay: 260, duration: 380, ease: 'Cubic.easeOut' });
+    return true;
   }
 
   /** A gold card over the screen: a special shot was unlocked (it goes by itself, or with a touch). */

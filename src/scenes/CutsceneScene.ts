@@ -228,15 +228,16 @@ export class CutsceneScene extends Phaser.Scene {
     return true;
   }
 
-  /** The walk-on: the players' tunnel, the bright arena at its end, drifting closer. False without the picture. */
-  private tunnelBackdrop(): boolean {
+  /** The players' tunnel, the bright arena at its end, drifting closer (the walk-on); `cold`: darker, greyer (walking off). */
+  private tunnelBackdrop(cold = false): boolean {
     if (!this.textures.exists('cut_tunnel')) return false;
     const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_tunnel').setDepth(1.5).setAlpha(0);
     const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
     img.setScale(cover * 1.02);
     this.tweens.add({ targets: img, alpha: 1, duration: 220 });
     this.tweens.add({ targets: img, scale: cover * 1.12, duration: this.len + 400, ease: 'Sine.easeIn' });
-    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.2).setOrigin(0, 0).setDepth(1.6);
+    if (cold) img.preFX?.addColorMatrix().saturate(-0.5);
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, cold ? 0x07142e : 0x050b1a, cold ? 0.5 : 0.2).setOrigin(0, 0).setDepth(1.6);
     return true;
   }
 
@@ -504,7 +505,8 @@ export class CutsceneScene extends Phaser.Scene {
         break;
       }
       case 'matchWon:jump': {
-        this.crowd(14);
+        const lit = this.gameBackdrop(true);
+        if (!lit) this.crowd(14);
         const [a, b] = pair();
         a.play(fistSteps(true)).hop(46, 420, this.at(100));
         b?.play(fistSteps(true)).hop(46, 420, this.at(220));
@@ -513,13 +515,22 @@ export class CutsceneScene extends Phaser.Scene {
           b?.hop(30, 360, 80);
         });
         this.confetti(60);
-        this.caption('MATCH WON!', names);
-        sfx('win');
+        if (lit) {
+          const v = playCutBurst(this, 'matchwon', WIDTH / 2, 300, WIDTH * 1.45, 10);
+          this.withLight(v, () => {
+            playCue('match_won', 0.95);
+            this.broadcastCaption(T('MATCH WON!'), names, 100).setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+          });
+        } else {
+          this.caption('MATCH WON!', names);
+          sfx('win');
+        }
         break;
       }
       case 'matchWon:handshake':
       case 'matchLost:handshake': {
         const won = d.occasion === 'matchWon';
+        const lit = this.gameBackdrop(won);
         const a = this.actor(hero, 40, 440, 190);
         const o = opp[0] ? this.actor(opp[0], WIDTH - 40, 440, 190) : null;
         a.walkTo(138, this.at(600), 440, () => a.to(HAND_OUT, 200));
@@ -528,12 +539,20 @@ export class CutsceneScene extends Phaser.Scene {
           a.to(POSES.ready, 300);
           o?.to(POSES.ready, 300);
         });
-        this.caption(won ? 'WELL PLAYED' : 'NEXT TIME', won ? 'a handshake at the net' : 'they were better today', won ? '#ffe066' : '#ffffff', 700);
-        sfx(won ? 'win' : 'lose');
+        if (lit) {
+          playCue(won ? 'handshake_won' : 'handshake_lost', 0.85);
+          const t = this.broadcastCaption(T(won ? 'WELL PLAYED' : 'NEXT TIME'), T(won ? 'a handshake at the net' : 'they were better today'), 700);
+          if (won) t.setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+        } else {
+          this.caption(won ? 'WELL PLAYED' : 'NEXT TIME', won ? 'a handshake at the net' : 'they were better today', won ? '#ffe066' : '#ffffff', 700);
+          sfx(won ? 'win' : 'lose');
+        }
         break;
       }
       case 'matchLost:walkoff':
       case 'earlyExit:walkoff': {
+        // off the court and into the tunnel, heads down; the tunnel cold and dark, a drizzle of cold light
+        const lit = this.tunnelBackdrop(true);
         const [a, b] = pair(450, 200, 'back');
         a.to(HEAD_DOWN, 400);
         b?.to(HEAD_DOWN, 500);
@@ -542,16 +561,32 @@ export class CutsceneScene extends Phaser.Scene {
           b?.walkTo(b.x + 40, this.at(1600), 420);
         });
         const exit = d.occasion === 'earlyExit';
-        this.caption(exit ? 'OUT OF THE TOURNAMENT' : 'MATCH LOST', exit ? (c.event ?? '') : names, '#ff9a6a', 500);
-        sfx('lose');
+        const title = exit ? 'OUT OF THE TOURNAMENT' : 'MATCH LOST';
+        const sub = exit ? (c.event ?? '') : names;
+        if (lit) {
+          const v = playCutBurst(this, 'gamelost', WIDTH / 2, 290, WIDTH * 1.1, 10);
+          this.withLight(v, () => {
+            playCue('match_lost', 0.85);
+            this.broadcastCaption(T(title), sub, 300);
+          });
+        } else {
+          this.caption(title, sub, '#ff9a6a', 500);
+          sfx('lose');
+        }
         break;
       }
       case 'earlyExit:rain': {
+        const lit = this.gameBackdrop(false);
         this.rain();
         const a = this.actor(hero, WIDTH / 2, 470, 250);
         a.to(HEAD_DOWN, 500);
-        this.caption('NOT OUR DAY', c.event ?? '', '#a9c6ff', 600);
-        sfx('lose');
+        if (lit) {
+          playCue('rain_out', 0.85);
+          this.broadcastCaption(T('NOT OUR DAY'), c.event ?? '', 600);
+        } else {
+          this.caption('NOT OUR DAY', c.event ?? '', '#a9c6ff', 600);
+          sfx('lose');
+        }
         break;
       }
       case 'champion:lift': {

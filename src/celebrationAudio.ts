@@ -7,7 +7,7 @@ export type Cue =
   | 'firework' | 'title_tour' | 'title_premier' | 'title_slam' | 'title_finals' | 'match_point' | 'respect' | 'reward' | 'newspaper'
   | 'spotlight' | 'cup_rise' | 'count_1' | 'count_2' | 'count_3' | 'count_4' | 'count_5' | 'hall_of_fame' | 'golden'
   | 'coin_toss_a' | 'coin_toss_b' | 'game_won_a' | 'game_won_b' | 'game_lost_a' | 'game_lost_b'
-  | 'faceoff' | 'versus' | 'walk_on';
+  | 'faceoff' | 'versus' | 'walk_on' | 'match_won' | 'handshake_won' | 'handshake_lost' | 'match_lost' | 'rain_out';
 
 const SINGLE: Array<Exclude<Cue, 'firework'>> = [
   'title_tour', 'title_premier', 'title_slam', 'title_finals', 'match_point', 'respect', 'reward', 'newspaper', 'spotlight', 'cup_rise',
@@ -60,8 +60,9 @@ export function loadCelebrationAudio(): Promise<void> {
 /** Before a match: the face-off's slow rise, the VS clash and the walk-on (loaded on the bracket screen, before they are needed). */
 export const loadPreMatchCues = (): Promise<void> => loadCues(['faceoff', 'versus', 'walk_on']);
 
-/** The sounds of the cutscenes between games (GAME! and GAME TO THEM, two of each); a match loads them at its start. */
-export const loadGameCues = (): Promise<void> => loadCues(['game_won_a', 'game_won_b', 'game_lost_a', 'game_lost_b']);
+/** The sounds of the cutscenes between games (GAME! and GAME TO THEM, two of each) and after the match; loaded at the match's start. */
+export const loadGameCues = (): Promise<void> =>
+  loadCues(['game_won_a', 'game_won_b', 'game_lost_a', 'game_lost_b', 'match_won', 'handshake_won', 'handshake_lost', 'match_lost', 'rain_out']);
 
 /** Call while the toss menu is up, so the files are ready when the coin leaves the thumb. */
 export const loadCoinToss = (): Promise<void> => loadCues(COIN_TOSS);

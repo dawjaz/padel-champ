@@ -35,6 +35,8 @@ BURSTS = {
     "levelup": dict(col=(1.0, 0.78, 0.25), col2=(1.0, 1.0, 1.0), rays=16, sparks=80, rings=2, stars=24, power=1.5, rise=True),
     # between games: GAME! (gold, behind the player) and GAME TO THEM (no flash: a cold breath, slow blue dust falling)
     "gamewon": dict(col=(1.0, 0.62, 0.12), col2=(1.0, 0.92, 0.7), rays=12, sparks=60, rings=1, stars=10, power=1.25, rise=True),
+    # after the match: MATCH WON!, the gold burst of a game one size bigger (more rays, rings, stars, sparks rising)
+    "matchwon": dict(col=(1.0, 0.68, 0.14), col2=(1.0, 0.96, 0.82), rays=22, sparks=130, rings=3, stars=30, power=1.9, rise=True),
     # before the match: VS, our orange against their blue, rays of both colours clashing
     "versus": dict(col=(1.0, 0.45, 0.1), col2=(0.3, 0.6, 1.0), rays=16, sparks=80, rings=1, stars=0, power=1.35),
     "gamelost": dict(col=(0.3, 0.48, 0.95), col2=(0.62, 0.75, 1.0), rays=0, sparks=70, rings=0, stars=0, power=0.55, fall=True, core=0.0),
@@ -688,7 +690,7 @@ def render_icon(kind, a):
 
 
 ALL = ["icon_gear", "icon_premium", "pack_gear", "pack_premium", "burst_rare", "burst_epic", "burst_legendary", "burst_levelup",
-       "burst_gamewon", "burst_gamelost", "burst_versus"]
+       "burst_gamewon", "burst_gamelost", "burst_versus", "burst_matchwon"]
 
 if __name__ == "__main__":
     a = parse()

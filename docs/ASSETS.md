@@ -16,6 +16,8 @@ public/assets/
 `audio/celebration/game_won_a/b.mp3`, `game_lost_a/b.mp3` (v0.220): our own, from `tools/make_celebration_sounds.py`: FluidR3 GM (MIT) bell and celesta, our synthesis, the game's own recordings (`flat_01`, `glass_hard_01`, `crowd_game_01`, `crowd_ooh_soft_01`).
 `cuts/tunnel.jpg`, `packs/burst_versus.mp4` (v0.221): the players' tunnel (`tools/blender/portres_cuts.py`) and the VS clash (`portres_packs.py`), our own Blender renders, 2026-12-17; no third-party material.
 `audio/celebration/faceoff.mp3`, `versus.mp3`, `walk_on.mp3` (v0.221): our own, from `tools/make_celebration_sounds.py` (FluidR3 GM, MIT; our synthesis; the game's own recordings `crowd_game_01`, `crowd_ooh_01`, `flat_01`).
+`packs/burst_matchwon.mp4` (v0.222): the match-won burst, our own Blender render (`portres_packs.py`), 2026-12-17.
+`audio/celebration/match_won.mp3`, `handshake_won.mp3`, `handshake_lost.mp3`, `match_lost.mp3`, `rain_out.mp3` (v0.222): our own, from `tools/make_celebration_sounds.py` (FluidR3 GM, MIT; our synthesis; the game's own recordings `flat_01`, `crowd_game_01`, `crowd_ooh_soft_01`).
 `cities/city_<slug>.jpg` (v0.209): city backdrops of the tournament-start cutscene, our own Blender renders made with `tools/blender/portres_cities.py` (generic shapes, no third-party material).
 `packs/icon_<pack>.png` (v0.210), `packs/pack_<pack>.mp4` and `packs/burst_<rarity|levelup>.mp4` (v0.214): the foil packs, their opening clips and the reveal bursts, our own Blender renders (`tools/blender/portres_packs.py`, rendered by the owner).
 `season/season_start.mp4` (v0.215): the season-start globe, our own Blender render (`tools/blender/portres_season.py`); land from NOAA GLOBE (public domain) via the MIT-licensed `global-land-mask` package.

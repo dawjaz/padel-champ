@@ -532,3 +532,42 @@ y = mix(2.9, [
     (1.2, stereo(whoosh(0.7, 150, 2400, 2.2)), 0.15),
 ])
 save('walk_on', y, 0.84, 0.6)
+
+# ---------- after the match (the same padel stingers as between games, one size bigger) ----------
+
+# match_won (the jump): rising air, the racket's crack and a deep hit, a long glass sparkle up, a bell, the whole hall roars.
+m = music([(BELLS, 0.36, 2.4, [74, 86], 96), (CELESTA, 0.4, 1.8, [90, 93], 60)], 3.0, 0.4)
+y = mix(3.6, [
+    (0.0, stereo(whoosh(0.4, 240, 4600, 2.6)), 0.36),
+    (0.36, stereo(HIT, 0.0), 1.0),
+    (0.36, stereo(boom(1.0, 1.4, 70, 32)), 1.0),
+    (0.40, sparkle(0.0, [74, 78, 81, 86, 90, 93, 98], 0.04, 2.0), 0.34),
+    (0.36, m, 0.42),
+    (0.42, crowd(3.2, [(0, 0), (0.2, 1), (2.0, 0.8), (3.2, 0)]), 0.72),
+])
+save('match_won', reverb(y, HALL, 0.18)[:n_(3.6)], 0.92, 0.9)
+
+# handshake_won / handshake_lost: the players meet at the net; warm applause rising (won: a soft bell on top; lost: quieter, darker).
+y = mix(3.0, [(0.1, crowd(2.9, [(0, 0), (0.6, 0.8), (1.8, 1.0), (2.9, 0)], False), 0.8),
+              (0.7, music([(BELLS, 0.0, 1.8, 74, 70), (SLOW, 0.0, 2.0, [62, 66, 69], 48)], 2.2, 0.4), 0.4)])
+save('handshake_won', y, 0.72, 0.7)
+y = mix(3.0, [(0.1, filt(crowd(2.9, [(0, 0), (0.7, 0.7), (1.8, 0.8), (2.9, 0)], False), 'low', 2400), 0.7),
+              (0.6, music([(SLOW, 0.0, 2.2, [50, 57, 62], 50), (PIANO, 0.2, 1.4, [62, 69], 40)], 2.4, 0.42), 0.45)])
+save('handshake_lost', y, 0.6, 0.7)
+
+# match_lost (the walk-off): a longer, lower sinking chord like a tape stopping, two slow thuds, the stands' sigh dying away.
+ch = music(chord(0.0, 2.0, [(STR, [45, 52, 57, 60]), (BRASS, [52, 57]), (BASS, [33])], 82), 2.1, 0.3)
+y = mix(3.4, [
+    (0.0, tape_stop(ch, 1.6), 0.8),
+    (0.9, stereo(boom(0.7, 0.9, 54, 28)), 0.45), (1.5, stereo(boom(0.5, 0.9, 50, 26)), 0.3),
+    (0.15, sigh(2.6, [(0, 0), (0.3, 1), (1.6, 0.6), (2.6, 0)], 1.08), 0.5),
+])
+save('match_lost', reverb(y, HALL, 0.2)[:n_(3.4)], 0.66, 1.0)
+
+# rain_out (out of the tournament, in the rain): soft rain on the court, a low held minor chord, one distant thud.
+r = filt(rng.standard_normal((n_(3.4), 2)), 'band', [700, 7000]) * 0.5 + filt(rng.standard_normal((n_(3.4), 2)), 'low', 500) * 0.8
+drops = place(3.4, [(rng.uniform(0, 3.2), stereo(filt(noise(0.03), 'band', [1500, 6000]) * decay(0.03, 0.006), rng.uniform(-0.9, 0.9)), rng.uniform(0.2, 0.6)) for _ in range(90)])
+t = np.arange(n_(3.4)) / SR
+rain = (r / np.abs(r).max() * 0.6 + drops / (np.abs(drops).max() + 1e-9) * 0.4) * np.interp(t, [0, 0.4, 2.6, 3.4], [0, 1, 1, 0])[:, None]
+m = music([(SLOW, 0.2, 2.8, [45, 52, 57, 60], 58), (PIANO, 0.5, 2.0, [57, 60, 64], 40), (TIMP, 1.2, 0.8, 33, 50)], 3.2, 0.45)
+save('rain_out', mix(3.4, [(0.0, rain, 0.5), (0.0, m, 0.6)]), 0.6, 0.9)
