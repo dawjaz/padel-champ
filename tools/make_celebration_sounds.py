@@ -493,3 +493,42 @@ y = mix(2.7, [
 ])
 save('game_lost_b', y, 0.78, 0.5)
 
+
+# ---------- before the match: the rival's chat, VS, the walk-on ----------
+
+# faceoff: the rival has spoken, the match is coming. A slow rise under the face-off screen (about 7 s, faded when the player taps
+# to start): a low drone swelling, the stands murmuring far away and coming closer, a heartbeat, a timpani roll growing, and a
+# chord left hanging (an open fifth, no resolution) for the first ball. (The owner did not want sounds on the typed letters.)
+notes = [(BASS, 0.0, 7.2, 38, 70), (SLOW, 0.0, 7.2, [50, 57], 58), (SLOW, 2.2, 5.0, [62], 52), (CHOIR, 3.6, 3.6, [57, 62], 46)] + \
+    roll(2.6, 3.0, 38, 18, 78) + [(SLOW, 5.6, 1.8, [45, 57, 64], 66), (STR, 5.6, 1.8, [69, 76], 54)]
+m = music(notes, 7.4, 0.45)
+t = np.arange(len(m)) / SR
+m = m * np.interp(t, [0, 1.0, 4.0, 5.6, 6.6, 7.4], [0.25, 0.45, 0.75, 1.0, 0.9, 0.0])[:, None]
+murmur = filt(crowd(7.4, [(0, 0), (1.5, 0.3), (4.5, 0.7), (6.2, 1.0), (7.4, 0)]), 'low', 1100)
+hb = stereo(boom(0.6, 0.35, 56, 36))
+beats = [(at, hb, g) for at, g in ((1.0, 0.25), (1.24, 0.18), (2.4, 0.32), (2.64, 0.24), (3.7, 0.42), (3.94, 0.32), (4.85, 0.5), (5.09, 0.4))]
+y = mix(7.6, [(0.0, m, 0.75), (0.0, murmur, 0.32), (3.0, stereo(whoosh(3.0, 120, 1600, 2.8)), 0.08)] + beats)
+save('faceoff', y[:n_(7.5)], 0.72, 1.4)
+
+# versus: two rushes of air from left and right meet in a metallic clang over a deep hit; the stands go "ooh".
+OOH = load('crowd_ooh_01.wav')
+clang = disc_ring(520, 1.6, 0.42)
+clang = np.stack([clang, np.r_[np.zeros(n_(0.004)), clang[:-n_(0.004)]]], 1)
+y = mix(2.4, [
+    (0.0, stereo(whoosh(0.38, 220, 3600, 2.4), -0.85), 0.32),
+    (0.0, stereo(whoosh(0.38, 240, 3800, 2.4), 0.85), 0.32),
+    (0.36, clang, 0.55),
+    (0.36, stereo(boom(1.0, 1.1, 70, 32)), 0.9),
+    (0.40, stereo(HIT, 0.0), 0.35),
+    (0.5, stereo(OOH, 0.0), 0.35),
+])
+save('versus', reverb(y, HALL, 0.22)[:n_(2.4)], 0.9, 0.6)
+
+# walk_on: out of the tunnel: two heartbeats, the stands rise to a roar as the players step into the light.
+hb = stereo(boom(0.6, 0.35, 60, 38))
+y = mix(2.9, [
+    (0.05, hb, 0.55), (0.27, hb, 0.4), (0.85, hb, 0.6), (1.07, hb, 0.45),
+    (0.0, crowd(2.9, [(0, 0), (0.6, 0.25), (1.5, 0.8), (2.2, 1.0), (2.9, 0)]), 0.7),
+    (1.2, stereo(whoosh(0.7, 150, 2400, 2.2)), 0.15),
+])
+save('walk_on', y, 0.84, 0.6)

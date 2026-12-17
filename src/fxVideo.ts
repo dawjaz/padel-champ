@@ -10,8 +10,8 @@ import { SPORT } from './theme';
 import { T } from './i18n';
 import { loadCelebrationAudio, playCue } from './celebrationAudio';
 
-export type BurstName = 'rare' | 'epic' | 'legendary' | 'levelup' | 'gamewon' | 'gamelost';
-const BURSTS: BurstName[] = ['rare', 'epic', 'legendary', 'levelup', 'gamewon', 'gamelost'];
+export type BurstName = 'rare' | 'epic' | 'legendary' | 'levelup' | 'gamewon' | 'gamelost' | 'versus';
+const BURSTS: BurstName[] = ['rare', 'epic', 'legendary', 'levelup', 'gamewon', 'gamelost', 'versus'];
 const PACKS = ['gear', 'premium'];
 
 export const packClipUrl = (pack: string): string => assetUrl(`packs/pack_${pack}.mp4`);

@@ -213,6 +213,49 @@ export class CutsceneScene extends Phaser.Scene {
     return true;
   }
 
+  /** VS: the arena close-up, our side washed warm orange, theirs cool blue. False without the picture. */
+  private versusBackdrop(): boolean {
+    if (!this.textures.exists('cut_game_bg')) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_game_bg').setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.04);
+    this.tweens.add({ targets: img, alpha: 1, duration: 200 });
+    this.tweens.add({ targets: img, scale: cover * 1.09, duration: this.len + 400, ease: 'Sine.easeOut' });
+    const wash = this.add.graphics().setDepth(1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    wash.fillGradientStyle(0xff6a10, 0x1f5fd6, 0xff6a10, 0x1f5fd6, 0.42, 0.42, 0.42, 0.42).fillRect(0, 0, WIDTH, HEIGHT);
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.25).setOrigin(0, 0).setDepth(1.55);
+    this.tweens.add({ targets: wash, alpha: 1, duration: 300 });
+    return true;
+  }
+
+  /** The walk-on: the players' tunnel, the bright arena at its end, drifting closer. False without the picture. */
+  private tunnelBackdrop(): boolean {
+    if (!this.textures.exists('cut_tunnel')) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_tunnel').setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.02);
+    this.tweens.add({ targets: img, alpha: 1, duration: 220 });
+    this.tweens.add({ targets: img, scale: cover * 1.12, duration: this.len + 400, ease: 'Sine.easeIn' });
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.2).setOrigin(0, 0).setDepth(1.6);
+    return true;
+  }
+
+  /** Runs `fn` once when the rendered light `v` really starts (a video can take a moment), 0.7 s at most; at once without a video. */
+  private withLight(v: Phaser.GameObjects.Video | null, fn: () => void): void {
+    let fired = false;
+    const fire = (): void => {
+      if (fired || this.over) return;
+      fired = true;
+      this.events.off(Phaser.Scenes.Events.UPDATE, tick);
+      fn();
+    };
+    const tick = (): void => {
+      if (!v || !v.active || v.getCurrentTime() > 0) fire();
+    };
+    this.events.on(Phaser.Scenes.Events.UPDATE, tick);
+    this.time.delayedCall(700, fire);
+  }
+
   /**
    * GAME! / GAME TO THEM in the house style: the rendered light behind the players (gold burst, or a cold drizzle), the broadcast
    * title and a sound of the ceremonies' family (two takes of each, `take`). Without the backdrop: the old caption and sound.
@@ -225,20 +268,11 @@ export class CutsceneScene extends Phaser.Scene {
     }
     const v = won ? playCutBurst(this, 'gamewon', WIDTH / 2, 330, WIDTH * 1.25, 10) : playCutBurst(this, 'gamelost', WIDTH / 2, 290, WIDTH * 1.1, 10);
     // the sound and the title start with the light (a video can take a moment to start), 0.7 s at most
-    let fired = false;
-    const fire = (): void => {
-      if (fired || this.over) return;
-      fired = true;
-      this.events.off(Phaser.Scenes.Events.UPDATE, tick);
+    this.withLight(v, () => {
       playCue(won ? (take === 'a' ? 'game_won_a' : 'game_won_b') : take === 'a' ? 'game_lost_a' : 'game_lost_b', won ? 0.9 : 0.8);
       const t = this.broadcastCaption(T(title), T(sub), won ? 120 : title === 'COME ON!' ? 700 : 100);
       if (won) t.setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a); // the gold of the ceremony titles
-    };
-    const tick = (): void => {
-      if (!v || !v.active || v.getCurrentTime() > 0) fire();
-    };
-    this.events.on(Phaser.Scenes.Events.UPDATE, tick);
-    this.time.delayedCall(700, fire);
+    });
   }
 
   /** The city's name in the broadcast type of the ceremonies: Anton, slanted, white with a gold rule, the event underneath. */
@@ -392,30 +426,49 @@ export class CutsceneScene extends Phaser.Scene {
       }
       case 'preMatch:versus': {
         // your pair on the left, theirs on the right, VS between
+        const lit = this.versusBackdrop();
         this.actor(hero, 70, 430, 170);
         if (mate) this.actor(mate, 132, 448, 160);
         if (opp[0]) this.actor(opp[0], 290, 430, 170);
         if (opp[1]) this.actor(opp[1], 228, 448, 160);
         const vs = this.add
-          .text(WIDTH / 2, 300, 'VS', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '54px', color: '#ff8a1a' })
+          .text(WIDTH / 2, 300, 'VS', { fontFamily: lit ? SPORT : DISPLAY, fontStyle: lit ? 'italic' : '', resolution: HD_SCALE, fontSize: lit ? '72px' : '54px', color: lit ? '#ffffff' : '#ff8a1a', padding: { x: 10, y: 4 } })
           .setOrigin(0.5)
           .setDepth(60)
-          .setStroke('#ffffff', 8)
           .setScale(3)
           .setAlpha(0);
-        this.tweens.add({ targets: vs, scale: 1, alpha: 1, delay: this.at(300), duration: 260, ease: 'Back.easeOut' });
-        this.later(320, () => this.cameras.main.shake(140, 0.006));
-        this.caption(c.round ?? 'MATCH', T('{0}  vs  {1}', names, oppNames), '#ffffff', 500);
-        sfx('pointCrowd');
+        if (lit) vs.setShadow(0, 4, '#000000', 12, false, true).setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+        else vs.setStroke('#ffffff', 8);
+        const slam = (): void => {
+          this.tweens.add({ targets: vs, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+          this.time.delayedCall(20, () => this.cameras.main.shake(140, 0.006));
+        };
+        if (lit) {
+          // the clash of light, the sound and the VS land together (a video can take a moment to start; 0.7 s at most)
+          const v = playCutBurst(this, 'versus', WIDTH / 2, 300, WIDTH * 1.2, 10);
+          this.withLight(v, () => {
+            playCue('versus', 0.9);
+            this.time.delayedCall(300, slam);
+          });
+          this.broadcastCaption(T(c.round ?? 'MATCH'), T('{0}  vs  {1}', names, oppNames), 1100);
+        } else {
+          this.later(300, slam);
+          this.caption(c.round ?? 'MATCH', T('{0}  vs  {1}', names, oppNames), '#ffffff', 500);
+          sfx('pointCrowd');
+        }
         break;
       }
       case 'preMatch:walkon': {
-        this.crowd(10);
+        const lit = this.tunnelBackdrop();
+        if (!lit) this.crowd(10);
         const ours = [this.actor(hero, -40, 440, 190), ...(mate ? [this.actor(mate, -110, 452, 180)] : [])];
         const theirs = opp.map((o, i) => this.actor(o, WIDTH + 40 + i * 70, 440 + i * 12, 190 - i * 10));
         ours.forEach((a, i) => a.walkTo(90 + i * 60, this.at(900)));
         theirs.forEach((a, i) => a.walkTo(WIDTH - 90 - i * 60, this.at(900)));
-        this.caption(c.round ?? 'MATCH TIME', c.event ?? '', '#ffffff', 800);
+        if (lit) {
+          playCue('walk_on', 0.85);
+          this.broadcastCaption(T(c.round ?? 'MATCH TIME'), c.event ?? '', 800);
+        } else this.caption(c.round ?? 'MATCH TIME', c.event ?? '', '#ffffff', 800);
         break;
       }
       case 'gameWon:fist': {

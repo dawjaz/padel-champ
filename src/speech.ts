@@ -2,7 +2,6 @@ import { T } from './i18n';
 import Phaser from 'phaser';
 import type { Appearance } from './game/types';
 import { addToonHead } from './art/toonTexture';
-import { sfx } from './audio';
 import { drawCard, TC, themeText } from './theme';
 
 export interface Talk {
@@ -31,7 +30,8 @@ export interface TalkOptions {
   onDone?: () => void;
 }
 
-const MS_PER_CHAR = 34;
+/** Typing speed (owner, 17.12: faster than the old 34 ms a letter; and silent: no sound on the letters). */
+const MS_PER_CHAR = 18;
 
 /**
  * A rival's head with a speech bubble. The line is typed letter by letter and the head bobs while he talks. The text is wrapped before it
@@ -100,8 +100,6 @@ export function rivalTalk(scene: Phaser.Scene, o: TalkOptions): Talk {
     callback: () => {
       const n = Math.min(wrapped.length, Math.floor((scene.time.now - startedAt) / MS_PER_CHAR));
       if (n !== shown) {
-        // A soft tick for every second letter (not for spaces and line breaks), at a slightly different pitch each time.
-        for (let k = shown; k < n; k++) if (k % 2 === 0 && wrapped[k].trim() !== '') { sfx('type', 0.85 + Math.random() * 0.4); break; }
         shown = n;
         text.setText(wrapped.slice(0, shown));
       }

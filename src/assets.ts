@@ -20,6 +20,9 @@ export const ASSETS: { images: AssetEntry[]; audio: AssetEntry[] } = {
     // The cutscenes between games: the finals arena from the start screen as a close-up, stands far out of focus (Blender,
     // tools/blender/portres_title.py --concept arena --cut).
     { key: 'cut_game_bg', path: 'cuts/game_backdrop.jpg' },
+    // Before a match: the players' tunnel, the bright arena at its end (tools/blender/portres_cuts.py), behind the rival's chat and
+    // the walk-on.
+    { key: 'cut_tunnel', path: 'cuts/tunnel.jpg' },
     // The packs as rendered in Blender (tools/blender/portres_packs.py): the shop and the face-down cards.
     ...['gear', 'premium'].map((k) => ({ key: `pack_icon_${k}`, path: `packs/icon_${k}.png` })),
     // Links to the PorTres social accounts (Settings); brand tiles built from design/social/.
