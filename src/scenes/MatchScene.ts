@@ -2172,7 +2172,8 @@ export class MatchScene extends Phaser.Scene {
       this.setActive(null);
       // The hitter looks for holes: he sees where the opponents stand right now.
       const opp = TEAMS[other(side)].map((p) => ({ ...this.pos[p.id] }));
-      const { shot, direction, prefer } = pickHit(TEAMS, st, Math.random, opp);
+      // The rival does not play at the hero's partner all the time: balls to the hero's lane get a small bonus.
+      const { shot, direction, prefer } = pickHit(TEAMS, st, Math.random, opp, other(side) === HUMAN_SIDE ? HUMAN_IDX : undefined);
       this.time.delayedCall(CPU_DELAY, () => this.performHit(shot, direction, prefer));
     }
   }

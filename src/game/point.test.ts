@@ -549,6 +549,20 @@ describe('CPU hitters look for the gaps', () => {
     expect(counts.middle).toBeLessThan(100);
   });
 
+  it('balls to the human lane get a bonus: the share of balls landing in his lane goes up, in either lane', () => {
+    const opp = [{ x: -2.5, z: 2.5 }, { x: 2.5, z: 2.5 }];
+    const share = (humanIdx: number | undefined, lane: number): number => {
+      const rng = seededRng(21);
+      let n = 0;
+      for (let i = 0; i < 1500; i++) {
+        const { prefer } = pickHit(TEAMS, state(), rng, opp, humanIdx);
+        if (prefer?.x !== undefined && (prefer.x < 0 ? 0 : 1) === lane) n++;
+      }
+      return n / 1500;
+    };
+    for (const lane of [0, 1]) expect(share(lane, lane)).toBeGreaterThan(share(undefined, lane) + 0.03);
+  });
+
   it('asks for a deep ball against opponents at the net and a short one against opponents at the back', () => {
     const rng = seededRng(3);
     const net = pickHit(TEAMS, state(), rng, [{ x: -2.5, z: 8 }, { x: 2.5, z: 8 }]);
