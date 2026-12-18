@@ -498,7 +498,7 @@
     "kind": "rally",
     "stat": "spin",
     "power": 0.95,
-    "cost": 1,
+    "cost": 3,
     "risk": 0.2,
     "out": "mid",
     "fit": {
