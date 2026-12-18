@@ -645,6 +645,7 @@ describe('rebound back over the net', () => {
   });
   it('a volley never flies back over the net off the glass (a light volley did): its winner stays on the far side and rolls out', () => {
     expect(shot('volley').noReboundBack).toBe(true);
+    expect(shot('volley').keepReboundWin).toBe(true); // it keeps those winners (simulation: 0.96% of volleys either way), only the flight differs
     for (let seed = 1; seed < 3000; seed++) {
       const st = rallyState({ ball: { height: 'mid', pressure: 0, air: true, zone: 'mid' } });
       expect(stepHit(TEAMS, st, shot('volley'), 'cross', seededRng(seed), undefined, { ignoreRequires: true }).step.reboundBack).toBeUndefined();

@@ -767,13 +767,13 @@ export function stepHit(
         next.glass &&
         !isLob(shot) &&
         shot.wall !== 'fence' &&
-        shot.noReboundBack !== true &&
+        (shot.noReboundBack !== true || shot.keepReboundWin === true) &&
         shot.flight.speed >= REBOUND_BACK_SPEED &&
         res.attackScore - res.defenseScore > winMargin * REBOUND_BACK_SHARE)
     ) {
       return {
         state: { ...state, guts, hits: state.hits + 1, status: 'done', winner: side },
-        step: { ...step, outcome: 'winner', pointWinner: side, reboundBack: true, glass: true, ...aimDepthFor(shot, rng, landX, shot.reboundWin !== undefined ? REBOUND_WIN_DEPTH : fixDepth, prefer?.depth, attacker.stats.accuracy) },
+        step: { ...step, outcome: 'winner', pointWinner: side, ...(shot.noReboundBack === true ? {} : { reboundBack: true }), glass: true, ...aimDepthFor(shot, rng, landX, shot.reboundWin !== undefined ? REBOUND_WIN_DEPTH : fixDepth, prefer?.depth, attacker.stats.accuracy) },
       };
     }
     // A defender at the net volleys: the ball never bounces, he plays it in front of the net (chest height for a fast ball, lower

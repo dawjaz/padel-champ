@@ -182,6 +182,8 @@ export interface ShotDef {
   reboundWin?: number;
   /** True: this shot never flies back over the net off the glass, however hard it is hit (the flat shot: it would look unnatural). */
   noReboundBack?: boolean;
+  /** With `noReboundBack`: the shot keeps the winners it would have as a rebound-back winner (same chance), but they end on the opponents' side (off the glass, tumbling and rolling out) instead of flying back over the net (the volley). */
+  keepReboundWin?: boolean;
   /** A serve that beats the receiver by more than this is an ace (default `ACE_MARGIN`). */
   aceMargin?: number;
   /** Trick shots (rulo, contrapared): base chance that a ball that would have been played on comes off the wall where nobody can read or reach it (see `trickChance`). */
