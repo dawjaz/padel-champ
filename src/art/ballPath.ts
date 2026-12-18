@@ -934,9 +934,11 @@ export function buildFlight(opts: FlightOpts): Flight {
   const winning = o.outcome === 'ace' || o.outcome === 'winner';
   // Only a smash can leave the court over the fence. A rulo that comes off the mesh stays in the court.
   const exits = winning && o.shot.wall !== 'fence' && o.shot.overFence === true;
+  // A winning volley does not die on the floor like one the defender can still play: it carries on towards the back wall.
+  const simShot = winning && o.shot.flight.winDeaden !== undefined ? { ...o.shot, flight: { ...o.shot.flight, deaden: o.shot.flight.winDeaden } } : o.shot;
   const run = (boost: number, carry = 1, backDamp = 1, peakMul = 1): ReturnType<typeof simulateAfterBounce> =>
     simulateAfterBounce(touch, arc.T, {
-      shot: o.shot,
+      shot: simShot,
       backDamp,
       hitHeight,
       needWall,

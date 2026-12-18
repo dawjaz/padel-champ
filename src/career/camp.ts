@@ -6,7 +6,7 @@ import campData from '../data/camp.json';
 import { targetLanding, targetSpread } from '../game/court';
 import type { PlayerDef, Rng, ShotDef } from '../game/types';
 import { MAX_BOOSTS } from './gear';
-import type { Profile } from './profile';
+import { award, levelOf, type Profile } from './profile';
 
 export type CampGameId = 'targets' | 'serve' | 'timing' | 'smash';
 
@@ -42,6 +42,8 @@ export const CAMP = campData as unknown as {
   extraTriesPerWeek: number;
   baseCoins: number;
   coinShare: number[];
+  /** XP a try pays by its stars (fixed, like a match's pay); a rewarded ad doubles it with the coins. */
+  xpByStars: number[];
   boostOnThreeStars: number;
   boostPool: string[];
   fragmentsPerPack: number;
@@ -109,6 +111,9 @@ export interface CampReward {
   stars: number;
   newBest: boolean;
   coins: number;
+  xp: number;
+  /** Levels gained by this try's XP (each gives a pack, see `award`). */
+  levelUp: number;
   boost?: string;
   fragments: number;
   /** Gear Packs made from fragments by this try. */
@@ -148,6 +153,11 @@ export function campCoins(stars: number, double = false): number {
   return Math.round(CAMP.baseCoins * (CAMP.coinShare[stars] ?? 0) * (double ? 2 : 1));
 }
 
+/** The XP a try pays by its stars; the ad doubles it together with the coins. */
+export function campXp(stars: number, double = false): number {
+  return (CAMP.xpByStars[stars] ?? 0) * (double ? 2 : 1);
+}
+
 /**
  * Finishes a try with its score: stars, coins (a share of a match's pay by stars), on three stars maybe a basic boost (if the bag has
  * room), milestone fragments (enough of them make a Gear Pack). `double`: a rewarded ad doubles the coins.
@@ -157,6 +167,7 @@ export function finishTry(p: Profile, game: CampGameId, score: number, rng: Rng,
   const stars = starsFor(game, score);
   const newBest = stars > (c.best[game] ?? 0);
   const coins = campCoins(stars, double);
+  const xp = campXp(stars, double);
   let boosts = p.inventory.boosts;
   let boost: string | undefined;
   if (stars === 3 && boosts.length < MAX_BOOSTS && rng() < CAMP.boostOnThreeStars) {
@@ -172,8 +183,8 @@ export function finishTry(p: Profile, game: CampGameId, score: number, rng: Rng,
   const invPacks = packs > 0 ? { ...p.inventory.packs, [CAMP.fragmentPack]: (p.inventory.packs[CAMP.fragmentPack] ?? 0) + packs } : p.inventory.packs;
   const camp: CampState = { ...c, best: newBest ? { ...c.best, [game]: stars } : c.best, totalStars, fragments: pool, claimed: [...c.claimed, ...crossed.map((m) => m.key)] };
   return {
-    profile: { ...p, coins: p.coins + coins, camp, inventory: { ...p.inventory, boosts, packs: invPacks } },
-    reward: { stars, newBest, coins, boost, fragments, packs },
+    profile: award({ ...p, camp, inventory: { ...p.inventory, boosts, packs: invPacks } }, { xp, coins }),
+    reward: { stars, newBest, coins, xp, levelUp: levelOf(p.xp + xp) - levelOf(p.xp), boost, fragments, packs },
   };
 }
 

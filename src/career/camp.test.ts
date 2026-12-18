@@ -46,6 +46,21 @@ describe('camp rewards', () => {
     expect(b.reward.coins).toBe(a.reward.coins * 2);
     expect(a.profile.coins).toBe(newProfile().coins + a.reward.coins);
   });
+  it('a try pays fixed XP by stars, the ad doubles it, and it can level the hero up', () => {
+    const g = CAMP_GAMES[0];
+    expect(CAMP.xpByStars).toEqual([0, 12, 18, 25]);
+    const a = finishTry(newProfile(), g.id, g.stars[1], fixedRng([0.9]));
+    const b = finishTry(newProfile(), g.id, g.stars[1], fixedRng([0.9]), true);
+    expect(a.reward.xp).toBe(18);
+    expect(b.reward.xp).toBe(36);
+    expect(a.profile.xp).toBe(18);
+    expect(finishTry(newProfile(), g.id, 0, fixedRng([0.9])).reward.xp).toBe(0);
+    // 590 XP + 12 (one star) crosses level 2 (600 XP): one level up and its pack
+    const near = { ...newProfile(), xp: 590 };
+    const up = finishTry(near, g.id, g.stars[0], fixedRng([0.9]));
+    expect(up.reward.levelUp).toBe(1);
+    expect(up.profile.xp).toBe(602);
+  });
   it('three stars may give a basic boost, never past a full bag', () => {
     const g = CAMP_GAMES[0];
     const r = finishTry(newProfile(), g.id, 9999, fixedRng([0, 0]));

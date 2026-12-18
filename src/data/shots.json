@@ -391,7 +391,8 @@
       "wallKick": 1.0,
       "side": 0.3,
       "netBoost": 0.35,
-      "deaden": 0.5
+      "deaden": 0.5,
+      "winDeaden": 0.9
     },
     "requires": {
       "glass": false,
