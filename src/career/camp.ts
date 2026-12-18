@@ -35,6 +35,8 @@ export interface CampState {
   claimed: string[];
   /** Minigames whose free training round has been played (the first visit to each one is a training round that uses no try). */
   trained: CampGameId[];
+  /** The career week in which the player was last reminded of the unused camp tries (the reminder comes once a week). */
+  nudgeWeek: string;
 }
 
 export const CAMP = campData as unknown as {
@@ -59,7 +61,7 @@ export const campGame = (id: CampGameId): CampGameDef => CAMP_GAMES.find((g) => 
 
 const weekKey = (p: Profile): string => `${p.career.season}:${p.career.week}`;
 
-export const newCamp = (): CampState => ({ week: '', triesLeft: CAMP.triesPerWeek, extraUsed: 0, best: {}, totalStars: 0, fragments: 0, claimed: [], trained: [] });
+export const newCamp = (): CampState => ({ week: '', triesLeft: CAMP.triesPerWeek, extraUsed: 0, best: {}, totalStars: 0, fragments: 0, claimed: [], trained: [], nudgeWeek: '' });
 
 /** The camp as it is this week: a new week refills the tries. */
 export function campNow(p: Profile): CampState {
@@ -72,6 +74,15 @@ export const campOpen = (p: Profile): boolean => p.career.active === null;
 
 /** Whether a try can be started now (open, tries left). */
 export const canTry = (p: Profile): boolean => campOpen(p) && campNow(p).triesLeft > 0;
+
+/** This week the player has not touched the camp at all (all tries left, no extra try taken). */
+export const campUntouched = (p: Profile): boolean => campOpen(p) && campNow(p).triesLeft >= CAMP.triesPerWeek && campNow(p).extraUsed === 0;
+
+/** Time for the weekly reminder: the camp is untouched this week and the player has not been reminded this week yet. */
+export const shouldNudgeCamp = (p: Profile): boolean => campUntouched(p) && p.camp.nudgeWeek !== weekKey(p);
+
+/** The reminder was shown for this week. */
+export const markCampNudged = (p: Profile): Profile => ({ ...p, camp: { ...campNow(p), nudgeWeek: weekKey(p) } });
 
 /** Whether the free training round of this minigame has been played (or the player has already played it for real). */
 export const isTrained = (p: Profile, game: CampGameId): boolean => p.camp.trained.includes(game) || p.camp.best[game] !== undefined;
@@ -204,6 +215,7 @@ export function sanitizeCamp(raw: unknown): CampState {
     fragments: n(o.fragments, 0, CAMP.fragmentsPerPack - 1),
     claimed: Array.isArray(o.claimed) ? o.claimed.filter((k): k is string => typeof k === 'string') : [],
     // an old save that already has a best result in a minigame has played it: no training for it
+    nudgeWeek: typeof o.nudgeWeek === 'string' ? o.nudgeWeek : '',
     trained: CAMP_GAMES.filter((g) => (Array.isArray(o.trained) && (o.trained as unknown[]).includes(g.id)) || best[g.id] !== undefined).map((g) => g.id),
   };
 }

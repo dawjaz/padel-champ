@@ -4,7 +4,7 @@ import { showTip } from '../tutorial/tips';
 import { WIDTH } from '../config';
 import { activeBracket, enterEvent, entryCheck, skipWeek, tournamentActive } from '../career/careerFlow';
 import { levelOf } from '../career/profile';
-import { campNow } from '../career/camp';
+import { campNow, markCampNudged, shouldNudgeCamp } from '../career/camp';
 import { eventName, eventsOfWeek, newPartners, partnerById, WEEKS } from '../career/season';
 import { divisionById } from '../career/tournament';
 import { getSave, updateSave } from '../save';
@@ -168,7 +168,7 @@ export class CalendarScene extends Phaser.Scene {
     // the longer, the better (a week with six events gets the shortest one).
     const ROW = 45;
     const trophies = lastTrophies(c.history);
-    const below = c.active ? 100 : 16 + eventsOfWeek(c.week).length * ROW + 44 + (trophies.length > 0 ? 36 : 0);
+    const below = c.active ? 100 : 16 + eventsOfWeek(c.week).length * ROW + 54 + (trophies.length > 0 ? 36 : 0);
     const mapH = Math.max(112, Math.min(176, 636 - 132 - 8 - below));
     const mapCard = { x: 12, y: 132, w: WIDTH - 24, h: mapH };
     this.dyn.push(...drawWeekMap(this, eventsOfWeek(c.week), mapCard, true));
@@ -185,6 +185,27 @@ export class CalendarScene extends Phaser.Scene {
       this.button(WIDTH / 2, y + 38, 336, 52, T('CONTINUE: {0}', b ? b.division.name.toUpperCase() : ''), 16, 'primary', () => this.scene.start('BracketScene'));
       y += 90;
     } else {
+      // A week without a tournament: the training camp (minigames) is the first thing to see, big, with SKIP THIS WEEK beside it.
+      const tries = campNow(p).triesLeft;
+      this.button(WIDTH / 2 - 52, y + 22, 232, 44, T('TRAINING CAMP ({0})', tries), 15, 'blue', () => this.scene.start('CampScene'));
+      if (tries > 0) {
+        const st = this.add.graphics().setDepth(10).setPosition(WIDTH / 2 - 52 + 116 - 6, y + 4);
+        drawIcon(st, 'star', 0, 0, 22, TC.gold);
+        this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        this.dyn.push(st);
+      }
+      this.button(WIDTH - 12 - 52, y + 22, 100, 34, 'SKIP THIS WEEK', 10, 'secondary', () => {
+        this.scene.pause();
+        this.scene.launch('ConfirmScene', {
+          under: this.scene.key,
+          title: 'SKIP THIS WEEK?',
+          text: 'You sit this week out: no tournament, no entry fee. The calendar moves on and this week\'s events are gone for good.',
+          yes: 'YES, SKIP IT',
+          no: 'GO BACK',
+          event: 'skip-confirmed',
+        });
+      });
+      y += 54;
       this.label(WIDTH / 2, y, T('THIS WEEK\'S EVENTS'), 13, TC.navy, 0.5, true);
       y += 12;
       for (const e of eventsOfWeek(c.week)) {
@@ -192,12 +213,33 @@ export class CalendarScene extends Phaser.Scene {
         preloadCityBackdrop(this, e.city);
         const problem = entryCheck(p, e);
         const div = divisionById(e.division)!;
-        const name = this.button(WIDTH / 2, y + 20, 336, 40, eventName(e).toUpperCase(), 12, problem ? 'secondary' : 'primary', () => {
-          if (problem) return;
+        const enter = (): void => {
           const next = enterEvent(getSave().profile, e.id, Math.floor(Math.random() * 1e9));
           if (!next) return;
           updateSave((d) => ({ ...d, profile: next }));
           this.scene.start('BracketScene', { fresh: true });
+        };
+        const name = this.button(WIDTH / 2, y + 20, 336, 40, eventName(e).toUpperCase(), 12, problem ? 'secondary' : 'primary', () => {
+          if (problem) return;
+          // once a week: the camp tries of this week are still unused and do not carry over
+          const now = getSave().profile;
+          if (shouldNudgeCamp(now)) {
+            updateSave((d) => ({ ...d, profile: markCampNudged(d.profile) }));
+            this.scene.pause();
+            this.scene.launch('ConfirmScene', {
+              under: this.scene.key,
+              title: 'TRAINING CAMP FIRST?',
+              text: T('You have {0} camp tries this week. They do not carry over to the next week.', campNow(now).triesLeft),
+              yes: 'ENTER ANYWAY',
+              no: 'TRAIN FIRST',
+              event: 'enter-anyway',
+              titleColor: TC.orange,
+              onYes: enter,
+              onNo: () => this.scene.start('CampScene'),
+            });
+            return;
+          }
+          enter();
         }, !!problem);
         name.y = y + 12;
         this.feeRow(y + 28, div.draw, div.fee, problem ? problemText(problem) : 'TAP TO ENTER', problem ? TC.navy : TC.white, problem ? 0.5 : 1);
@@ -209,21 +251,6 @@ export class CalendarScene extends Phaser.Scene {
         this.dyn.push(sw);
         y += ROW;
       }
-      // A week without a tournament: the training camp (minigames) or skip it.
-      const tries = campNow(p).triesLeft;
-      this.button(WIDTH / 2 - 86, y + 18, 164, 34, T('TRAINING CAMP ({0})', tries), 12, 'blue', () => this.scene.start('CampScene'));
-      this.button(WIDTH / 2 + 86, y + 18, 164, 34, 'SKIP THIS WEEK', 12, 'secondary', () => {
-        this.scene.pause();
-        this.scene.launch('ConfirmScene', {
-          under: this.scene.key,
-          title: 'SKIP THIS WEEK?',
-          text: 'You sit this week out: no tournament, no entry fee. The calendar moves on and this week\'s events are gone for good.',
-          yes: 'YES, SKIP IT',
-          no: 'GO BACK',
-          event: 'skip-confirmed',
-        });
-      });
-      y += 44;
     }
 
     // the last trophies: the cups of the last tournaments won, small, in a row

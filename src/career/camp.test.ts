@@ -4,7 +4,7 @@ import { SHOTS } from '../game/catalog';
 import { fixedRng, seededRng } from '../game/rng';
 import type { PlayerDef } from '../game/types';
 import {
-  CAMP, CAMP_GAMES, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, smashCleanChance, SMASH_SPOILED_POINTS, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
+  CAMP, CAMP_GAMES, campUntouched, markCampNudged, shouldNudgeCamp, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, smashCleanChance, SMASH_SPOILED_POINTS, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
   openSpotOf, returnFit, returnShotsFor, rollOn, returnResult, returnRound, returnWindow, serveOutcome, starsFor, tossQuality, tossWindow, startTry, targetZone, timingPoints, timingRound, zonePoints,
 } from './camp';
 import { newProfile, type Profile } from './profile';
@@ -32,6 +32,30 @@ describe('camp tries', () => {
     const p = enterEvent({ ...newProfile(), coins: 999 }, EVENTS.find((e) => e.division === 'club')!.id, 3)!;
     expect(canTry(p)).toBe(false);
     expect(startTry(p)).toBeNull();
+  });
+});
+
+describe('the weekly camp reminder', () => {
+  it('asks once per week, only while the camp is untouched', () => {
+    let p = newProfile();
+    expect(campUntouched(p)).toBe(true);
+    expect(shouldNudgeCamp(p)).toBe(true);
+    p = markCampNudged(p);
+    expect(shouldNudgeCamp(p)).toBe(false); // already reminded this week
+    // next career week: asks again
+    const next = { ...p, career: { ...p.career, week: p.career.week + 1 } };
+    expect(shouldNudgeCamp(next)).toBe(true);
+    // a try used: no reminder
+    const played = startTry(newProfile())!;
+    expect(campUntouched(played)).toBe(false);
+    expect(shouldNudgeCamp(played)).toBe(false);
+  });
+  it('not while a tournament is going on, and the mark survives a save round trip', () => {
+    const p = newProfile();
+    const busy = { ...p, career: { ...p.career, active: { eventId: 'x', seed: 1, results: [] } as never } };
+    expect(shouldNudgeCamp(busy)).toBe(false);
+    expect(sanitizeCamp(JSON.parse(JSON.stringify(markCampNudged(p).camp))).nudgeWeek).toBe(markCampNudged(p).camp.nudgeWeek);
+    expect(sanitizeCamp({}).nudgeWeek).toBe('');
   });
 });
 

@@ -6,6 +6,8 @@ import { getSave, updateSave } from '../save';
 import { adLabel } from '../ads';
 import { leaveWithAd, noteTournamentEnd, watchAd } from '../adFlow';
 import { tournamentActive } from '../career/careerFlow';
+import { campNow, campOpen } from '../career/camp';
+import { drawIcon } from '../art/icons';
 import type { SideIndex } from '../game/types';
 import { rivalLine } from '../career/rivals';
 import { rivalTalk } from '../speech';
@@ -139,6 +141,10 @@ export class ResultScene extends Phaser.Scene {
     const locked = tournamentActive(prof);
     // A match of the tournament itself shows none of it, and a quick match (a sparring) has no progress to show.
     const hideProgress = !this.outcome.career || locked;
+    // After a tournament the camp is open again: a button for it sits above CONTINUE and the buttons below make room.
+    const campTries = fin && !locked && campOpen(prof) ? campNow(prof).triesLeft : 0;
+    const shift = campTries > 0 ? 26 : 0;
+
     const rw = this.outcome.reward;
     if (!hideProgress) {
       // What the matches of the tournament paid (the XP also goes into the bar below).
@@ -160,7 +166,7 @@ export class ResultScene extends Phaser.Scene {
     }
     const trophies = this.outcome.trophies ?? [];
     if (trophies.length > 0) {
-      if (fin) text(626, `ACHIEVEMENT: ${trophies[0]}${trophies.length > 1 ? ` (+${trophies.length - 1} MORE)` : ''}`, 11, TC.orange);
+      if (fin) text(shift > 0 ? 630 : 626, `ACHIEVEMENT: ${trophies[0]}${trophies.length > 1 ? ` (+${trophies.length - 1} MORE)` : ''}`, 11, TC.orange);
       else text(594, `ACHIEVEMENT!\n${trophies.slice(0, 2).join('\n')}${trophies.length > 2 ? `\n+${trophies.length - 2} MORE` : ''}`, 11, TC.orange).setOrigin(0.5, 0);
     }
 
@@ -171,8 +177,15 @@ export class ResultScene extends Phaser.Scene {
       else this.scene.start(to);
     };
     const small = (x: number, y: number, w: number, h: number, label: string, to: string): void => void makeThemeButton(this, x, y, w, h, label, () => go(to), 'blue', 15);
+    // (the camp button: see `campTries` above)
+    if (campTries > 0) {
+      makeThemeButton(this, WIDTH / 2, 490, 250, 30, T('TRAINING CAMP ({0})', campTries), () => go('CampScene'), 'blue', 14);
+      const st = this.add.graphics().setDepth(10).setPosition(WIDTH / 2 + 125 - 8, 476);
+      drawIcon(st, 'star', 0, 0, 20, TC.gold);
+      this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    }
     if (this.outcome.career) {
-      makeThemeButton(this, WIDTH / 2, fin ? 500 : 448, 250, fin ? 44 : 50, 'CONTINUE', () => go(fin ? 'CalendarScene' : 'BracketScene'), 'primary', 22);
+      makeThemeButton(this, WIDTH / 2, fin ? 500 + shift : 448, 250, fin ? 44 - (shift ? 4 : 0) : 50, 'CONTINUE', () => go(fin ? 'CalendarScene' : 'BracketScene'), 'primary', 22);
     } else {
       makeThemeButton(this, WIDTH / 2, 448, 250, 50, 'REMATCH', () => this.scene.start('MatchScene', { practice: null, career: null }), 'primary', 22);
     }
@@ -181,9 +194,9 @@ export class ResultScene extends Phaser.Scene {
       makeThemeButton(this, WIDTH / 2, 510, 250, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 18);
     } else if (fin) {
       // The tournament is over: now the hero can be upgraded and the shop is open.
-      small(WIDTH / 2 - 64, 550, 120, 40, 'HERO', 'CharacterScene');
-      small(WIDTH / 2 + 64, 550, 120, 40, 'GO TO SHOP', 'ShopScene');
-      makeThemeButton(this, WIDTH / 2, 598, 250, 36, 'MAIN MENU', () => go('TitleScene'), 'secondary', 16);
+      small(WIDTH / 2 - 64, 550 + shift, 120, shift ? 34 : 40, 'HERO', 'CharacterScene');
+      small(WIDTH / 2 + 64, 550 + shift, 120, shift ? 34 : 40, 'GO TO SHOP', 'ShopScene');
+      makeThemeButton(this, WIDTH / 2, 598 + (shift ? 12 : 0), 250, shift ? 30 : 36, 'MAIN MENU', () => go('TitleScene'), 'secondary', shift ? 14 : 16);
     } else {
       small(WIDTH / 2 - 64, 510, 120, 48, 'HERO', 'CharacterScene');
       makeThemeButton(this, WIDTH / 2 + 64, 510, 120, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 15);
