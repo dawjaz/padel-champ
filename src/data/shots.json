@@ -552,6 +552,7 @@
       "mid": 0.85,
       "low": 0.6
     },
+    "pressureMult": 2.5,
     "fixedDirection": "cross",
     "advance": "stay",
     "landDepth": 4.2,

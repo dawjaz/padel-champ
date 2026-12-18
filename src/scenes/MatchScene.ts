@@ -3337,6 +3337,8 @@ export class MatchScene extends Phaser.Scene {
             ? `${defender.name} goes for the Por Cuatro before the glass and fumbles it. Point!`
             : step.reboundBack
             ? `${attacker.name}: the ball comes off the glass and flies back over the net. Point!`
+            : step.shot.wall === 'fence'
+            ? `${attacker.name}'s rulo comes off the mesh where nobody can reach it. Point!`
             : step.shot.overFence
             ? `${attacker.name} hits it out over the fence!`
             : `${attacker.name} wins the point with a winner!`,

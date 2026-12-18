@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import playersData from '../data/players.json';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from './ai';
-import { netVolley, reachAgainst } from './point';
+import { netVolley, reachAgainst, ruloChaosChance, RULO_CHAOS_BASE } from './point';
 import { SHOTS, shotsOfKind } from './catalog';
 import { recoverGuts } from './engine';
 import { isPowerfulSmash, nextFormation, POWERFUL_SMASH, shotLabel, pickErrorKind, playableShots, zoneOf, startPoint, stepHit, stepServe, unavailableReason, type PointState, type Teams } from './point';
@@ -191,6 +191,35 @@ describe('rulo', () => {
     expect(unavailableReason(r, rallyState({ ball: { height: 'high', pressure: 0, air: true, zone: 'net' } }))).not.toBeNull();
     expect(unavailableReason(r, rallyState({ ball: { height: 'high', pressure: 0, air: true, zone: 'back' } }))).not.toBeNull();
     expect(unavailableReason(r, rallyState({ ball: { height: 'high', pressure: 0, air: true, zone: 'mid', glass: true } }))).not.toBeNull();
+  });
+
+  it('comes off the loose mesh where nobody can reach it now and then, and leaves the defender under pressure otherwise', () => {
+    const r = shot('rulo');
+    expect(r.pressureMult).toBeGreaterThan(1);
+    // the chance follows the lead of the hit over the defence, between 8% and 45%
+    expect(ruloChaosChance(0)).toBeCloseTo(RULO_CHAOS_BASE);
+    expect(ruloChaosChance(60)).toBeGreaterThan(ruloChaosChance(0));
+    expect(ruloChaosChance(-1000)).toBe(0.08);
+    expect(ruloChaosChance(1000)).toBe(0.45);
+    let win = 0, cont = 0, err = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const out = stepHit(TEAMS, rallyState(), r, 'cross', seededRng(seed)).step.outcome;
+      if (out === 'winner') win++;
+      else if (out === 'continue') cont++;
+      else err++;
+    }
+    // Before v0.224 a rulo never won the point on its own (the mesh bounce was only a picture).
+    expect(win).toBeGreaterThan(400 * 0.08);
+    expect(win).toBeLessThan(400 * 0.4);
+    expect(cont).toBeGreaterThan(0);
+    expect(err).toBeGreaterThan(0);
+  });
+
+  it('a forced outcome (practice, forced winner / continue) is never changed by the mesh', () => {
+    const r = shot('rulo');
+    for (let seed = 1; seed <= 60; seed++) {
+      expect(stepHit(TEAMS, rallyState(), r, 'cross', seededRng(seed), undefined, { force: 'continue' }).step.outcome).toBe('continue');
+    }
   });
 
   it('sets the zone of the next ball from where the shot lands', () => {
