@@ -5,11 +5,12 @@ import { WIDTH } from '../config';
 import { activeBracket, enterEvent, entryCheck, skipWeek, tournamentActive } from '../career/careerFlow';
 import { levelOf } from '../career/profile';
 import { campNow } from '../career/camp';
-import { eventName, eventsOfWeek, partnerById, WEEKS } from '../career/season';
+import { eventName, eventsOfWeek, newPartners, partnerById, WEEKS } from '../career/season';
 import { divisionById } from '../career/tournament';
 import { getSave, updateSave } from '../save';
 import { applyLightScreen, bakedShape, drawCard, drawCoin, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 import { cityAccent, drawCup } from '../art/cupArt';
+import { drawIcon } from '../art/icons';
 import { lastTrophies } from '../career/cups';
 import { courtColour, drawWeekMap } from './weekMap';
 import { preloadCityBackdrop } from './CutsceneScene';
@@ -127,7 +128,10 @@ export class CalendarScene extends Phaser.Scene {
 
   private redraw(): void {
     this.tip = [];
-    for (const o of this.dyn) o.destroy();
+    for (const o of this.dyn) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
     this.dyn = [];
     const p = getSave().profile;
     const c = p.career;
@@ -151,6 +155,13 @@ export class CalendarScene extends Phaser.Scene {
     this.button(WIDTH - 26 - pw / 2, 104, pw, 22, pText, 11, lockedPartner ? 'secondary' : 'blue', () => {
       if (!lockedPartner) this.scene.start('PartnerScene');
     }, lockedPartner);
+    // a partner the level has opened and the player has not looked at: a pulsing star on the button
+    if (!lockedPartner && newPartners(c, level).length > 0) {
+      const st = this.add.graphics().setDepth(10).setPosition(WIDTH - 26 - 4, 96);
+      drawIcon(st, 'star', 0, 0, 18, TC.gold);
+      this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      this.dyn.push(st);
+    }
     this.button(WIDTH - 26 - pw - 6 - 27, 104, 54, 22, 'RANKS', 11, 'blue', () => this.scene.start('RankingScene'));
 
     // The week's tournaments on the map (a touch opens the full map, with the other weeks). The map takes what the events below leave:

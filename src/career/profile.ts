@@ -208,7 +208,7 @@ export function sanitizeProfile(raw: unknown): Profile {
   const want = Object.fromEntries(STAT_KEYS.map((k) => [k, n(src[k]) * (legacy ? 2 : 1)])) as Alloc;
   const alloc = fitAlloc(want, statCap(level) - levels.startStat, pointsEarned(level));
   const gender: Gender = o.gender === 'female' ? 'female' : 'male';
-  return { name: cleanName(o.name, MAX_NAME, HERO_DEFAULTS[gender].name), nick: cleanName(o.nick, MAX_NICK, HERO_DEFAULTS[gender].nick), gender, heroSide: o.heroSide === 'right' ? 'right' : 'left', cups: sanitizeShelf(o.cups), honours: sanitizeHonours(o.honours, sanitizeShelf(o.cups)), cupClaims: sanitizeClaims(o.cupClaims), camp: sanitizeCamp(o.camp), xp, coins: n(o.coins) + legacyRefund(o.inventory), alloc, statScale: 20, inventory: sanitizeInventory(o.inventory, level), career: sanitizeCareer(o.career) };
+  return { name: cleanName(o.name, MAX_NAME, HERO_DEFAULTS[gender].name), nick: cleanName(o.nick, MAX_NICK, HERO_DEFAULTS[gender].nick), gender, heroSide: o.heroSide === 'right' ? 'right' : 'left', cups: sanitizeShelf(o.cups), honours: sanitizeHonours(o.honours, sanitizeShelf(o.cups)), cupClaims: sanitizeClaims(o.cupClaims), camp: sanitizeCamp(o.camp), xp, coins: n(o.coins) + legacyRefund(o.inventory), alloc, statScale: 20, inventory: sanitizeInventory(o.inventory, level), career: sanitizeCareer(o.career, level) };
 }
 
 /**

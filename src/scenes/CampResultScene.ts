@@ -10,6 +10,7 @@ import { adLabel } from '../ads';
 import { watchAd } from '../adFlow';
 import { getSave, updateSave } from '../save';
 import { levelOf } from '../career/profile';
+import { announceUnlocks } from './unlockToast';
 import { sfx } from '../audio';
 import { applyLightScreen, drawCard, makeThemeButton, rewardRow, screenHeader, TC, themeText } from '../theme';
 import { drawStar, drawStarRow } from '../art/uiArt';
@@ -38,6 +39,7 @@ export class CampResultScene extends Phaser.Scene {
 
   private collect(double: boolean): void {
     if (this.collected) return;
+    const levelBefore = levelOf(getSave().profile.xp);
     const r = finishTry(getSave().profile, this.gameId, this.score, Math.random, double);
     const now = new Date();
     updateSave((d) => ({
@@ -51,6 +53,8 @@ export class CampResultScene extends Phaser.Scene {
     this.doubled = double;
     sfx('win');
     this.render();
+    // a level that opens a special shot or a partner says so
+    announceUnlocks(this, levelBefore, levelOf(r.profile.xp));
   }
 
   private render(): void {
