@@ -731,7 +731,8 @@
     },
     "desc": "Flat, hard overhead after the glass. Big winner chance, but it often ends in the net or flies into the back glass: out.",
     "flight": {
-      "speed": 33,
+      "speed": 42,
+      "topSpeed": 48,
       "apex": 0,
       "spin": 0.9,
       "wallKick": 1.0,

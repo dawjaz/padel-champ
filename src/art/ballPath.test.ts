@@ -844,3 +844,24 @@ describe('a winning volley does not die on the floor', () => {
     expect(play.duration).toBeCloseTo(playDead.duration, 6);
   });
 });
+
+describe('Bajada High Speed is clearly faster than the general limit and than the slow one', () => {
+  it('reaches its first bounce much sooner than the slow bajada and a hard glass shot, and still clears the net', () => {
+    const toBounce = (id: string, speedMul: number): { t: number; net: number } => {
+      const shot = SHOTS.find((s) => s.id === id)!;
+      let t = 0;
+      let net = 99;
+      for (let seed = 1; seed <= 20; seed++) {
+        const f = buildFlight({ from: { x: ((seed * 7) % 5) - 2, z: 18 }, startH: 1.6, hitterSide: 0, shot, landX: ((seed * 3) % 7) - 3, outcome: 'continue', seed, glass: true, arrival: 'mid', speedMul });
+        t += f.events.find((e) => e.kind === 'bounce')!.t;
+        for (let i = 1; i < f.path.length; i++) if ((f.path[i - 1].z - 10) * (f.path[i].z - 10) <= 0) net = Math.min(net, f.path[i].h);
+      }
+      return { t: t / 20, net };
+    };
+    const fast = toBounce('bajada_fast', 1.1);
+    expect(fast.t).toBeLessThan(0.37);
+    expect(fast.t).toBeLessThan(toBounce('bajada_slow', 1.1).t * 0.45);
+    expect(fast.t).toBeLessThan(toBounce('hard_glass', 1.1).t * 0.8);
+    expect(fast.net).toBeGreaterThan(0.95);
+  });
+});

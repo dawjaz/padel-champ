@@ -87,6 +87,8 @@ export interface FlightDef {
   side: number;
   /** Deadens the floor bounce (multiplies the bounce height and the speed kept): 1 = normal, 0.7 = a ball that dies on the court. */
   deaden?: number;
+  /** The speed (m/s) this shot may reach after the power and pace multipliers; default: the general limit (35, about 125 km/h). */
+  topSpeed?: number;
   /** Like `deaden`, but only for a ball that wins the point: it keeps rolling and bouncing on after the bounce instead of dying (a winning volley). */
   winDeaden?: number;
   /** Multiplies only the bounce height off the floor (the speed along the court is kept): a cut ball that stays low. */

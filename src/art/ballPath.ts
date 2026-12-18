@@ -603,7 +603,7 @@ function scriptedSideExit(o: FlightOpts): Flight | null {
   for (const xb of [3.4, 3.0, 2.6, 2.2, 1.8, 1.4, 1.0, 0.6, 0.2, 3.8]) {
     for (const ub of POR_TRES_UB) {
       const land = { x: sgn * xb, z: zAt(ub) };
-      const arc = solveArc(from, land, Math.min(fl.speed * (o.speedMul ?? 1), MAX_SHOT_SPEED), 0, magnus(o.shot, land.x - from.x, land.z - from.z));
+      const arc = solveArc(from, land, Math.min(fl.speed * (o.speedMul ?? 1), fl.topSpeed ?? MAX_SHOT_SPEED), 0, magnus(o.shot, land.x - from.x, land.z - from.z));
       const vyIn = -from.h / arc.T - 0.5 * arc.g * arc.T; // vertical speed at the floor (negative)
       // floor: keeps part of the horizontal speed, bounces up with part of the vertical one
       const vx2 = arc.vx * FLOOR_KEEP;
@@ -770,7 +770,7 @@ export function buildFlight(opts: FlightOpts): Flight {
       const r = makeRand(o.seed ?? 7);
       const depth = o.landDepth ?? o.shot.landDepth;
       const land = { x: o.landX, z: NET_Z + away * depth };
-      const arc = solveArc(from, land, Math.min(fl.speed * (o.speedMul ?? 1), MAX_SHOT_SPEED), fl.apex, magnus(o.shot, land.x - from.x, land.z - from.z), NET_CLEARANCE);
+      const arc = solveArc(from, land, Math.min(fl.speed * (o.speedMul ?? 1), fl.topSpeed ?? MAX_SHOT_SPEED), fl.apex, magnus(o.shot, land.x - from.x, land.z - from.z), NET_CLEARANCE);
       sampleArc(from, arc, 0);
       events.push({ kind: 'bounce', t: arc.T, x: land.x, z: land.z, h: 0 });
       const wallX = (land.x >= 0 ? 1 : -1) * 4.98;
@@ -879,7 +879,7 @@ export function buildFlight(opts: FlightOpts): Flight {
   }
   // A volley from right at the net is much faster than one from mid-court (full boost within 2 m, none from 4.5 m).
   const close = clamp((4.5 - Math.abs(o.from.z - NET_Z)) / 2.5, 0, 1);
-  const speed = Math.min(fl.speed * (o.speedMul ?? 1) * (1 + (fl.netBoost ?? 0) * close), MAX_SHOT_SPEED);
+  const speed = Math.min(fl.speed * (o.speedMul ?? 1) * (1 + (fl.netBoost ?? 0) * close), fl.topSpeed ?? MAX_SHOT_SPEED);
   // A fast volley from the net skims over the tape; every other ball clears it comfortably.
   const clearance = NET_CLEARANCE - 0.09 * (fl.netBoost ? close : 0);
   const arc = solveArc(from, land, speed, fl.apex, magnus(o.shot, land.x - from.x, land.z - from.z), clearance);
