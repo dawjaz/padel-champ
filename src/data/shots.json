@@ -367,6 +367,7 @@
   {
     "id": "volley",
     "winnerMargin": 28,
+    "noReboundBack": true,
     "downward": true,
     "name": "Volley",
     "kind": "rally",
