@@ -98,12 +98,23 @@ export class ResultScene extends Phaser.Scene {
         ...(fin.prize.pack ? [{ kind: null, text: '+PACK' }] : []),
       ], fin.prize.coins >= 1000 ? { size: 11, left: true, gap: 6 } : { size: 13, left: true, gap: 9 });
       rowLabel(349, T('MATCHES ({0})', matchesPlayed));
-      rewardRow(this, 118, 349, [{ kind: 'coin', text: `+${fin.matches.coins}` }, { kind: 'xp', text: `+${fin.matches.xp}` }], { size: 13, left: true, gap: 9 });
+      // the matches row and the total row are drawn again with the doubled coins after the ad
+      let matchesRow: Phaser.GameObjects.GameObject[] = [];
+      let totalRow: Phaser.GameObjects.GameObject[] = [];
+      const drawMatches = (coins: number): void => {
+        for (const o of matchesRow) o.destroy();
+        matchesRow = rewardRow(this, 118, 349, [{ kind: 'coin', text: `+${coins}` }, { kind: 'xp', text: `+${fin.matches.xp}` }], { size: 13, left: true, gap: 9 });
+      };
+      const drawTotal = (coins: number): void => {
+        for (const o of totalRow) o.destroy();
+        totalRow = rewardRow(this, 118, 387, [{ kind: 'coin', text: `+${coins}` }, { kind: 'xp', text: `+${total.xp}` }], { size: 17, left: true, gap: 12, color: TC.orange });
+      };
+      drawMatches(fin.matches.coins);
       const line = this.add.graphics();
       line.lineStyle(2, TC.track, 1);
       line.lineBetween(24, 365, WIDTH - 24, 365);
       rowLabel(387, 'TOTAL', TC.navy, 15);
-      rewardRow(this, 118, 387, [{ kind: 'coin', text: `+${total.coins}` }, { kind: 'xp', text: `+${total.xp}` }], { size: 17, left: true, gap: 12, color: TC.orange });
+      drawTotal(total.coins);
       // A rewarded ad doubles what the matches paid in coins (once, on this screen; the placing prize is never doubled).
       if (fin.matches.coins > 0) {
         const extra = fin.matches.coins;
@@ -111,6 +122,9 @@ export class ResultScene extends Phaser.Scene {
           watchAd(this, () => {
             updateSave((d) => ({ ...d, profile: { ...d.profile, coins: d.profile.coins + extra } }));
             for (const o of b.parts) o.destroy();
+            // the rows show what the hero really got now: the matches and the total with the doubled coins
+            drawMatches(fin.matches.coins + extra);
+            drawTotal(total.coins + extra);
             const won2 = themeText(this, WIDTH - 70, 349, T('+{0} COINS', extra), { size: 12, color: TC.orange, font: 'display' });
             this.tweens.add({ targets: won2, scale: { from: 0.6, to: 1.35 }, duration: 260, yoyo: true, ease: 'Back.easeOut' });
             sfx('win');
