@@ -87,6 +87,8 @@ const SHUFFLE_CYCLE_M = 0.9;
 const WINNER_MISS_M = 1.8;
 /** ... and he covers at most this share of the way to it. */
 const WINNER_RUN_SHARE = 0.7;
+/** A trick shot that wins (rulo, contrapared): the defender runs this share of the way to where the ball lands, whatever the ball does after the wall. */
+const TRICK_RUN_SHARE = 0.9;
 /** A run longer than this (m) ends in a lunge (a full one 2.4 m further). */
 const LUNGE_FROM_M = 2.4;
 const NEXT_HIT_DELAY = 88;
@@ -2805,6 +2807,15 @@ export class MatchScene extends Phaser.Scene {
       const spot = standingSpot(other(step.side), stance, flight.hit);
       if (out === 'error') {
         targets[defender.id] = { x: clampX(d.x + 0.65 * (spot.x - d.x)), z: clampZ(d.z + 0.45 * (spot.z - d.z)) };
+      } else if (step.shot.trickWin !== undefined && flight.events.some((e) => e.kind === 'bounce')) {
+        // A trick shot (rulo, contrapared) that wins: nobody can know where the ball goes after the wall, so the defender does not wait
+        // and does not run to where it finally ends. He sets off at once for where it LANDS (the bounce by the fence / in his court),
+        // gets almost all the way there, and throws himself at the ball as it jumps away.
+        const first = flight.events.find((e) => e.kind === 'bounce')!;
+        const land = standingSpot(other(step.side), stance, { x: first.x, z: first.z });
+        targets[defender.id] = { x: clampX(d.x + TRICK_RUN_SHARE * (land.x - d.x)), z: clampZ(d.z + TRICK_RUN_SHARE * (land.z - d.z)) };
+        endPose[defender.id] = poseOf(stance, 'Hit');
+        this.planLunge(defender.id, spot, duration * (1 - from), 1);
       } else {
         // too late: he runs for it but stops short (the ball clearly passes out of his reach, never past his racket), and throws
         // himself at it with a full lunge
