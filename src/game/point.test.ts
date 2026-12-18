@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import playersData from '../data/players.json';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from './ai';
-import { netVolley, reachAgainst, ruloChaosChance, RULO_CHAOS_BASE } from './point';
+import { netVolley, reachAgainst, trickChance } from './point';
 import { SHOTS, shotsOfKind } from './catalog';
 import { recoverGuts } from './engine';
 import { isPowerfulSmash, nextFormation, POWERFUL_SMASH, shotLabel, pickErrorKind, playableShots, zoneOf, startPoint, stepHit, stepServe, unavailableReason, type PointState, type Teams } from './point';
@@ -197,10 +197,11 @@ describe('rulo', () => {
     const r = shot('rulo');
     expect(r.pressureMult).toBeGreaterThan(1);
     // the chance follows the lead of the hit over the defence, between 8% and 45%
-    expect(ruloChaosChance(0)).toBeCloseTo(RULO_CHAOS_BASE);
-    expect(ruloChaosChance(60)).toBeGreaterThan(ruloChaosChance(0));
-    expect(ruloChaosChance(-1000)).toBe(0.08);
-    expect(ruloChaosChance(1000)).toBe(0.45);
+    expect(r.trickWin).toBe(0.25);
+    expect(trickChance(0.25, 0)).toBeCloseTo(0.25);
+    expect(trickChance(0.25, 60)).toBeGreaterThan(trickChance(0.25, 0));
+    expect(trickChance(0.25, -1000)).toBe(0.08);
+    expect(trickChance(0.25, 1000)).toBe(0.45);
     let win = 0, cont = 0, err = 0;
     for (let seed = 1; seed <= 400; seed++) {
       const out = stepHit(TEAMS, rallyState(), r, 'cross', seededRng(seed)).step.outcome;
@@ -896,16 +897,34 @@ describe('owner shots of v0.55: bandeja, vibora, flat shot, dejada, contrapared,
     expect(n / all).toBeGreaterThan(0.02);
   });
 
-  it('contrapared: not at the net, after the bounce, low or mid, with a ball that comes down by a side wall', () => {
-    const ball = { height: 'mid' as const, pressure: 0, zone: 'mid' as const, nearWall: true };
+  it('contrapared: from the back or mid-court, after the bounce, with a ball that comes down by the side wall at the back (also off the glass)', () => {
+    const ball = { height: 'mid' as const, pressure: 0, zone: 'back' as const, nearWall: true };
     expect(ids(rallyState({ formation: ['back', 'back'], ball }))).toContain('contrapared');
-    // only from the back (the side wall is glass only there; nearer the net it is mesh)
-    expect(ids(rallyState({ formation: ['mid', 'back'], ball }))).not.toContain('contrapared');
+    // v0.224: also from mid-court, off the glass and to a high ball (before, only a low or mid ball from the back: it never came up in a match)
+    expect(ids(rallyState({ formation: ['mid', 'back'], ball }))).toContain('contrapared');
+    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, glass: true } }))).toContain('contrapared');
+    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, height: 'high' } }))).toContain('contrapared');
+    // not at the net, not out of the air, not to a ball away from the wall, not to a ball that falls in front (the wall there is mesh)
     expect(ids(rallyState({ formation: ['net', 'back'], ball }))).not.toContain('contrapared');
     expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, nearWall: undefined } }))).not.toContain('contrapared');
     expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, air: true } }))).not.toContain('contrapared');
-    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, glass: true } }))).not.toContain('contrapared');
-    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, height: 'high' } }))).not.toContain('contrapared');
+    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, zone: 'mid' } }))).not.toContain('contrapared');
+  });
+
+  it('contrapared is a trick shot: harder (more errors), the flight curves, and it can win the point', () => {
+    const c = shot('contrapared');
+    expect(c.risk).toBeGreaterThanOrEqual(0.2);
+    expect(c.flight.side).toBeGreaterThanOrEqual(1.5);
+    expect(c.trickWin).toBeGreaterThan(0);
+    const st = rallyState({ formation: ['back', 'back'], ball: { height: 'mid', pressure: 0, zone: 'back', nearWall: true } });
+    let win = 0, cont = 0, err = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const o = stepHit(TEAMS, st, c, 'cross', seededRng(seed)).step.outcome;
+      if (o === 'winner') win++; else if (o === 'continue') cont++; else err++;
+    }
+    expect(win).toBeGreaterThan(400 * 0.08);
+    expect(cont).toBeGreaterThan(0);
+    expect(err).toBeGreaterThan(400 * 0.1);
   });
 
   it('contrapared is always played cross', () => {

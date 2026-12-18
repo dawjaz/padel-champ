@@ -426,12 +426,13 @@ const SERVE_ERRORS: Record<ErrorKind, number> = { net: 0.3, glass: 0.12, mesh: 0
 const MESH_ERROR_SCALE = 0.35;
 
 /**
- * Chance that a rulo which was not returned straight away comes off the mesh where nobody can reach it (see `stepHit`). Base
- * `RULO_CHAOS_BASE`, plus the lead of the hit over the defence (the same score points the duel uses, 200 of them = 1.0 of pressure).
+ * Trick shots (the rulo off the loose mesh, the contrapared off the glass with a curving flight): the ball that would have been played
+ * on comes off the wall where nobody can read or reach it with the chance `trickWin` of the shot plus the lead of the hit over the
+ * defence (the score points of the duel, 200 of them = 1.0 of pressure), between 8% and 45%. Until v0.224 the flight showed the
+ * trick but the defender always got to the ball (a rulo won the point on its own 0% of the time).
  */
-export const RULO_CHAOS_BASE = 0.25;
-export const RULO_CHAOS_LEAD = 1 / 300;
-export const ruloChaosChance = (lead: number): number => Math.max(0.08, Math.min(0.45, RULO_CHAOS_BASE + lead * RULO_CHAOS_LEAD));
+export const TRICK_LEAD = 1 / 300;
+export const trickChance = (base: number, lead: number): number => Math.max(0.08, Math.min(0.45, base + lead * TRICK_LEAD));
 
 /**
  * How a lost ball ends: a roll on the weights of the shot. A ball aimed towards a side wall (|landX| over 2.2 m) often goes
@@ -728,10 +729,8 @@ export function stepHit(
   const answered =
     shot.kind === 'special' && force === undefined && aimed0.outcome === 'winner' && rng() < specialAnswerChance(teams[defSide][defIdx], defGuts) * (shot.answerMul ?? 1);
   const res0 = answered ? { ...aimed0, outcome: 'continue' as const, pressure: MAX_PRESSURE } : aimed0;
-  // The rulo's ball comes off the loose mesh in a way nobody can predict (the flight shows it: sideways, slowly, sometimes back).
-  // Until v0.224 that was only a picture: the defender always got to the ball and 0% of rulos won the point. Now a rulo that would
-  // have been played on has a chance of coming off where nobody can reach it; it grows with how much better the hit was than the defence.
-  const chaosWin = shot.wall === 'fence' && force === undefined && !answered && res0.outcome === 'continue' && rng() < ruloChaosChance(res0.attackScore - res0.defenseScore);
+  // Trick shots (rulo, contrapared): the flight shows a ball that comes off the wall in a way nobody can read; the point follows it.
+  const chaosWin = shot.trickWin !== undefined && force === undefined && !answered && res0.outcome === 'continue' && rng() < trickChance(shot.trickWin, res0.attackScore - res0.defenseScore);
   const res = chaosWin ? { ...res0, outcome: 'winner' as const, pressure: 0 } : res0;
   const guts = {
     ...state.guts,

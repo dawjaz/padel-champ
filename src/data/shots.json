@@ -498,13 +498,15 @@
     "stat": "spin",
     "power": 0.95,
     "cost": 1,
-    "risk": 0.14,
+    "risk": 0.2,
     "out": "mid",
     "fit": {
       "high": 0.7,
       "mid": 1.05,
       "low": 1.0
     },
+    "pressureMult": 1.6,
+    "trickWin": 0.32,
     "advance": "stay",
     "landDepth": 5.5,
     "wall": "none",
@@ -513,24 +515,28 @@
     "ownWall": true,
     "requires": {
       "formations": [
-        "back"
+        "back",
+        "mid"
       ],
       "heights": [
         "low",
-        "mid"
+        "mid",
+        "high"
       ],
-      "glass": false,
+      "zones": [
+        "back"
+      ],
       "air": false,
       "nearWall": true,
-      "hint": "contrapared: from the back, after the bounce, a ball by the side wall (off the glass)"
+      "hint": "contrapared: from the back or mid-court, after the bounce, a ball that comes down by the side wall at the back of the court (also off the glass)"
     },
-    "desc": "Into the glass of your own side wall, with spin: it comes off and crosses to the other side. Only from the back, only to a ball by the side wall.",
+    "desc": "Into the glass of your own side wall, with spin: it comes off on a curving flight and crosses to the other side, hard to read. Difficult: it fails more often. Only from the back or mid-court, only to a ball by the side wall at the back of the court.",
     "flight": {
       "speed": 17,
       "apex": 0,
       "spin": 0.5,
       "wallKick": 1.0,
-      "side": 0.6
+      "side": 1.8
     },
     "errorKinds": {
       "net": 0.7,
@@ -553,6 +559,7 @@
       "low": 0.6
     },
     "pressureMult": 2.5,
+    "trickWin": 0.25,
     "fixedDirection": "cross",
     "advance": "stay",
     "landDepth": 4.2,

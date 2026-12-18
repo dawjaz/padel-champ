@@ -180,6 +180,8 @@ export interface ShotDef {
   noReboundBack?: boolean;
   /** A serve that beats the receiver by more than this is an ace (default `ACE_MARGIN`). */
   aceMargin?: number;
+  /** Trick shots (rulo, contrapared): base chance that a ball that would have been played on comes off the wall where nobody can read or reach it (see `trickChance`). */
+  trickWin?: number;
   /** Smash/rulo: a winning ball flies out over the glass or the fence instead of staying in play. */
   overFence?: boolean;
   /** Rulo: the ball lands this far from the centre line (just beside the side fence); the side comes from the direction. */

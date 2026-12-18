@@ -110,7 +110,8 @@ export function practicePoint(start: PointState, s: PracticeSetup, holder: SideI
       pressure: 0,
       glass: s.glass,
       air: !s.glass && !s.bounced,
-      zone: 'mid',
+      // a ball by the side wall comes down at the back of the court (the contrapared needs the glass there)
+      zone: s.atWall ? 'back' : 'mid',
       speed: s.hard ? 26 : 18,
       lob: s.weakLob && holder === humanSide ? 'weak' : undefined,
       ...(s.atWall ? { nearWall: true } : {}),
