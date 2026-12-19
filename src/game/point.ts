@@ -649,6 +649,15 @@ export interface HitOptions {
   timing?: number;
 }
 
+/** EXPERIMENT: a fresher partner takes balls for a tired mate (below = guts share under which the mate is tired, 0 = off). */
+export const COVER = { below: 0, margin: 0.2, zone: 3 };
+function coverIdx(team: PlayerDef[], guts: Record<string, number>, idx: number, landX: number | undefined): number {
+  if (COVER.below <= 0 || landX === undefined || Math.abs(landX) >= COVER.zone) return idx;
+  const a = team[idx], b = team[1 - idx];
+  const ra = (guts[a.id] ?? a.maxGuts) / a.maxGuts, rb = (guts[b.id] ?? b.maxGuts) / b.maxGuts;
+  return ra < COVER.below && rb - ra >= COVER.margin ? 1 - idx : idx;
+}
+
 /**
  * How far a ball aimed at a chosen point may stray for this hitter now (see `targetSpread`): his accuracy as tiredness leaves it, the guts
  * he has left, the pressure of the ball he plays, the shot. The scene draws the same spread as the aiming ellipse.
@@ -694,7 +703,8 @@ export function stepHit(
   // A corner shot (Corner Lock: `edgeX`) goes into the back corner on the side of the player it is aimed at, never anywhere else.
   const landX = fixedAim ? undefined : tgt ? tgt.x : shot.edgeX !== undefined ? laneSign(targetIdx) * shot.edgeX : aimX(direction, targetIdx, rng, prefer?.x, attacker.stats.accuracy);
   // A ball exactly on the centre line goes to the player it was aimed at (random for a middle ball), not always to the right-hand one.
-  const defIdx = landX === undefined || Math.abs(landX) < 1e-6 ? targetIdx : landX < 0 ? 0 : 1;
+  const defIdx0 = landX === undefined || Math.abs(landX) < 1e-6 ? targetIdx : landX < 0 ? 0 : 1;
+  const defIdx = coverIdx(teams[defSide], state.guts, defIdx0, landX);
   const defender = fatigued(teams[defSide][defIdx], state.guts[teams[defSide][defIdx].id]);
 
   const rolled = resolveHit({
