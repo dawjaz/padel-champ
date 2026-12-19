@@ -167,7 +167,12 @@ export class ResultScene extends Phaser.Scene {
     const trophies = this.outcome.trophies ?? [];
     if (trophies.length > 0) {
       if (fin) text(shift > 0 ? 630 : 626, `ACHIEVEMENT: ${trophies[0]}${trophies.length > 1 ? ` (+${trophies.length - 1} MORE)` : ''}`, 11, TC.orange);
-      else text(594, `ACHIEVEMENT!\n${trophies.slice(0, 2).join('\n')}${trophies.length > 2 ? `\n+${trophies.length - 2} MORE` : ''}`, 11, TC.orange).setOrigin(0.5, 0);
+      else {
+        // two lines at most, so the text stays inside the card on every screen: the first trophy, then the second with the count of the rest
+        const rest = trophies.length > 2 ? ` (+${trophies.length - 2} MORE)` : '';
+        const second = trophies.length > 1 ? `\n${trophies[1]}${rest}` : '';
+        text(596, `ACHIEVEMENT: ${trophies[0]}${second}`, 11, TC.orange).setOrigin(0.5, 0);
+      }
     }
 
     // The end of a tournament is the one place with a forced ad (limits in monetization.ts): it plays when the player leaves this screen.
