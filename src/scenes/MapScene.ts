@@ -55,25 +55,31 @@ export class MapScene extends Phaser.Scene {
     add(themeText(this, WIDTH / 2, 298, T('WEEK {0}/{1}', this.week, WEEKS), { size: 17, font: 'display' }));
     add(themeText(this, WIDTH / 2, 318, this.week === now ? 'THIS WEEK' : this.week < now ? 'ALREADY PLAYED' : T('IN {0} WEEK{1}', this.week - now, this.week - now === 1 ? '' : 'S'), { size: 11, color: this.week === now ? TC.orange : TC.sub, font: 'display' }));
 
-    // The tournaments of the week as a list.
+    // The tournaments of the week as a list. Weeks with five or six of them get flatter cards, so the last one stays above the footer.
+    const step = Math.min(58, Math.floor(262 / Math.max(1, events.length)));
+    const h = Math.min(50, step - 4);
+    const line1 = Math.round(h * 0.34);
+    const line2 = Math.round(h * 0.72);
+    const size = Math.min(32, h - 10);
     events.forEach((e, i) => {
-      const y = 342 + i * 58;
+      const y = 342 + i * step;
       const div = divisionById(e.division);
       const g = add(this.add.graphics().setPosition(12, y));
-      drawCard(g, WIDTH - 24, 50, { radius: 12 });
+      drawCard(g, WIDTH - 24, h, { radius: 12 });
       const sw = add(this.add.graphics());
       const th = COURT_THEMES[themeIdOfCity(e.city)];
+      const sy = y + Math.round((h - size) / 2);
       sw.fillGradientStyle(hex(th.top), hex(th.top), hex(th.bottom), hex(th.bottom), 1);
-      sw.fillRoundedRect(22, y + 9, 32, 32, 8);
+      sw.fillRoundedRect(22, sy, size, size, 8);
       sw.lineStyle(2, TC.navy, 1);
-      sw.strokeRoundedRect(22, y + 9, 32, 32, 8);
-      add(themeText(this, 64, y + 17, eventName(e).toUpperCase(), { size: 13, font: 'display', origin: [0, 0.5] }));
-      const pairs = add(themeText(this, 64, y + 36, T('{0} PAIRS', div?.draw ?? '?'), { size: 11, color: TC.sub, origin: [0, 0.5] }));
+      sw.strokeRoundedRect(22, sy, size, size, 8);
+      add(themeText(this, 64, y + line1, eventName(e).toUpperCase(), { size: 13, font: 'display', origin: [0, 0.5] }));
+      const pairs = add(themeText(this, 64, y + line2, T('{0} PAIRS', div?.draw ?? '?'), { size: 11, color: TC.sub, origin: [0, 0.5] }));
       const fx = 64 + pairs.width + 16;
-      const feeLabel = add(themeText(this, fx, y + 36, 'ENTRY FEE', { size: 11, color: TC.sub, origin: [0, 0.5] }));
-      const fee = add(themeText(this, fx + feeLabel.width + 6, y + 36, `${div?.fee ?? '?'}`, { size: 13, font: 'display', origin: [0, 0.5] }));
+      const feeLabel = add(themeText(this, fx, y + line2, 'ENTRY FEE', { size: 11, color: TC.sub, origin: [0, 0.5] }));
+      const fee = add(themeText(this, fx + feeLabel.width + 6, y + line2, `${div?.fee ?? '?'}`, { size: 13, font: 'display', origin: [0, 0.5] }));
       const coin = add(this.add.graphics());
-      drawCoin(coin, fee.x + fee.width + 11, y + 36, 8);
+      drawCoin(coin, fee.x + fee.width + 11, y + line2, 8);
     });
 
     add(themeText(this, WIDTH / 2, 618, 'THE DOT COLOUR IS THE COLOUR OF THE COURT THERE', { size: 10, color: TC.sub, font: 'display' }));

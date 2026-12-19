@@ -15,7 +15,7 @@ import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -37,8 +37,8 @@ import { practicePoint, situation, SITUATIONS, type SituationId } from '../game/
 import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
-import { playCeremony, type CeremonyInfo } from './CeremonyScene';
-import { loadCelebrationAudio, loadCoinToss, playCoinToss } from '../celebrationAudio';
+import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
+import { loadCelebrationAudio, loadCoinToss, loadGameCues, loadPreMatchCues, playCoinToss } from '../celebrationAudio';
 import { findRunOutContact, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
@@ -87,6 +87,8 @@ const SHUFFLE_CYCLE_M = 0.9;
 const WINNER_MISS_M = 1.8;
 /** ... and he covers at most this share of the way to it. */
 const WINNER_RUN_SHARE = 0.7;
+/** A trick shot that wins (rulo, contrapared): the defender runs this share of the way to where the ball lands, whatever the ball does after the wall. */
+const TRICK_RUN_SHARE = 0.9;
 /** A run longer than this (m) ends in a lunge (a full one 2.4 m further). */
 const LUNGE_FROM_M = 2.4;
 const NEXT_HIT_DELAY = 88;
@@ -528,6 +530,8 @@ export class MatchScene extends Phaser.Scene {
       .setDepth(9995);
     this.menu.push(hint, sub);
     void loadCoinToss();
+    void loadGameCues();
+    void loadPreMatchCues();
   }
 
   private flipCoinAnimation(call: CoinFace): void {
@@ -762,10 +766,8 @@ export class MatchScene extends Phaser.Scene {
     });
   }
 
-  /** Dust where the ball bounces, a flash where it hits the glass or the net. */
-  private impactFx(e: FlightEvent, path: Sample[], meshMin = 0): void {
-    const p = project(e.x, e.z, e.h);
-    // The sound depends on the material and on how hard the ball arrives.
+  /** The sound of a ball event (bounce, glass, fence, net): the material and how hard the ball arrives decide it. */
+  private impactSoundFor(e: FlightEvent, path: Sample[], meshMin = 0): void {
     const { v, vy } = speedAt(path, e.t);
     if (e.kind === 'bounce') {
       if (Math.abs(vy) > 0.6) impactSound('floor', Math.min(1, (Math.abs(vy) / 11) * 0.8 + (v / 40) * 0.2));
@@ -773,6 +775,21 @@ export class MatchScene extends Phaser.Scene {
       // `meshMin`: a rulo is made to hit the fence; the ball is already slow there (topspin, after the bounce), but the rattle is the shot.
       impactSound(e.kind, Math.max(e.kind === 'mesh' ? meshMin : 0, Math.min(1, v / (e.kind === 'net' ? 20 : 24))));
     }
+  }
+
+  /**
+   * Plays the sound of a ball event `ms` from now, a little EARLY: the audio device needs `audioLeadMs()` (output latency + about half
+   * a frame of timer rounding) to get the sound out, so starting it early makes it land with the picture instead of after it.
+   */
+  private scheduleImpactSound(ms: number, e: FlightEvent, path: Sample[], meshMin = 0): void {
+    const wait = ms - audioLeadMs();
+    if (wait <= 0) this.impactSoundFor(e, path, meshMin);
+    else this.time.delayedCall(wait, () => this.impactSoundFor(e, path, meshMin));
+  }
+
+  /** Dust where the ball bounces, a flash where it hits the glass or the net (the sound is scheduled separately, see `scheduleImpactSound`). */
+  private impactFx(e: FlightEvent): void {
+    const p = project(e.x, e.z, e.h);
     if (e.kind === 'bounce' && this.powerStyle !== null) {
       this.powerImpact(p, this.powerStyle);
       this.powerStyle = null;
@@ -2157,7 +2174,8 @@ export class MatchScene extends Phaser.Scene {
       this.setActive(null);
       // The hitter looks for holes: he sees where the opponents stand right now.
       const opp = TEAMS[other(side)].map((p) => ({ ...this.pos[p.id] }));
-      const { shot, direction, prefer } = pickHit(TEAMS, st, Math.random, opp);
+      // The rival does not play at the hero's partner all the time: balls to the hero's lane get a small bonus.
+      const { shot, direction, prefer } = pickHit(TEAMS, st, Math.random, opp, other(side) === HUMAN_SIDE ? HUMAN_IDX : undefined);
       this.time.delayedCall(CPU_DELAY, () => this.performHit(shot, direction, prefer));
     }
   }
@@ -2789,6 +2807,15 @@ export class MatchScene extends Phaser.Scene {
       const spot = standingSpot(other(step.side), stance, flight.hit);
       if (out === 'error') {
         targets[defender.id] = { x: clampX(d.x + 0.65 * (spot.x - d.x)), z: clampZ(d.z + 0.45 * (spot.z - d.z)) };
+      } else if (step.shot.trickWin !== undefined && flight.events.some((e) => e.kind === 'bounce')) {
+        // A trick shot (rulo, contrapared) that wins: nobody can know where the ball goes after the wall, so the defender does not wait
+        // and does not run to where it finally ends. He sets off at once for where it LANDS (the bounce by the fence / in his court),
+        // gets almost all the way there, and throws himself at the ball as it jumps away.
+        const first = flight.events.find((e) => e.kind === 'bounce')!;
+        const land = standingSpot(other(step.side), stance, { x: first.x, z: first.z });
+        targets[defender.id] = { x: clampX(d.x + TRICK_RUN_SHARE * (land.x - d.x)), z: clampZ(d.z + TRICK_RUN_SHARE * (land.z - d.z)) };
+        endPose[defender.id] = poseOf(stance, 'Hit');
+        this.planLunge(defender.id, spot, duration * (1 - from), 1);
       } else {
         // too late: he runs for it but stops short (the ball clearly passes out of his reach, never past his racket), and throws
         // himself at it with a full lunge
@@ -2835,7 +2862,8 @@ export class MatchScene extends Phaser.Scene {
     for (const e of flight.events) {
       const at = flight.duration > 0 ? e.t / flight.duration : 0;
       if (at < from || at > hangU + 1e-6) continue;
-      this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e, flight.path, baseId(step.shot) === 'rulo' ? RULO_MESH_POWER : 0));
+      this.scheduleImpactSound(hold + (at - from) * duration, e, flight.path, baseId(step.shot) === 'rulo' ? RULO_MESH_POWER : 0);
+      this.time.delayedCall(hold + (at - from) * duration, () => this.impactFx(e));
     }
     // The crowd reacts the moment the point is decided, a beat after it: the ball lands where nobody reaches it (a winner or an ace),
     // or hits the glass, fence or net outside (an error), and not when the ball has finished rolling.
@@ -2907,7 +2935,8 @@ export class MatchScene extends Phaser.Scene {
     const ms = Math.min(3400, coast.duration * TIME_SCALE * 1000);
     this.coastRunning = true;
     for (const e of coast.events) {
-      this.time.delayedCall((e.t / coast.duration) * ms, () => this.impactFx(e, coast.path));
+      this.scheduleImpactSound((e.t / coast.duration) * ms, e, coast.path);
+      this.time.delayedCall((e.t / coast.duration) * ms, () => this.impactFx(e));
     }
     const asFlight: Flight = { ...flight, path: coast.path, duration: coast.duration };
     this.coastTween = this.tweens.addCounter({
@@ -3319,6 +3348,8 @@ export class MatchScene extends Phaser.Scene {
             ? `${defender.name} goes for the Por Cuatro before the glass and fumbles it. Point!`
             : step.reboundBack
             ? `${attacker.name}: the ball comes off the glass and flies back over the net. Point!`
+            : step.shot.wall === 'fence'
+            ? `${attacker.name}'s rulo comes off the mesh where nobody can reach it. Point!`
             : step.shot.overFence
             ? `${attacker.name} hits it out over the fence!`
             : `${attacker.name} wins the point with a winner!`,
@@ -3450,7 +3481,10 @@ export class MatchScene extends Phaser.Scene {
     const levelAfter = levelOf(getSave().profile.xp);
     // a title with a ceremony brings its own music: no win jingle in front of it
     const ceremony = !retired && getSave().settings.cutscenes !== 'off' ? out.finished?.ceremony : undefined;
-    if (ceremony) void loadCelebrationAudio();
+    if (ceremony) {
+      void loadCelebrationAudio();
+      prefetchCeremonyClip(ceremony.division);
+    }
     else this.time.delayedCall(retired ? 150 : 500, () => sfx(retired ? 'retire' : winner === 0 ? 'win' : 'lose'));
     if (this.exitButton) for (const part of this.exitButton.parts) (part as Phaser.GameObjects.GameObject & { setVisible: (v: boolean) => unknown }).setVisible(false);
     this.say(retired ? 'YOU RETIRE: THE OPPONENTS WIN BY RETIREMENT' : winner === 0 ? 'YOU WIN THE MATCH!' : 'CPU WINS THE MATCH...');

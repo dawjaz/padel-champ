@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import playersData from '../data/players.json';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from './ai';
-import { netVolley, reachAgainst } from './point';
+import { netVolley, reachAgainst, trickChance } from './point';
 import { SHOTS, shotsOfKind } from './catalog';
 import { recoverGuts } from './engine';
 import { isPowerfulSmash, nextFormation, POWERFUL_SMASH, shotLabel, pickErrorKind, playableShots, zoneOf, startPoint, stepHit, stepServe, unavailableReason, type PointState, type Teams } from './point';
@@ -191,6 +191,36 @@ describe('rulo', () => {
     expect(unavailableReason(r, rallyState({ ball: { height: 'high', pressure: 0, air: true, zone: 'net' } }))).not.toBeNull();
     expect(unavailableReason(r, rallyState({ ball: { height: 'high', pressure: 0, air: true, zone: 'back' } }))).not.toBeNull();
     expect(unavailableReason(r, rallyState({ ball: { height: 'high', pressure: 0, air: true, zone: 'mid', glass: true } }))).not.toBeNull();
+  });
+
+  it('comes off the loose mesh where nobody can reach it now and then, and leaves the defender under pressure otherwise', () => {
+    const r = shot('rulo');
+    expect(r.pressureMult).toBeGreaterThan(1);
+    // the chance follows the lead of the hit over the defence, between 8% and 45%
+    expect(r.trickWin).toBe(0.25);
+    expect(trickChance(0.25, 0)).toBeCloseTo(0.25);
+    expect(trickChance(0.25, 60)).toBeGreaterThan(trickChance(0.25, 0));
+    expect(trickChance(0.25, -1000)).toBe(0.08);
+    expect(trickChance(0.25, 1000)).toBe(0.45);
+    let win = 0, cont = 0, err = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const out = stepHit(TEAMS, rallyState(), r, 'cross', seededRng(seed)).step.outcome;
+      if (out === 'winner') win++;
+      else if (out === 'continue') cont++;
+      else err++;
+    }
+    // Before v0.224 a rulo never won the point on its own (the mesh bounce was only a picture).
+    expect(win).toBeGreaterThan(400 * 0.08);
+    expect(win).toBeLessThan(400 * 0.4);
+    expect(cont).toBeGreaterThan(0);
+    expect(err).toBeGreaterThan(0);
+  });
+
+  it('a forced outcome (practice, forced winner / continue) is never changed by the mesh', () => {
+    const r = shot('rulo');
+    for (let seed = 1; seed <= 60; seed++) {
+      expect(stepHit(TEAMS, rallyState(), r, 'cross', seededRng(seed), undefined, { force: 'continue' }).step.outcome).toBe('continue');
+    }
   });
 
   it('sets the zone of the next ball from where the shot lands', () => {
@@ -549,6 +579,20 @@ describe('CPU hitters look for the gaps', () => {
     expect(counts.middle).toBeLessThan(100);
   });
 
+  it('balls to the human lane get a bonus: the share of balls landing in his lane goes up, in either lane', () => {
+    const opp = [{ x: -2.5, z: 2.5 }, { x: 2.5, z: 2.5 }];
+    const share = (humanIdx: number | undefined, lane: number): number => {
+      const rng = seededRng(21);
+      let n = 0;
+      for (let i = 0; i < 1500; i++) {
+        const { prefer } = pickHit(TEAMS, state(), rng, opp, humanIdx);
+        if (prefer?.x !== undefined && (prefer.x < 0 ? 0 : 1) === lane) n++;
+      }
+      return n / 1500;
+    };
+    for (const lane of [0, 1]) expect(share(lane, lane)).toBeGreaterThan(share(undefined, lane) + 0.03);
+  });
+
   it('asks for a deep ball against opponents at the net and a short one against opponents at the back', () => {
     const rng = seededRng(3);
     const net = pickHit(TEAMS, state(), rng, [{ x: -2.5, z: 8 }, { x: 2.5, z: 8 }]);
@@ -597,6 +641,14 @@ describe('rebound back over the net', () => {
     for (let seed = 1; seed < 3000; seed++) {
       const r = stepHit(TEAMS, rallyState({ ball: { height: 'mid', pressure: 0, zone: 'mid' } }), shot('bounce_shot'), 'cross', seededRng(seed));
       expect(r.step.reboundBack).toBeUndefined();
+    }
+  });
+  it('a volley never flies back over the net off the glass (a light volley did): its winner stays on the far side and rolls out', () => {
+    expect(shot('volley').noReboundBack).toBe(true);
+    expect(shot('volley').keepReboundWin).toBe(true); // it keeps those winners (simulation: 0.96% of volleys either way), only the flight differs
+    for (let seed = 1; seed < 3000; seed++) {
+      const st = rallyState({ ball: { height: 'mid', pressure: 0, air: true, zone: 'mid' } });
+      expect(stepHit(TEAMS, st, shot('volley'), 'cross', seededRng(seed), undefined, { ignoreRequires: true }).step.reboundBack).toBeUndefined();
     }
   });
   it('soft shots never rebound back', () => {
@@ -853,16 +905,34 @@ describe('owner shots of v0.55: bandeja, vibora, flat shot, dejada, contrapared,
     expect(n / all).toBeGreaterThan(0.02);
   });
 
-  it('contrapared: not at the net, after the bounce, low or mid, with a ball that comes down by a side wall', () => {
-    const ball = { height: 'mid' as const, pressure: 0, zone: 'mid' as const, nearWall: true };
+  it('contrapared: from the back or mid-court, after the bounce, with a ball that comes down by the side wall at the back (also off the glass)', () => {
+    const ball = { height: 'mid' as const, pressure: 0, zone: 'back' as const, nearWall: true };
     expect(ids(rallyState({ formation: ['back', 'back'], ball }))).toContain('contrapared');
-    // only from the back (the side wall is glass only there; nearer the net it is mesh)
-    expect(ids(rallyState({ formation: ['mid', 'back'], ball }))).not.toContain('contrapared');
+    // v0.224: also from mid-court, off the glass and to a high ball (before, only a low or mid ball from the back: it never came up in a match)
+    expect(ids(rallyState({ formation: ['mid', 'back'], ball }))).toContain('contrapared');
+    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, glass: true } }))).toContain('contrapared');
+    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, height: 'high' } }))).toContain('contrapared');
+    // not at the net, not out of the air, not to a ball away from the wall, not to a ball that falls in front (the wall there is mesh)
     expect(ids(rallyState({ formation: ['net', 'back'], ball }))).not.toContain('contrapared');
     expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, nearWall: undefined } }))).not.toContain('contrapared');
     expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, air: true } }))).not.toContain('contrapared');
-    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, glass: true } }))).not.toContain('contrapared');
-    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, height: 'high' } }))).not.toContain('contrapared');
+    expect(ids(rallyState({ formation: ['back', 'back'], ball: { ...ball, zone: 'mid' } }))).not.toContain('contrapared');
+  });
+
+  it('contrapared is a trick shot: harder (more errors), the flight curves, and it can win the point', () => {
+    const c = shot('contrapared');
+    expect(c.risk).toBeGreaterThanOrEqual(0.2);
+    expect(c.flight.side).toBeGreaterThanOrEqual(1.5);
+    expect(c.trickWin).toBeGreaterThan(0);
+    const st = rallyState({ formation: ['back', 'back'], ball: { height: 'mid', pressure: 0, zone: 'back', nearWall: true } });
+    let win = 0, cont = 0, err = 0;
+    for (let seed = 1; seed <= 400; seed++) {
+      const o = stepHit(TEAMS, st, c, 'cross', seededRng(seed)).step.outcome;
+      if (o === 'winner') win++; else if (o === 'continue') cont++; else err++;
+    }
+    expect(win).toBeGreaterThan(400 * 0.08);
+    expect(cont).toBeGreaterThan(0);
+    expect(err).toBeGreaterThan(400 * 0.1);
   });
 
   it('contrapared is always played cross', () => {

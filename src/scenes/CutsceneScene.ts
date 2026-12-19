@@ -9,8 +9,11 @@ import type { Appearance } from '../game/types';
 import { applyHd } from '../hd';
 import { getSave, updateSave } from '../save';
 import { sfx } from '../audio';
-import { DISPLAY } from '../theme';
+import { DISPLAY, SPORT } from '../theme';
+import { assetUrl, cityBackdropKey, cityBackdropPath } from '../assets';
 import { StageActor } from './stageActor';
+import { playCue } from '../celebrationAudio';
+import { playCutBurst } from '../fxVideo';
 
 /** Who and what a cutscene shows. */
 export interface CutCast {
@@ -23,6 +26,14 @@ export interface CutCast {
   round?: string;
   /** The cup of a won (gold) or lost final (silver). */
   cup?: { division: string; city: string; symbol: string; metal: 'gold' | 'silver' };
+}
+
+/** Starts loading a city's rendered backdrop (once; the texture is shared by all scenes). Call it before the tournament starts. */
+export function preloadCityBackdrop(scene: Phaser.Scene, city: string): void {
+  const key = cityBackdropKey(city);
+  if (scene.textures.exists(key)) return;
+  scene.load.image(key, assetUrl(cityBackdropPath(city)));
+  if (!scene.load.isLoading()) scene.load.start();
 }
 
 /**
@@ -38,8 +49,24 @@ export function playCutscene(scene: Phaser.Scene, occasion: CutOccasion, cast: C
   }
   updateSave((s) => ({ ...s, cuts: d.history }));
   scene.events.once('cutscene-done', done);
-  scene.scene.launch('CutsceneScene', { occasion, variant: d.variant, short: d.short, cast, under: scene.scene.key });
-  scene.scene.pause();
+  let launched = false;
+  const go = (): void => {
+    if (launched) return;
+    launched = true;
+    scene.scene.launch('CutsceneScene', { occasion, variant: d.variant, short: d.short, cast, under: scene.scene.key });
+    scene.scene.pause();
+  };
+  // the city's rendered backdrop (both variants of a tournament's start): usually loaded already in the calendar; if not, the
+  // cutscene waits for it a moment (2 s at most; without it the drawn crowd stays)
+  const key = cast.city ? cityBackdropKey(cast.city) : '';
+  if (occasion === 'tourStart' && cast.city && !scene.textures.exists(key)) {
+    scene.load.once(Phaser.Loader.Events.COMPLETE, go);
+    preloadCityBackdrop(scene, cast.city);
+    if (!scene.load.isLoading()) scene.load.start();
+    window.setTimeout(go, 2000);
+    return;
+  }
+  go();
 }
 
 type P = Partial<PoseSpec>;
@@ -155,6 +182,127 @@ export class CutsceneScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The city's rendered skyline behind the players (if its picture is loaded): it fades in over the dimmed screen and drifts slowly
+   * closer. Returns false when there is no picture (the drawn crowd then).
+   */
+  private cityBackdrop(city: string): boolean {
+    const key = cityBackdropKey(city);
+    if (!this.textures.exists(key)) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, key).setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.02);
+    this.tweens.add({ targets: img, alpha: 1, duration: 220 });
+    this.tweens.add({ targets: img, scale: cover * 1.09, x: WIDTH / 2 - 6, duration: this.len + 400, ease: 'Sine.easeOut' });
+    return true;
+  }
+
+  /**
+   * Between games: the finals arena from the start screen as a close-up (rendered, stands far out of focus), drifting closer; after a
+   * lost game it is darker, colder and greyer. False when the picture is not loaded (the dimmed match and the drawn spotlight then).
+   */
+  private gameBackdrop(won: boolean): boolean {
+    if (!this.textures.exists('cut_game_bg')) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_game_bg').setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.02);
+    if (!won) img.preFX?.addColorMatrix().saturate(-0.45);
+    this.tweens.add({ targets: img, alpha: 1, duration: 200 });
+    this.tweens.add({ targets: img, scale: cover * 1.07, duration: this.len + 400, ease: 'Sine.easeOut' });
+    if (!won) this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x07142e, 0.45).setOrigin(0, 0).setDepth(1.6);
+    return true;
+  }
+
+  /** VS: the arena close-up, our side washed warm orange, theirs cool blue. False without the picture. */
+  private versusBackdrop(): boolean {
+    if (!this.textures.exists('cut_game_bg')) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_game_bg').setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.04);
+    this.tweens.add({ targets: img, alpha: 1, duration: 200 });
+    this.tweens.add({ targets: img, scale: cover * 1.09, duration: this.len + 400, ease: 'Sine.easeOut' });
+    const wash = this.add.graphics().setDepth(1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
+    wash.fillGradientStyle(0xff6a10, 0x1f5fd6, 0xff6a10, 0x1f5fd6, 0.42, 0.42, 0.42, 0.42).fillRect(0, 0, WIDTH, HEIGHT);
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.25).setOrigin(0, 0).setDepth(1.55);
+    this.tweens.add({ targets: wash, alpha: 1, duration: 300 });
+    return true;
+  }
+
+  /** The players' tunnel, the bright arena at its end, drifting closer (the walk-on); `cold`: darker, greyer (walking off). */
+  private tunnelBackdrop(cold = false): boolean {
+    if (!this.textures.exists('cut_tunnel')) return false;
+    const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_tunnel').setDepth(1.5).setAlpha(0);
+    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    img.setScale(cover * 1.02);
+    this.tweens.add({ targets: img, alpha: 1, duration: 220 });
+    this.tweens.add({ targets: img, scale: cover * 1.12, duration: this.len + 400, ease: 'Sine.easeIn' });
+    if (cold) img.preFX?.addColorMatrix().saturate(-0.5);
+    this.add.rectangle(0, 0, WIDTH, HEIGHT, cold ? 0x07142e : 0x050b1a, cold ? 0.5 : 0.2).setOrigin(0, 0).setDepth(1.6);
+    return true;
+  }
+
+  /** Runs `fn` once when the rendered light `v` really starts (a video can take a moment), 0.7 s at most; at once without a video. */
+  private withLight(v: Phaser.GameObjects.Video | null, fn: () => void): void {
+    let fired = false;
+    const fire = (): void => {
+      if (fired || this.over) return;
+      fired = true;
+      this.events.off(Phaser.Scenes.Events.UPDATE, tick);
+      fn();
+    };
+    const tick = (): void => {
+      if (!v || !v.active || v.getCurrentTime() > 0) fire();
+    };
+    this.events.on(Phaser.Scenes.Events.UPDATE, tick);
+    this.time.delayedCall(700, fire);
+  }
+
+  /**
+   * GAME! / GAME TO THEM in the house style: the rendered light behind the players (gold burst, or a cold drizzle), the broadcast
+   * title and a sound of the ceremonies' family (two takes of each, `take`). Without the backdrop: the old caption and sound.
+   */
+  private gameMoment(lit: boolean, won: boolean, take: 'a' | 'b', title: string, sub: string): void {
+    if (!lit) {
+      this.caption(title, sub, won ? '#ffe066' : title === 'COME ON!' ? '#ffffff' : '#ff9a6a', won ? 120 : title === 'COME ON!' ? 700 : 120);
+      if (won) sfx('pointGame');
+      return;
+    }
+    const v = won ? playCutBurst(this, 'gamewon', WIDTH / 2, 330, WIDTH * 1.25, 10) : playCutBurst(this, 'gamelost', WIDTH / 2, 290, WIDTH * 1.1, 10);
+    // the sound and the title start with the light (a video can take a moment to start), 0.7 s at most
+    this.withLight(v, () => {
+      playCue(won ? (take === 'a' ? 'game_won_a' : 'game_won_b') : take === 'a' ? 'game_lost_a' : 'game_lost_b', won ? 0.9 : 0.8);
+      const t = this.broadcastCaption(T(title), T(sub), won ? 120 : title === 'COME ON!' ? 700 : 100);
+      if (won) t.setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a); // the gold of the ceremony titles
+    });
+  }
+
+  /** The city's name in the broadcast type of the ceremonies: Anton, slanted, white with a gold rule, the event underneath. */
+  private broadcastCaption(text: string, sub: string, delay: number): Phaser.GameObjects.Text {
+    const t = this.add
+      .text(WIDTH / 2, 492, text, { fontFamily: SPORT, fontStyle: 'italic', resolution: HD_SCALE, fontSize: '46px', color: '#ffffff', padding: { x: 10, y: 4 } })
+      .setOrigin(0.5)
+      .setDepth(60)
+      .setShadow(0, 3, '#000000', 10, false, true)
+      .setAlpha(0)
+      .setScale(1.12);
+    if (t.width > WIDTH - 24) t.setFontSize(Math.floor((46 * (WIDTH - 24)) / t.width));
+    this.tweens.add({ targets: t, alpha: 1, scale: 1, delay: this.at(delay), duration: 320, ease: 'Cubic.easeOut' });
+    const rule = this.add.rectangle(WIDTH / 2, 522, 220, 2, 0xf5c542).setDepth(60).setScale(0, 1);
+    this.tweens.add({ targets: rule, scaleX: 1, delay: this.at(delay + 150), duration: 380, ease: 'Cubic.easeOut' });
+    if (sub) {
+      const s = this.add
+        .text(WIDTH / 2, 540, sub.toUpperCase(), { fontFamily: SPORT, resolution: HD_SCALE, fontSize: '13px', color: '#ffffff' })
+        .setOrigin(0.5)
+        .setDepth(60)
+        .setShadow(0, 2, '#000000', 6, false, true)
+        .setAlpha(0);
+      s.setLetterSpacing(3);
+      if (s.width > WIDTH - 24) s.setFontSize(Math.floor((13 * (WIDTH - 24)) / s.width));
+      this.tweens.add({ targets: s, alpha: 0.95, delay: this.at(delay + 260), duration: 260 });
+    }
+    return t;
+  }
+
   /** A crowd behind the players: rows of heads in the dark, some camera flashes. */
   private crowd(flashes: number): void {
     const g = this.add.graphics().setDepth(2);
@@ -250,7 +398,8 @@ export class CutsceneScene extends Phaser.Scene {
     const oppNames = opp.map((o) => o.name.toUpperCase()).join(' & ');
     switch (`${d.occasion}:${d.variant}`) {
       case 'tourStart:city': {
-        this.crowd(8);
+        const backdrop = c.city ? this.cityBackdrop(c.city) : false;
+        if (!backdrop) this.crowd(8);
         const [a, b] = pair();
         a.x = -60;
         a.walkTo(128, this.at(700));
@@ -260,79 +409,104 @@ export class CutsceneScene extends Phaser.Scene {
         }
         this.loop(a, [[200, WAVE_A, easeOut], [200, WAVE_B, inOut], [200, WAVE_A, inOut], [300, POSES.ready, inOut]], 800, 1, 0);
         if (b) this.loop(b, [[200, WAVE_A, easeOut], [200, WAVE_B, inOut], [200, WAVE_A, inOut], [300, POSES.ready, inOut]], 900, 1, 0);
-        this.caption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', '#ffffff', 600);
+        if (backdrop) this.broadcastCaption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', 600);
+        else this.caption((c.city ?? 'WELCOME').toUpperCase(), c.event ?? '', '#ffffff', 600);
         sfx('tourIntro');
         break;
       }
       case 'tourStart:broadcast': {
+        const seen = c.city ? this.cityBackdrop(c.city) : false;
         this.band(c.event ?? 'TOURNAMENT', `${c.round ?? 'FIRST ROUND'}  ·  ${names}`);
         const [a, b] = pair(460, 220, 'back');
         a.play(fistSteps(false));
         b?.play(highFiveSteps(-1));
-        this.caption('LET IT BEGIN!', '', '#ffe066', 700);
+        if (seen) this.broadcastCaption(T('LET IT BEGIN!'), '', 700);
+        else this.caption('LET IT BEGIN!', '', '#ffe066', 700);
         sfx('tourIntro');
         break;
       }
       case 'preMatch:versus': {
         // your pair on the left, theirs on the right, VS between
+        const lit = this.versusBackdrop();
         this.actor(hero, 70, 430, 170);
         if (mate) this.actor(mate, 132, 448, 160);
         if (opp[0]) this.actor(opp[0], 290, 430, 170);
         if (opp[1]) this.actor(opp[1], 228, 448, 160);
         const vs = this.add
-          .text(WIDTH / 2, 300, 'VS', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '54px', color: '#ff8a1a' })
+          .text(WIDTH / 2, 300, 'VS', { fontFamily: lit ? SPORT : DISPLAY, fontStyle: lit ? 'italic' : '', resolution: HD_SCALE, fontSize: lit ? '72px' : '54px', color: lit ? '#ffffff' : '#ff8a1a', padding: { x: 10, y: 4 } })
           .setOrigin(0.5)
           .setDepth(60)
-          .setStroke('#ffffff', 8)
           .setScale(3)
           .setAlpha(0);
-        this.tweens.add({ targets: vs, scale: 1, alpha: 1, delay: this.at(300), duration: 260, ease: 'Back.easeOut' });
-        this.later(320, () => this.cameras.main.shake(140, 0.006));
-        this.caption(c.round ?? 'MATCH', T('{0}  vs  {1}', names, oppNames), '#ffffff', 500);
-        sfx('pointCrowd');
+        if (lit) vs.setShadow(0, 4, '#000000', 12, false, true).setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+        else vs.setStroke('#ffffff', 8);
+        const slam = (): void => {
+          this.tweens.add({ targets: vs, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
+          this.time.delayedCall(20, () => this.cameras.main.shake(140, 0.006));
+        };
+        if (lit) {
+          // the clash of light, the sound and the VS land together (a video can take a moment to start; 0.7 s at most)
+          const v = playCutBurst(this, 'versus', WIDTH / 2, 300, WIDTH * 1.2, 10);
+          this.withLight(v, () => {
+            playCue('versus', 0.9);
+            this.time.delayedCall(300, slam);
+          });
+          this.broadcastCaption(T(c.round ?? 'MATCH'), T('{0}  vs  {1}', names, oppNames), 1100);
+        } else {
+          this.later(300, slam);
+          this.caption(c.round ?? 'MATCH', T('{0}  vs  {1}', names, oppNames), '#ffffff', 500);
+          sfx('pointCrowd');
+        }
         break;
       }
       case 'preMatch:walkon': {
-        this.crowd(10);
+        const lit = this.tunnelBackdrop();
+        if (!lit) this.crowd(10);
         const ours = [this.actor(hero, -40, 440, 190), ...(mate ? [this.actor(mate, -110, 452, 180)] : [])];
         const theirs = opp.map((o, i) => this.actor(o, WIDTH + 40 + i * 70, 440 + i * 12, 190 - i * 10));
         ours.forEach((a, i) => a.walkTo(90 + i * 60, this.at(900)));
         theirs.forEach((a, i) => a.walkTo(WIDTH - 90 - i * 60, this.at(900)));
-        this.caption(c.round ?? 'MATCH TIME', c.event ?? '', '#ffffff', 800);
+        if (lit) {
+          playCue('walk_on', 0.85);
+          this.broadcastCaption(T(c.round ?? 'MATCH TIME'), c.event ?? '', 800);
+        } else this.caption(c.round ?? 'MATCH TIME', c.event ?? '', '#ffffff', 800);
         break;
       }
       case 'gameWon:fist': {
+        const lit = this.gameBackdrop(true);
         const a = this.actor(hero, WIDTH / 2, 470, 260);
         a.play(fistSteps(true));
-        this.caption('GAME!', names);
-        sfx('pointGame');
+        this.gameMoment(lit, true, 'a', 'GAME!', names);
         break;
       }
       case 'gameWon:highfive': {
+        const lit = this.gameBackdrop(true);
         const [a, b] = pair();
         a.play(highFiveSteps(1));
         b?.play(highFiveSteps(-1));
         this.later(330, () => this.cameras.main.shake(90, 0.004));
-        this.caption('GAME!', names);
-        sfx('pointGame');
+        this.gameMoment(lit, true, 'b', 'GAME!', names);
         break;
       }
       case 'gameLost:headshake': {
+        const lit = this.gameBackdrop(false);
         const a = this.actor(hero, WIDTH / 2, 470, 260);
         a.play(frustrationSteps().slice(0, 3));
-        this.caption('GAME TO THEM', 'shake it off', '#ff9a6a');
+        this.gameMoment(lit, false, 'a', 'GAME TO THEM', 'shake it off');
         break;
       }
       case 'gameLost:encourage': {
+        const lit = this.gameBackdrop(false);
         const [a, b] = pair();
         a.play(disappointSteps());
         if (b) this.later(500, () => b.play(fistSteps(false)));
         this.later(1100, () => a.play(fistSteps(false)));
-        this.caption('COME ON!', 'the next one is ours', '#ffffff', 700);
+        this.gameMoment(lit, false, 'b', 'COME ON!', 'the next one is ours');
         break;
       }
       case 'matchWon:jump': {
-        this.crowd(14);
+        const lit = this.gameBackdrop(true);
+        if (!lit) this.crowd(14);
         const [a, b] = pair();
         a.play(fistSteps(true)).hop(46, 420, this.at(100));
         b?.play(fistSteps(true)).hop(46, 420, this.at(220));
@@ -341,13 +515,22 @@ export class CutsceneScene extends Phaser.Scene {
           b?.hop(30, 360, 80);
         });
         this.confetti(60);
-        this.caption('MATCH WON!', names);
-        sfx('win');
+        if (lit) {
+          const v = playCutBurst(this, 'matchwon', WIDTH / 2, 300, WIDTH * 1.45, 10);
+          this.withLight(v, () => {
+            playCue('match_won', 0.95);
+            this.broadcastCaption(T('MATCH WON!'), names, 100).setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+          });
+        } else {
+          this.caption('MATCH WON!', names);
+          sfx('win');
+        }
         break;
       }
       case 'matchWon:handshake':
       case 'matchLost:handshake': {
         const won = d.occasion === 'matchWon';
+        const lit = this.gameBackdrop(won);
         const a = this.actor(hero, 40, 440, 190);
         const o = opp[0] ? this.actor(opp[0], WIDTH - 40, 440, 190) : null;
         a.walkTo(138, this.at(600), 440, () => a.to(HAND_OUT, 200));
@@ -356,12 +539,20 @@ export class CutsceneScene extends Phaser.Scene {
           a.to(POSES.ready, 300);
           o?.to(POSES.ready, 300);
         });
-        this.caption(won ? 'WELL PLAYED' : 'NEXT TIME', won ? 'a handshake at the net' : 'they were better today', won ? '#ffe066' : '#ffffff', 700);
-        sfx(won ? 'win' : 'lose');
+        if (lit) {
+          playCue(won ? 'handshake_won' : 'handshake_lost', 0.85);
+          const t = this.broadcastCaption(T(won ? 'WELL PLAYED' : 'NEXT TIME'), T(won ? 'a handshake at the net' : 'they were better today'), 700);
+          if (won) t.setTint(0xfff3c8, 0xfff3c8, 0xf2b53a, 0xf2b53a);
+        } else {
+          this.caption(won ? 'WELL PLAYED' : 'NEXT TIME', won ? 'a handshake at the net' : 'they were better today', won ? '#ffe066' : '#ffffff', 700);
+          sfx(won ? 'win' : 'lose');
+        }
         break;
       }
       case 'matchLost:walkoff':
       case 'earlyExit:walkoff': {
+        // off the court and into the tunnel, heads down; the tunnel cold and dark, a drizzle of cold light
+        const lit = this.tunnelBackdrop(true);
         const [a, b] = pair(450, 200, 'back');
         a.to(HEAD_DOWN, 400);
         b?.to(HEAD_DOWN, 500);
@@ -370,16 +561,32 @@ export class CutsceneScene extends Phaser.Scene {
           b?.walkTo(b.x + 40, this.at(1600), 420);
         });
         const exit = d.occasion === 'earlyExit';
-        this.caption(exit ? 'OUT OF THE TOURNAMENT' : 'MATCH LOST', exit ? (c.event ?? '') : names, '#ff9a6a', 500);
-        sfx('lose');
+        const title = exit ? 'OUT OF THE TOURNAMENT' : 'MATCH LOST';
+        const sub = exit ? (c.event ?? '') : names;
+        if (lit) {
+          const v = playCutBurst(this, 'gamelost', WIDTH / 2, 290, WIDTH * 1.1, 10);
+          this.withLight(v, () => {
+            playCue('match_lost', 0.85);
+            this.broadcastCaption(T(title), sub, 300);
+          });
+        } else {
+          this.caption(title, sub, '#ff9a6a', 500);
+          sfx('lose');
+        }
         break;
       }
       case 'earlyExit:rain': {
+        const lit = this.gameBackdrop(false);
         this.rain();
         const a = this.actor(hero, WIDTH / 2, 470, 250);
         a.to(HEAD_DOWN, 500);
-        this.caption('NOT OUR DAY', c.event ?? '', '#a9c6ff', 600);
-        sfx('lose');
+        if (lit) {
+          playCue('rain_out', 0.85);
+          this.broadcastCaption(T('NOT OUR DAY'), c.event ?? '', 600);
+        } else {
+          this.caption('NOT OUR DAY', c.event ?? '', '#a9c6ff', 600);
+          sfx('lose');
+        }
         break;
       }
       case 'champion:lift': {

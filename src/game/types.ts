@@ -87,6 +87,10 @@ export interface FlightDef {
   side: number;
   /** Deadens the floor bounce (multiplies the bounce height and the speed kept): 1 = normal, 0.7 = a ball that dies on the court. */
   deaden?: number;
+  /** The speed (m/s) this shot may reach after the power and pace multipliers; default: the general limit (35, about 125 km/h). */
+  topSpeed?: number;
+  /** Like `deaden`, but only for a ball that wins the point: it keeps rolling and bouncing on after the bounce instead of dying (a winning volley). */
+  winDeaden?: number;
   /** Multiplies only the bounce height off the floor (the speed along the court is kept): a cut ball that stays low. */
   bounceMul?: number;
   /** Multiplies the height of the rebound off the back glass (1 = normal, 0.6 = a cut ball that comes off low). */
@@ -178,8 +182,12 @@ export interface ShotDef {
   reboundWin?: number;
   /** True: this shot never flies back over the net off the glass, however hard it is hit (the flat shot: it would look unnatural). */
   noReboundBack?: boolean;
+  /** With `noReboundBack`: the shot keeps the winners it would have as a rebound-back winner (same chance), but they end on the opponents' side (off the glass, tumbling and rolling out) instead of flying back over the net (the volley). */
+  keepReboundWin?: boolean;
   /** A serve that beats the receiver by more than this is an ace (default `ACE_MARGIN`). */
   aceMargin?: number;
+  /** Trick shots (rulo, contrapared): base chance that a ball that would have been played on comes off the wall where nobody can read or reach it (see `trickChance`). */
+  trickWin?: number;
   /** Smash/rulo: a winning ball flies out over the glass or the fence instead of staying in play. */
   overFence?: boolean;
   /** Rulo: the ball lands this far from the centre line (just beside the side fence); the side comes from the direction. */

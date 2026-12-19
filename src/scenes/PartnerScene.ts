@@ -5,7 +5,7 @@ import { drawIcon, type IconKind } from '../art/icons';
 import { sfx } from '../audio';
 import { WIDTH } from '../config';
 import { buyPartner, choosePartner, tournamentActive } from '../career/careerFlow';
-import { PARTNERS } from '../career/season';
+import { markPartnerSeen, newPartners, PARTNERS } from '../career/season';
 import { levelOf } from '../career/profile';
 import { shownStat, STAT_KEYS } from '../game/attributes';
 import { showTip } from '../tutorial/tips';
@@ -47,7 +47,10 @@ export class PartnerScene extends Phaser.Scene {
   }
 
   private redraw(): void {
-    for (const o of this.dyn) o.destroy();
+    for (const o of this.dyn) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
     this.dyn = [];
     const p = getSave().profile;
     const add = <T extends Phaser.GameObjects.GameObject>(o: T): T => {
@@ -63,6 +66,7 @@ export class PartnerScene extends Phaser.Scene {
 
     const pages = Math.ceil(PARTNERS.length / PER_PAGE);
     const level = levelOf(p.xp);
+    const fresh = newPartners(p.career, level).map((d) => d.id);
     PARTNERS.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE).forEach((def, i) => {
       const x = 12 + (i % 2) * 176;
       const y = 66 + Math.floor(i / 2) * 164;
@@ -110,7 +114,7 @@ export class PartnerScene extends Phaser.Scene {
         }
       }
       // Name and state.
-      text(x + 10, y + 79, def.name.toUpperCase(), 17, TC.navy, 0, true);
+      const nameText = text(x + 10, y + 79, def.name.toUpperCase(), 17, TC.navy, 0, true);
       if (def.nick) text(x + 10, y + 92, `"${T(def.nick.toUpperCase())}"`, 9, TC.orange, 0);
       const state = chosen ? 'PLAYING' : owned ? 'OWNED' : lvlOk ? `${def.price}` : T('LEVEL {0}', def.minLevel);
       const bw = state.length * 6.5 + 14;
@@ -130,8 +134,15 @@ export class PartnerScene extends Phaser.Scene {
         drawBar(b, x + 56, ry, 78, 9, def.stats[key] / 10, TC.blue);
         text(x + 154, ry + 5, String(shownStat(def.stats[key])), 11, TC.navy, 1);
       });
+      // A partner the level has just opened and the player has not looked at: a pulsing star on the card until he touches it.
+      if (fresh.includes(def.id)) {
+        const st = add(this.add.graphics().setDepth(10).setPosition(Math.min(x + 22 + nameText.width, x + 98), y + 79));
+        drawIcon(st, 'star', 0, 0, 18, TC.gold);
+        this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      }
       const z = add(this.add.zone(x + 82, y + 78, 164, 156).setInteractive({ useHandCursor: true }));
       z.on('pointerdown', () => {
+        if (fresh.includes(def.id)) updateSave((d) => ({ ...d, profile: { ...d.profile, career: markPartnerSeen(d.profile.career, def.id) } }));
         sfx('select');
         this.sel = def.id;
         this.redraw();

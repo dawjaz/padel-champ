@@ -17,6 +17,14 @@ Use this for **every new sound of an animation, ceremony or other big moment**. 
   peak 0.7 - 0.94, long fade-out). In the game a limiter sits on the output, fireworks play quietly and at most one per 0.55 s.
 - **Rules:** bigger rank = longer and richer. No square or saw waves, no beeps; a missing file stays silent. Record the licence in
   `docs/ASSETS.md`. Claude cannot listen: send the owner the files (or a preview page) and let him judge by ear.
+- **Frequent match moments are stingers, not fanfares (owner, 2026-12-17).** Between games and after the match the first orchestral
+  versions were rejected ("less fanfare, something more characteristic"). Make them of padel itself: `whoosh` air, the racket's crack
+  (`flat_01`) on a `boom`, the ball into the glass (`glass_hard_01`), a quick glass `sparkle`, one bell, the stands (`crowd`, the soft
+  "ooh" as a `sigh`); a loss = a chord sinking like a stopping tape (`tape_stop`); "come on" = sigh, heartbeats, the hall clapping
+  together (`claps`). Two takes where a moment repeats often. Fanfares stay for the title ceremonies.
+- **No sound on typed letters (owner, 2026-12-17).** Speech bubbles type silently (a typewriter tick and per-word celesta notes were
+  both rejected). The face-off before a match has the slow rise `faceoff` instead, faded by the tap that starts the match.
+- **`ONLY=name,name python3 tools/make_celebration_sounds.py`** writes just those files; the others stay byte for byte (no churn).
 
 # PorTres: lista dźwięków do znalezienia
 

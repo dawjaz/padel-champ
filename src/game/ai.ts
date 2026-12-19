@@ -54,8 +54,14 @@ function gapX(centre: number, opp: CourtPos[], rng: Rng): number {
   return best[Math.min(best.length - 1, Math.floor(rng() * best.length))];
 }
 
-/** CPU tuning that the balance scripts may adjust (scripts/simRealism.ts). `lobWeight`: how readily the CPU lobs (1 = as before v0.157). */
-export const CPU_TACTICS = { lobWeight: 0.7 };
+/**
+ * CPU tuning that the balance scripts may adjust (scripts/simRealism.ts).
+ * `lobWeight`: how readily the CPU lobs (1 = as before v0.157).
+ * `humanAttention`: score bonus (same scale as the direction score, where the gap counts 14 per metre) for a ball that lands in
+ * the human's lane. Without it the rival sent ~55% of its balls to the human's partner (a tester's complaint, 8.12: the pair
+ * shifts after the hero's shot and the CPU aims at the hole); 6 brings it to about 50/50.
+ */
+export const CPU_TACTICS = { lobWeight: 0.7, humanAttention: 6 };
 
 /**
  * CPU / partner choice of shot and direction for a return or rally hit. Hitters look for holes in the opponents' set-up and
@@ -64,12 +70,15 @@ export const CPU_TACTICS = { lobWeight: 0.7 };
  *  - the direction and the aim point furthest from both opponents (a gap between them or behind one of them);
  *  - a deep ball against opponents at the net, a short one against opponents at the back.
  * Without positions only the stats of the defenders decide (the old behaviour).
+ * `humanIdx`: when the defenders are the human's pair, the index (lane) of the human player; balls to his lane get a small bonus
+ * (`CPU_TACTICS.humanAttention`) so that he is not left watching while the rival plays at his partner.
  */
 export function pickHit(
   teams: Teams,
   state: PointState,
   rng: Rng,
   opp?: CourtPos[],
+  humanIdx?: number,
 ): { shot: ShotDef; direction: Direction; prefer?: AimPreference } {
   const side = state.holder;
   const hitter = teams[side][state.hitterIdx];
@@ -119,6 +128,7 @@ export function pickHit(
       const gap = Math.min(...opp.map((o) => Math.abs(o.x - x!)));
       // the gap counts a lot: a ball that is 3 m from both opponents is hard to reach
       score = dir.attack * 30 - dir.risk * 100 - 0.4 * rating + 14 * Math.min(gap, 3.5) + rng() * 18;
+      if (humanIdx !== undefined && (x < 0 ? 0 : 1) === humanIdx) score += CPU_TACTICS.humanAttention;
     }
     if (score > bestScore) {
       bestScore = score;

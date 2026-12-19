@@ -73,6 +73,8 @@ export interface Career {
   rankPoints: number;
   partnerId: string;
   partners: string[];
+  /** Partners the player has looked at once they could be bought (the others show NEW). */
+  partnersSeen: string[];
   active: ActiveTournament | null;
   titles: number;
   history: HistoryEntry[];
@@ -98,6 +100,7 @@ export const newCareer = (): Career => ({
   rankPoints: 0,
   partnerId: partnersData.default,
   partners: [partnersData.default],
+  partnersSeen: [partnersData.default],
   active: null,
   titles: 0,
   history: [],
@@ -140,6 +143,14 @@ export const PARTNERS: PartnerDef[] = partnersData.partners.map((p) => ({
 }));
 export const partnerById = (id: string): PartnerDef | undefined => PARTNERS.find((p) => p.id === id);
 
+/** Partners that the level has opened and the player can buy, but has not looked at yet (they show NEW). */
+export function newPartners(career: Career, level: number): PartnerDef[] {
+  return PARTNERS.filter((d) => level >= d.minLevel && !career.partners.includes(d.id) && !career.partnersSeen.includes(d.id));
+}
+
+/** The player looked at this partner: it is no longer NEW. */
+export const markPartnerSeen = (career: Career, id: string): Career => (career.partnersSeen.includes(id) ? career : { ...career, partnersSeen: [...career.partnersSeen, id] });
+
 export const SEASONS_LIMIT = 10;
 
 function sanitizeLog(raw: unknown): SeasonLog {
@@ -158,7 +169,8 @@ function sanitizeRecap(raw: unknown): SeasonRecap | null {
 }
 
 /** Makes a stored career safe: whole numbers, known ids, a partner that the hero owns. */
-export function sanitizeCareer(raw: unknown): Career {
+/** `level`: for an old save without the seen list, the partners the level already opened count as seen (nothing shows NEW by surprise). */
+export function sanitizeCareer(raw: unknown, level = 1): Career {
   const base = newCareer();
   const o = (raw ?? null) as Partial<Record<string, unknown>> | null;
   if (!o) return base;
@@ -166,6 +178,7 @@ export function sanitizeCareer(raw: unknown): Career {
   const owned = Array.isArray(o.partners) ? [...new Set(o.partners.filter((x): x is string => typeof x === 'string' && !!partnerById(x)))] : [];
   if (!owned.includes(partnersData.default)) owned.unshift(partnersData.default);
   const partnerId = typeof o.partnerId === 'string' && owned.includes(o.partnerId) ? o.partnerId : partnersData.default;
+  const partnersSeen = Array.isArray(o.partnersSeen) ? [...new Set(o.partnersSeen.filter((x): x is string => typeof x === 'string' && !!partnerById(x)))] : PARTNERS.filter((d) => level >= d.minLevel).map((d) => d.id);
   let active: ActiveTournament | null = null;
   const a = o.active as Partial<ActiveTournament> | null | undefined;
   if (a && typeof a.eventId === 'string' && eventById(a.eventId) && typeof a.seed === 'number' && Number.isFinite(a.seed) && Array.isArray(a.results)) {
@@ -187,6 +200,7 @@ export function sanitizeCareer(raw: unknown): Career {
     rankPoints: n(o.rankPoints, 0),
     partnerId,
     partners: owned,
+    partnersSeen: [...new Set([...partnersSeen, ...owned])],
     active,
     titles: n(o.titles, 0),
     history,

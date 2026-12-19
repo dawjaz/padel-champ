@@ -55,14 +55,14 @@ export class ShopScene extends Phaser.Scene {
     return t;
   }
 
-  private open(result: Opened | null, packName: string): void {
+  private open(result: Opened | null, packName: string, packId: string): void {
     if (!result) {
       this.note = 'NOT ENOUGH COINS';
       this.redraw();
       return;
     }
     updateSave((d) => ({ ...d, profile: result.profile }));
-    this.scene.start('PackScene', { drops: result.drops, packName });
+    this.scene.start('PackScene', { drops: result.drops, packName, packId });
   }
 
   private redraw(): void {
@@ -79,7 +79,7 @@ export class ShopScene extends Phaser.Scene {
     for (const def of PACKS) {
       const n = p.inventory.packs[def.id] ?? 0;
       if (n <= 0) continue;
-      const b = makeThemeButton(this, WIDTH / 2, y + 17, 336, 34, T('OPEN FREE {0}  x{1}', def.name.toUpperCase(), n), () => this.open(openStockPack(getSave().profile, def.id, Math.random), def.name), 'primary', 14);
+      const b = makeThemeButton(this, WIDTH / 2, y + 17, 336, 34, T('OPEN FREE {0}  x{1}', def.name.toUpperCase(), n), () => this.open(openStockPack(getSave().profile, def.id, Math.random), def.name, def.id), 'primary', 14);
       this.dyn.push(...b.parts);
       y += 42;
     }
@@ -111,9 +111,17 @@ export class ShopScene extends Phaser.Scene {
       const g = this.add.graphics().setPosition(x0, y0);
       drawCard(g, WIDTH - 24, cardH, { radius: 14 });
       this.dyn.push(g);
-      const tube = this.add.graphics().setPosition(190, cy - 6);
-      drawBallTube(tube, 68, TUBE_TINT[i % TUBE_TINT.length]);
-      this.dyn.push(tube);
+      // the pack as rendered in Blender (the same foil pack the opening clip tears open); the drawn tube if it is missing
+      const icon = `pack_icon_${def.id}`;
+      if (this.textures.exists(icon)) {
+        const im = this.add.image(190, cy - 4, icon).setAngle(-6);
+        im.setScale(86 / im.height);
+        this.dyn.push(im);
+      } else {
+        const tube = this.add.graphics().setPosition(190, cy - 6);
+        drawBallTube(tube, 68, TUBE_TINT[i % TUBE_TINT.length]);
+        this.dyn.push(tube);
+      }
       this.label(x0 + 14, y0 + 16, def.name.toUpperCase(), 16, TC.navy, 0, true);
       this.label(x0 + 14, y0 + 35, describe(def), 11, TC.sub, 0);
       if (def.odds) {
@@ -136,7 +144,7 @@ export class ShopScene extends Phaser.Scene {
       }
       const price = priceOf(def, this.brand ?? undefined);
       const afford = p.coins >= price;
-      const b = makeThemeButton(this, 282, cy - 8, 100, 46, `${price}`, () => this.open(buyPack(getSave().profile, def.id, Math.random, this.brand ?? undefined), def.name), afford ? 'primary' : 'secondary', 18);
+      const b = makeThemeButton(this, 282, cy - 8, 100, 46, `${price}`, () => this.open(buyPack(getSave().profile, def.id, Math.random, this.brand ?? undefined), def.name, def.id), afford ? 'primary' : 'secondary', 18);
       b.text.setAlpha(afford ? 1 : 0.45);
       this.dyn.push(...b.parts);
       this.label(282, cy + 24, 'COINS', 10, TC.sub);

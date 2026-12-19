@@ -6,7 +6,7 @@ import campData from '../data/camp.json';
 import { targetLanding, targetSpread } from '../game/court';
 import type { PlayerDef, Rng, ShotDef } from '../game/types';
 import { MAX_BOOSTS } from './gear';
-import type { Profile } from './profile';
+import { award, levelOf, type Profile } from './profile';
 
 export type CampGameId = 'targets' | 'serve' | 'timing' | 'smash';
 
@@ -35,6 +35,8 @@ export interface CampState {
   claimed: string[];
   /** Minigames whose free training round has been played (the first visit to each one is a training round that uses no try). */
   trained: CampGameId[];
+  /** The career week in which the player was last reminded of the unused camp tries (the reminder comes once a week). */
+  nudgeWeek: string;
 }
 
 export const CAMP = campData as unknown as {
@@ -42,6 +44,8 @@ export const CAMP = campData as unknown as {
   extraTriesPerWeek: number;
   baseCoins: number;
   coinShare: number[];
+  /** XP a try pays by its stars (fixed, like a match's pay); a rewarded ad doubles it with the coins. */
+  xpByStars: number[];
   boostOnThreeStars: number;
   boostPool: string[];
   fragmentsPerPack: number;
@@ -57,7 +61,7 @@ export const campGame = (id: CampGameId): CampGameDef => CAMP_GAMES.find((g) => 
 
 const weekKey = (p: Profile): string => `${p.career.season}:${p.career.week}`;
 
-export const newCamp = (): CampState => ({ week: '', triesLeft: CAMP.triesPerWeek, extraUsed: 0, best: {}, totalStars: 0, fragments: 0, claimed: [], trained: [] });
+export const newCamp = (): CampState => ({ week: '', triesLeft: CAMP.triesPerWeek, extraUsed: 0, best: {}, totalStars: 0, fragments: 0, claimed: [], trained: [], nudgeWeek: '' });
 
 /** The camp as it is this week: a new week refills the tries. */
 export function campNow(p: Profile): CampState {
@@ -70,6 +74,15 @@ export const campOpen = (p: Profile): boolean => p.career.active === null;
 
 /** Whether a try can be started now (open, tries left). */
 export const canTry = (p: Profile): boolean => campOpen(p) && campNow(p).triesLeft > 0;
+
+/** This week the player has not touched the camp at all (all tries left, no extra try taken). */
+export const campUntouched = (p: Profile): boolean => campOpen(p) && campNow(p).triesLeft >= CAMP.triesPerWeek && campNow(p).extraUsed === 0;
+
+/** Time for the weekly reminder: the camp is untouched this week and the player has not been reminded this week yet. */
+export const shouldNudgeCamp = (p: Profile): boolean => campUntouched(p) && p.camp.nudgeWeek !== weekKey(p);
+
+/** The reminder was shown for this week. */
+export const markCampNudged = (p: Profile): Profile => ({ ...p, camp: { ...campNow(p), nudgeWeek: weekKey(p) } });
 
 /** Whether the free training round of this minigame has been played (or the player has already played it for real). */
 export const isTrained = (p: Profile, game: CampGameId): boolean => p.camp.trained.includes(game) || p.camp.best[game] !== undefined;
@@ -109,6 +122,9 @@ export interface CampReward {
   stars: number;
   newBest: boolean;
   coins: number;
+  xp: number;
+  /** Levels gained by this try's XP (each gives a pack, see `award`). */
+  levelUp: number;
   boost?: string;
   fragments: number;
   /** Gear Packs made from fragments by this try. */
@@ -148,6 +164,11 @@ export function campCoins(stars: number, double = false): number {
   return Math.round(CAMP.baseCoins * (CAMP.coinShare[stars] ?? 0) * (double ? 2 : 1));
 }
 
+/** The XP a try pays by its stars; the ad doubles it together with the coins. */
+export function campXp(stars: number, double = false): number {
+  return (CAMP.xpByStars[stars] ?? 0) * (double ? 2 : 1);
+}
+
 /**
  * Finishes a try with its score: stars, coins (a share of a match's pay by stars), on three stars maybe a basic boost (if the bag has
  * room), milestone fragments (enough of them make a Gear Pack). `double`: a rewarded ad doubles the coins.
@@ -157,6 +178,7 @@ export function finishTry(p: Profile, game: CampGameId, score: number, rng: Rng,
   const stars = starsFor(game, score);
   const newBest = stars > (c.best[game] ?? 0);
   const coins = campCoins(stars, double);
+  const xp = campXp(stars, double);
   let boosts = p.inventory.boosts;
   let boost: string | undefined;
   if (stars === 3 && boosts.length < MAX_BOOSTS && rng() < CAMP.boostOnThreeStars) {
@@ -172,8 +194,8 @@ export function finishTry(p: Profile, game: CampGameId, score: number, rng: Rng,
   const invPacks = packs > 0 ? { ...p.inventory.packs, [CAMP.fragmentPack]: (p.inventory.packs[CAMP.fragmentPack] ?? 0) + packs } : p.inventory.packs;
   const camp: CampState = { ...c, best: newBest ? { ...c.best, [game]: stars } : c.best, totalStars, fragments: pool, claimed: [...c.claimed, ...crossed.map((m) => m.key)] };
   return {
-    profile: { ...p, coins: p.coins + coins, camp, inventory: { ...p.inventory, boosts, packs: invPacks } },
-    reward: { stars, newBest, coins, boost, fragments, packs },
+    profile: award({ ...p, camp, inventory: { ...p.inventory, boosts, packs: invPacks } }, { xp, coins }),
+    reward: { stars, newBest, coins, xp, levelUp: levelOf(p.xp + xp) - levelOf(p.xp), boost, fragments, packs },
   };
 }
 
@@ -193,6 +215,7 @@ export function sanitizeCamp(raw: unknown): CampState {
     fragments: n(o.fragments, 0, CAMP.fragmentsPerPack - 1),
     claimed: Array.isArray(o.claimed) ? o.claimed.filter((k): k is string => typeof k === 'string') : [],
     // an old save that already has a best result in a minigame has played it: no training for it
+    nudgeWeek: typeof o.nudgeWeek === 'string' ? o.nudgeWeek : '',
     trained: CAMP_GAMES.filter((g) => (Array.isArray(o.trained) && (o.trained as unknown[]).includes(g.id)) || best[g.id] !== undefined).map((g) => g.id),
   };
 }
@@ -349,12 +372,27 @@ export const SMASH_CORE = 0.4;
 /** Half-width (ms) of the green part: what the ring shows is what the result pays. */
 export const smashCore = (hero: PlayerDef, r: SmashRound, kind: SmashKind): number => smashWindow(hero, r, kind) * SMASH_CORE;
 export type SmashOutcome = 'out' | 'winner' | 'glass' | 'net';
-/** `tapMs`: when the player touched, from the start of the lob (null: never). The core of the window is its inner 40%. */
-export function smashResult(hero: PlayerDef, r: SmashRound, kind: SmashKind, tapMs: number | null): { outcome: SmashOutcome; points: number } {
+/** What a perfectly timed smash that is the wrong one for the lob pays: it comes back off the glass into play. */
+export const SMASH_SPOILED_POINTS = 50;
+/**
+ * The chance that a smash hit exactly on time comes off clean: the fit of the smash to the lob (the same table that narrows the
+ * window), a little better with accuracy. A Por Cuatro off a deep lob is clean only about one time in three even with perfect
+ * timing, so "VERY HARD" is a real risk and not only a narrower ring. Never above 1.
+ */
+export const smashCleanChance = (hero: PlayerDef, r: SmashRound, kind: SmashKind): number =>
+  Math.max(0, Math.min(1, SMASH_FIT[kind][r.lob] + 0.01 * hero.stats.accuracy));
+/**
+ * `tapMs`: when the player touched, from the start of the lob (null: never). The core of the window is its inner 40%. `rng` decides
+ * whether a well-timed smash comes off clean (see `smashCleanChance`); without it every well-timed smash is clean (tests).
+ */
+export function smashResult(hero: PlayerDef, r: SmashRound, kind: SmashKind, tapMs: number | null, rng: Rng = () => 0): { outcome: SmashOutcome; points: number } {
   if (tapMs === null) return { outcome: 'net', points: 0 };
   const w = smashWindow(hero, r, kind);
   const q = Math.abs(tapMs - r.closeMs) / Math.max(1, w);
-  if (q <= SMASH_CORE) return { outcome: kind === 'vibora' ? 'winner' : 'out', points: SMASH_TOP[kind] };
+  if (q <= SMASH_CORE) {
+    if (rng() >= smashCleanChance(hero, r, kind)) return { outcome: 'glass', points: SMASH_SPOILED_POINTS };
+    return { outcome: kind === 'vibora' ? 'winner' : 'out', points: SMASH_TOP[kind] };
+  }
   if (q <= 1) return { outcome: 'glass', points: Math.round(60 - (30 * (q - SMASH_CORE)) / (1 - SMASH_CORE)) };
   return { outcome: 'net', points: 0 };
 }

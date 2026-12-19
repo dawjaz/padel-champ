@@ -426,6 +426,15 @@ const SERVE_ERRORS: Record<ErrorKind, number> = { net: 0.3, glass: 0.12, mesh: 0
 const MESH_ERROR_SCALE = 0.35;
 
 /**
+ * Trick shots (the rulo off the loose mesh, the contrapared off the glass with a curving flight): the ball that would have been played
+ * on comes off the wall where nobody can read or reach it with the chance `trickWin` of the shot plus the lead of the hit over the
+ * defence (the score points of the duel, 200 of them = 1.0 of pressure), between 8% and 45%. Until v0.224 the flight showed the
+ * trick but the defender always got to the ball (a rulo won the point on its own 0% of the time).
+ */
+export const TRICK_LEAD = 1 / 300;
+export const trickChance = (base: number, lead: number): number => Math.max(0.08, Math.min(0.45, base + lead * TRICK_LEAD));
+
+/**
  * How a lost ball ends: a roll on the weights of the shot. A ball aimed towards a side wall (|landX| over 2.2 m) often goes
  * straight into that wall instead (up to 55% at the very edge).
  */
@@ -719,7 +728,10 @@ export function stepHit(
   const defGuts = state.guts[teams[defSide][defIdx].id] ?? teams[defSide][defIdx].maxGuts;
   const answered =
     shot.kind === 'special' && force === undefined && aimed0.outcome === 'winner' && rng() < specialAnswerChance(teams[defSide][defIdx], defGuts) * (shot.answerMul ?? 1);
-  const res = answered ? { ...aimed0, outcome: 'continue' as const, pressure: MAX_PRESSURE } : aimed0;
+  const res0 = answered ? { ...aimed0, outcome: 'continue' as const, pressure: MAX_PRESSURE } : aimed0;
+  // Trick shots (rulo, contrapared): the flight shows a ball that comes off the wall in a way nobody can read; the point follows it.
+  const chaosWin = shot.trickWin !== undefined && force === undefined && !answered && res0.outcome === 'continue' && rng() < trickChance(shot.trickWin, res0.attackScore - res0.defenseScore);
+  const res = chaosWin ? { ...res0, outcome: 'winner' as const, pressure: 0 } : res0;
   const guts = {
     ...state.guts,
     [attacker.id]: spendGuts(state.guts[attacker.id], shot.cost),
@@ -755,13 +767,13 @@ export function stepHit(
         next.glass &&
         !isLob(shot) &&
         shot.wall !== 'fence' &&
-        shot.noReboundBack !== true &&
+        (shot.noReboundBack !== true || shot.keepReboundWin === true) &&
         shot.flight.speed >= REBOUND_BACK_SPEED &&
         res.attackScore - res.defenseScore > winMargin * REBOUND_BACK_SHARE)
     ) {
       return {
         state: { ...state, guts, hits: state.hits + 1, status: 'done', winner: side },
-        step: { ...step, outcome: 'winner', pointWinner: side, reboundBack: true, glass: true, ...aimDepthFor(shot, rng, landX, shot.reboundWin !== undefined ? REBOUND_WIN_DEPTH : fixDepth, prefer?.depth, attacker.stats.accuracy) },
+        step: { ...step, outcome: 'winner', pointWinner: side, ...(shot.noReboundBack === true ? {} : { reboundBack: true }), glass: true, ...aimDepthFor(shot, rng, landX, shot.reboundWin !== undefined ? REBOUND_WIN_DEPTH : fixDepth, prefer?.depth, attacker.stats.accuracy) },
       };
     }
     // A defender at the net volleys: the ball never bounces, he plays it in front of the net (chest height for a fast ball, lower

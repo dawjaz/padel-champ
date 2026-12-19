@@ -4,7 +4,7 @@ import { SHOTS } from '../game/catalog';
 import { fixedRng, seededRng } from '../game/rng';
 import type { PlayerDef } from '../game/types';
 import {
-  CAMP, CAMP_GAMES, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
+  CAMP, CAMP_GAMES, campUntouched, markCampNudged, shouldNudgeCamp, campGame, campNow, canPlay, canTry, isTrained, markTrained, needsTraining, TRAINING_ROUNDS, finishTry, nextMilestone, kickedFrom, smashCore, SERVE_SPIN, serveKindOfSpot, zoneAt, smashResult, smashRound, smashWindow, smashCleanChance, SMASH_SPOILED_POINTS, SMASH_MIN_WINDOW, grantExtraTry, landShot, milestonesCrossed, sanitizeCamp,
   openSpotOf, returnFit, returnShotsFor, rollOn, returnResult, returnRound, returnWindow, serveOutcome, starsFor, tossQuality, tossWindow, startTry, targetZone, timingPoints, timingRound, zonePoints,
 } from './camp';
 import { newProfile, type Profile } from './profile';
@@ -35,6 +35,30 @@ describe('camp tries', () => {
   });
 });
 
+describe('the weekly camp reminder', () => {
+  it('asks once per week, only while the camp is untouched', () => {
+    let p = newProfile();
+    expect(campUntouched(p)).toBe(true);
+    expect(shouldNudgeCamp(p)).toBe(true);
+    p = markCampNudged(p);
+    expect(shouldNudgeCamp(p)).toBe(false); // already reminded this week
+    // next career week: asks again
+    const next = { ...p, career: { ...p.career, week: p.career.week + 1 } };
+    expect(shouldNudgeCamp(next)).toBe(true);
+    // a try used: no reminder
+    const played = startTry(newProfile())!;
+    expect(campUntouched(played)).toBe(false);
+    expect(shouldNudgeCamp(played)).toBe(false);
+  });
+  it('not while a tournament is going on, and the mark survives a save round trip', () => {
+    const p = newProfile();
+    const busy = { ...p, career: { ...p.career, active: { eventId: 'x', seed: 1, results: [] } as never } };
+    expect(shouldNudgeCamp(busy)).toBe(false);
+    expect(sanitizeCamp(JSON.parse(JSON.stringify(markCampNudged(p).camp))).nudgeWeek).toBe(markCampNudged(p).camp.nudgeWeek);
+    expect(sanitizeCamp({}).nudgeWeek).toBe('');
+  });
+});
+
 describe('camp rewards', () => {
   it('stars by score, coins by stars, the ad doubles the coins', () => {
     const g = CAMP_GAMES[0];
@@ -45,6 +69,21 @@ describe('camp rewards', () => {
     expect(a.reward.stars).toBe(2);
     expect(b.reward.coins).toBe(a.reward.coins * 2);
     expect(a.profile.coins).toBe(newProfile().coins + a.reward.coins);
+  });
+  it('a try pays fixed XP by stars, the ad doubles it, and it can level the hero up', () => {
+    const g = CAMP_GAMES[0];
+    expect(CAMP.xpByStars).toEqual([0, 12, 18, 25]);
+    const a = finishTry(newProfile(), g.id, g.stars[1], fixedRng([0.9]));
+    const b = finishTry(newProfile(), g.id, g.stars[1], fixedRng([0.9]), true);
+    expect(a.reward.xp).toBe(18);
+    expect(b.reward.xp).toBe(36);
+    expect(a.profile.xp).toBe(18);
+    expect(finishTry(newProfile(), g.id, 0, fixedRng([0.9])).reward.xp).toBe(0);
+    // 590 XP + 12 (one star) crosses level 2 (600 XP): one level up and its pack
+    const near = { ...newProfile(), xp: 590 };
+    const up = finishTry(near, g.id, g.stars[0], fixedRng([0.9]));
+    expect(up.reward.levelUp).toBe(1);
+    expect(up.profile.xp).toBe(602);
   });
   it('three stars may give a basic boost, never past a full bag', () => {
     const g = CAMP_GAMES[0];
@@ -223,6 +262,22 @@ describe('camp minigames', () => {
     expect(kinds.size).toBe(3);
   });
 
+  it('smash: a well-timed but badly chosen smash often fails, a fitting one does not (VERY HARD is a real risk)', () => {
+    const deep = { ...smashRound(0, seededRng(2)), lob: 'deep' as const };
+    const short = { ...smashRound(0, seededRng(2)), lob: 'short' as const };
+    expect(smashCleanChance(hero, deep, 'x4')).toBeLessThan(0.5);
+    expect(smashCleanChance(hero, deep, 'vibora')).toBe(1);
+    expect(smashCleanChance(hero, short, 'x3')).toBe(1);
+    // perfect timing, unlucky roll: it comes back off the glass for little
+    const bad = smashResult(hero, deep, 'x4', deep.closeMs, () => 0.99);
+    expect(bad).toEqual({ outcome: 'glass', points: SMASH_SPOILED_POINTS });
+    // perfect timing, lucky roll: the full 165
+    expect(smashResult(hero, deep, 'x4', deep.closeMs, () => 0).points).toBe(165);
+    // the average over many rolls: the Por Cuatro off a deep lob is worth less than the Vibora
+    const rng = seededRng(7);
+    const avg = (kind: 'x4' | 'vibora') => Array.from({ length: 400 }, () => smashResult(hero, deep, kind, deep.closeMs, rng).points).reduce((a, b) => a + b, 0) / 400;
+    expect(avg('x4')).toBeLessThan(avg('vibora'));
+  });
   it('smash: the green core of the ring is exactly the window that pays the full smash, and no window is hopeless', () => {
     for (const kind of ['x3', 'x4', 'vibora'] as const) {
       for (const z of [11.8, 13.5, 15.2]) {

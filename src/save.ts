@@ -42,6 +42,8 @@ export interface SaveData {
   purchases: Purchases;
   /** The limits of the forced ad after a tournament (see monetization.ts). */
   adPacing: AdPacing;
+  /** The last season whose start clip (the globe) has played; 0: none yet. */
+  seasonIntro: number;
 }
 
 export interface KeyValueStore {
@@ -54,7 +56,7 @@ export interface KeyValueStore {
 const KEY = 'padel-champ-26:save';
 
 export function defaultSave(): SaveData {
-  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases(), adPacing: newAdPacing() };
+  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases(), adPacing: newAdPacing(), seasonIntro: 0 };
 }
 
 function count(v: unknown): number {
@@ -91,6 +93,7 @@ export function parseSave(raw: string | null): SaveData {
       tips: sanitizeTips(p?.tips, p?.settings?.tutorialSeen === true),
       purchases: sanitizePurchases(p?.purchases),
       adPacing: sanitizeAdPacing(p?.adPacing),
+      seasonIntro: typeof p?.seasonIntro === 'number' && Number.isFinite(p.seasonIntro) ? Math.max(0, Math.floor(p.seasonIntro)) : 0,
     };
   } catch {
     return base;

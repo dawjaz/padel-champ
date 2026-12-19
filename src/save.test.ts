@@ -46,6 +46,13 @@ describe('parseSave', () => {
     expect(s.settings.sound).toBe(false);
     expect(s.stats).toEqual({ played: 5, won: 0, lost: 0 });
   });
+
+  it('keeps the season whose start clip has played, and repairs junk to 0', () => {
+    expect(defaultSave().seasonIntro).toBe(0);
+    expect(parseSave(JSON.stringify({ seasonIntro: 3 })).seasonIntro).toBe(3);
+    expect(parseSave(JSON.stringify({ seasonIntro: 2.7 })).seasonIntro).toBe(2);
+    for (const junk of [-1, 'x', null, Infinity]) expect(parseSave(JSON.stringify({ seasonIntro: junk })).seasonIntro).toBe(0);
+  });
 });
 
 describe('recordResult', () => {

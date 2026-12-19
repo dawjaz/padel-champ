@@ -817,3 +817,51 @@ describe('por tres and por cuatro leave the court only where the stands are not'
   });
 });
 const NET_ZZ = 10;
+
+describe('a winning volley does not die on the floor', () => {
+  it('it carries on after the bounce: more of them reach the back wall than with the shot kept dead, and the ball keeps travelling', () => {
+    const volley = SHOTS.find((s) => s.id === 'volley')!;
+    expect(volley.flight.winDeaden).toBeGreaterThan(volley.flight.deaden ?? 1);
+    const dead: ShotDef = { ...volley, flight: { ...volley.flight, winDeaden: undefined } };
+    const stats = (shot: ShotDef): { wall: number; travel: number } => {
+      let wall = 0;
+      let travel = 0;
+      for (let seed = 1; seed <= 30; seed++) {
+        const f = buildFlight({ from: { x: ((seed * 7) % 5) - 2, z: 15.5 + (seed % 3) * 0.7 }, startH: 1 + (seed % 4) * 0.25, hitterSide: 0, shot, landX: ((seed * 3) % 7) - 3, outcome: 'winner', seed });
+        const c = buildCoast(f, shot.flight.spin);
+        if ([...f.events, ...c.events].some((e) => e.kind === 'glass' || e.kind === 'mesh')) wall++;
+        travel += f.duration + c.duration;
+      }
+      return { wall, travel: travel / 30 };
+    };
+    const a = stats(volley);
+    const b = stats(dead);
+    expect(a.wall).toBeGreaterThan(b.wall + 10);
+    expect(a.travel).toBeGreaterThan(b.travel);
+    // the ball the defender can still play is not changed
+    const play = buildFlight({ from: { x: 1, z: 16 }, startH: 1.3, hitterSide: 0, shot: volley, landX: 1, outcome: 'continue', seed: 2 });
+    const playDead = buildFlight({ from: { x: 1, z: 16 }, startH: 1.3, hitterSide: 0, shot: dead, landX: 1, outcome: 'continue', seed: 2 });
+    expect(play.duration).toBeCloseTo(playDead.duration, 6);
+  });
+});
+
+describe('Bajada High Speed is clearly faster than the general limit and than the slow one', () => {
+  it('reaches its first bounce much sooner than the slow bajada and a hard glass shot, and still clears the net', () => {
+    const toBounce = (id: string, speedMul: number): { t: number; net: number } => {
+      const shot = SHOTS.find((s) => s.id === id)!;
+      let t = 0;
+      let net = 99;
+      for (let seed = 1; seed <= 20; seed++) {
+        const f = buildFlight({ from: { x: ((seed * 7) % 5) - 2, z: 18 }, startH: 1.6, hitterSide: 0, shot, landX: ((seed * 3) % 7) - 3, outcome: 'continue', seed, glass: true, arrival: 'mid', speedMul });
+        t += f.events.find((e) => e.kind === 'bounce')!.t;
+        for (let i = 1; i < f.path.length; i++) if ((f.path[i - 1].z - 10) * (f.path[i].z - 10) <= 0) net = Math.min(net, f.path[i].h);
+      }
+      return { t: t / 20, net };
+    };
+    const fast = toBounce('bajada_fast', 1.1);
+    expect(fast.t).toBeLessThan(0.37);
+    expect(fast.t).toBeLessThan(toBounce('bajada_slow', 1.1).t * 0.45);
+    expect(fast.t).toBeLessThan(toBounce('hard_glass', 1.1).t * 0.8);
+    expect(fast.net).toBeGreaterThan(0.95);
+  });
+});

@@ -12,6 +12,7 @@ OUT = 'public/assets/audio/celebration/'
 SFX = 'public/assets/audio/sfx/'
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(11)
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
 
 # ---------- helpers ----------
 
@@ -52,6 +53,7 @@ def reverb(x, ir, wet):
     return x + wet * r
 
 def save(name, y, peak=0.9, fade=0.25):
+    if ONLY and name not in ONLY: return
     y = filt(y, 'high', 28)
     y = y / (np.abs(y).max() + 1e-9)
     loud = np.where(np.abs(y).max(1) > 10 ** (-55 / 20))[0]
@@ -323,6 +325,7 @@ def c_impulse(length, dec, lo=200, hi=7000):
 COIN_ROOM = c_impulse(0.8, 0.16)
 
 def c_save(name, y, peak, fade):
+    if ONLY and name not in ONLY: return
     y = filt(y, 'high', 30)
     y = y / (np.abs(y).max() + 1e-9)
     loud = np.where(np.abs(y).max(1) > 10 ** (-55 / 20))[0]
@@ -402,3 +405,169 @@ b = place(1.5, parts)
 x = np.r_[b, np.zeros((len(COIN_ROOM), 2))]
 b = x + 0.3 * np.stack([sg.fftconvolve(x[:, c], COIN_ROOM[:, c])[:len(x)] for c in (0, 1)], 1)
 c_save('coin_toss_b', b[:n_(1.6)], 0.5, 0.45)
+
+# ---------- between games (GAME! and GAME TO THEM), heard several times a match: short, two of each ----------
+
+OOH_SOFT = load('crowd_ooh_soft_01.wav')
+
+def sigh(total, gain_curve, ratio=1.04):                   # the soft "ooh" of the crowd, a touch lower and darker: a sigh
+    x = sg.resample(OOH_SOFT, int(len(OOH_SOFT) * ratio))
+    y = place(total, [(0.0, stereo(x, -0.35), 1.0), (0.05, stereo(sg.resample(OOH_SOFT, int(len(OOH_SOFT) * ratio * 1.03)), 0.4), 0.85)])
+    t = np.arange(len(y)) / SR
+    y *= np.interp(t, [a for a, _ in gain_curve], [g for _, g in gain_curve])[:, None]
+    return filt(y / (np.abs(y).max() + 1e-9), 'low', 3200)
+
+# Not fanfares (owner, 17.12): short broadcast stingers made of padel itself, so they are recognisable and do not tire.
+HIT = load('flat_01.wav')
+GLASS_HIT = load('glass_hard_01.wav')
+
+def tape_stop(x, s):                                       # a sound slowing down to a stop over s seconds (a tape stopping)
+    n = n_(s)
+    speed = np.linspace(1.0, 0.0, n) ** 1.4
+    pos = np.cumsum(speed)
+    pos = pos[pos < len(x) - 1]
+    i0 = pos.astype(int); fr = pos - i0
+    y = x[i0] * (1 - fr)[:, None] + x[i0 + 1] * fr[:, None] if x.ndim > 1 else x[i0] * (1 - fr) + x[i0 + 1] * fr
+    return y
+
+def clap(seed):                                            # one hand clap: three quick bursts of band-passed noise, then a short tail
+    r = np.random.default_rng(seed)
+    t = np.arange(n_(0.1)) / SR
+    e = np.exp(-t / 0.013)
+    for d in (0.0, 0.007, 0.014):
+        e += 0.6 * np.exp(-np.maximum(t - d, 0) / 0.0015) * (t >= d)
+    return filt(r.standard_normal(len(t)) * e, 'band', [900 + 300 * r.random(), 2600 + 900 * r.random()])
+
+def claps(at_list, people=14, total=2.6):                  # a hall clapping together: many claps per beat, a little apart
+    r = np.random.default_rng(5)
+    parts = []
+    for at in at_list:
+        for k in range(people):
+            parts.append((max(0.0, at + 0.02 + r.normal(0, 0.012)), stereo(clap(int(r.integers(1e6))), r.uniform(-0.8, 0.8)), r.uniform(0.5, 1.0)))
+    return reverb(place(total, parts), HALL, 0.35)
+
+def sparkle(at0, notes, step, total):                      # fast glass pings climbing (the coin toss's glass, quicker)
+    parts = []
+    for i, m in enumerate(notes):
+        f = 440 * 2 ** ((m - 69) / 12)
+        parts.append((at0 + i * step, stereo(glass(f, 0.6, 0.12), -0.7 + 1.4 * i / max(1, len(notes) - 1)), 0.5 + 0.5 * i / len(notes)))
+    return place(total, parts)
+
+# game_won_a (the fist): rising air, the racket's own crack with a low thump under it, a glass sparkle up, the stands roar.
+y = mix(2.6, [
+    (0.0, stereo(whoosh(0.36, 260, 4200, 2.6)), 0.34),
+    (0.34, stereo(HIT, 0.0), 1.0),
+    (0.34, stereo(boom(1.0, 0.9, 74, 36)), 0.85),
+    (0.38, sparkle(0.0, [74, 78, 81, 86, 90, 93], 0.035, 1.6), 0.32),
+    (0.40, crowd(2.2, [(0, 0), (0.15, 1), (1.1, 0.7), (2.2, 0)], False), 0.62),
+])
+save('game_won_a', reverb(y, HALL, 0.18)[:n_(2.8)], 0.9, 0.7)
+
+# game_won_b (the high five): the ball cracks into the glass, a bright metallic zing rises, one bell rings out, applause.
+m = music([(BELLS, 0.3, 1.6, 74, 92), (CELESTA, 0.3, 1.2, 86, 60)], 2.2, 0.36)
+y = mix(2.6, [
+    (0.0, stereo(GLASS_HIT, 0.15), 1.0),
+    (0.02, stereo(boom(0.8, 0.6, 96, 52)), 0.4),
+    (0.08, stereo(whoosh(0.26, 1200, 7000, 1.4), -0.2), 0.22),
+    (0.3, m, 0.55),
+    (0.3, crowd(2.2, [(0, 0), (0.2, 1), (1.2, 0.7), (2.2, 0)], False), 0.55),
+])
+save('game_won_b', reverb(y, HALL, 0.15)[:n_(2.8)], 0.9, 0.7)
+
+# game_lost_a (the head shake): a warm chord slows down and sinks like a stopping tape, a heavy thud, the stands sigh.
+ch = music(chord(0.0, 1.2, [(STR, [50, 57, 62, 66]), (BRASS, [57, 62])], 86), 1.3, 0.25)
+y = mix(2.5, [
+    (0.0, tape_stop(ch, 0.95), 0.8),
+    (0.62, stereo(boom(0.7, 0.8, 58, 30)), 0.5),
+    (0.1, sigh(2.0, [(0, 0), (0.2, 1), (1.1, 0.7), (2.0, 0)]), 0.55),
+])
+save('game_lost_a', y, 0.68, 0.6)
+
+# game_lost_b (COME ON!): the sigh, two heartbeats, then the hall starts clapping together - clap, clap, clap - getting louder.
+hb = stereo(boom(0.6, 0.35, 62, 40))
+y = mix(2.7, [
+    (0.0, sigh(1.0, [(0, 0), (0.15, 1), (0.7, 0.5), (1.0, 0)]), 0.42),
+    (0.78, hb, 0.6), (0.98, hb, 0.45),
+    (1.3, claps([0.0, 0.32, 0.64], 16, 1.4), 0.7),
+    (1.2, stereo(whoosh(0.5, 200, 1800, 2.0)), 0.12),
+])
+save('game_lost_b', y, 0.78, 0.5)
+
+
+# ---------- before the match: the rival's chat, VS, the walk-on ----------
+
+# faceoff: the rival has spoken, the match is coming. A slow rise under the face-off screen (about 7 s, faded when the player taps
+# to start): a low drone swelling, the stands murmuring far away and coming closer, a heartbeat, a timpani roll growing, and a
+# chord left hanging (an open fifth, no resolution) for the first ball. (The owner did not want sounds on the typed letters.)
+notes = [(BASS, 0.0, 7.2, 38, 70), (SLOW, 0.0, 7.2, [50, 57], 58), (SLOW, 2.2, 5.0, [62], 52), (CHOIR, 3.6, 3.6, [57, 62], 46)] + \
+    roll(2.6, 3.0, 38, 18, 78) + [(SLOW, 5.6, 1.8, [45, 57, 64], 66), (STR, 5.6, 1.8, [69, 76], 54)]
+m = music(notes, 7.4, 0.45)
+t = np.arange(len(m)) / SR
+m = m * np.interp(t, [0, 1.0, 4.0, 5.6, 6.6, 7.4], [0.25, 0.45, 0.75, 1.0, 0.9, 0.0])[:, None]
+murmur = filt(crowd(7.4, [(0, 0), (1.5, 0.3), (4.5, 0.7), (6.2, 1.0), (7.4, 0)]), 'low', 1100)
+hb = stereo(boom(0.6, 0.35, 56, 36))
+beats = [(at, hb, g) for at, g in ((1.0, 0.25), (1.24, 0.18), (2.4, 0.32), (2.64, 0.24), (3.7, 0.42), (3.94, 0.32), (4.85, 0.5), (5.09, 0.4))]
+y = mix(7.6, [(0.0, m, 0.75), (0.0, murmur, 0.32), (3.0, stereo(whoosh(3.0, 120, 1600, 2.8)), 0.08)] + beats)
+save('faceoff', y[:n_(7.5)], 0.72, 1.4)
+
+# versus: two rushes of air from left and right meet in a metallic clang over a deep hit; the stands go "ooh".
+OOH = load('crowd_ooh_01.wav')
+clang = disc_ring(520, 1.6, 0.42)
+clang = np.stack([clang, np.r_[np.zeros(n_(0.004)), clang[:-n_(0.004)]]], 1)
+y = mix(2.4, [
+    (0.0, stereo(whoosh(0.38, 220, 3600, 2.4), -0.85), 0.32),
+    (0.0, stereo(whoosh(0.38, 240, 3800, 2.4), 0.85), 0.32),
+    (0.36, clang, 0.55),
+    (0.36, stereo(boom(1.0, 1.1, 70, 32)), 0.9),
+    (0.40, stereo(HIT, 0.0), 0.35),
+    (0.5, stereo(OOH, 0.0), 0.35),
+])
+save('versus', reverb(y, HALL, 0.22)[:n_(2.4)], 0.9, 0.6)
+
+# walk_on: out of the tunnel: two heartbeats, the stands rise to a roar as the players step into the light.
+hb = stereo(boom(0.6, 0.35, 60, 38))
+y = mix(2.9, [
+    (0.05, hb, 0.55), (0.27, hb, 0.4), (0.85, hb, 0.6), (1.07, hb, 0.45),
+    (0.0, crowd(2.9, [(0, 0), (0.6, 0.25), (1.5, 0.8), (2.2, 1.0), (2.9, 0)]), 0.7),
+    (1.2, stereo(whoosh(0.7, 150, 2400, 2.2)), 0.15),
+])
+save('walk_on', y, 0.84, 0.6)
+
+# ---------- after the match (the same padel stingers as between games, one size bigger) ----------
+
+# match_won (the jump): rising air, the racket's crack and a deep hit, a long glass sparkle up, a bell, the whole hall roars.
+m = music([(BELLS, 0.36, 2.4, [74, 86], 96), (CELESTA, 0.4, 1.8, [90, 93], 60)], 3.0, 0.4)
+y = mix(3.6, [
+    (0.0, stereo(whoosh(0.4, 240, 4600, 2.6)), 0.36),
+    (0.36, stereo(HIT, 0.0), 1.0),
+    (0.36, stereo(boom(1.0, 1.4, 70, 32)), 1.0),
+    (0.40, sparkle(0.0, [74, 78, 81, 86, 90, 93, 98], 0.04, 2.0), 0.34),
+    (0.36, m, 0.42),
+    (0.42, crowd(3.2, [(0, 0), (0.2, 1), (2.0, 0.8), (3.2, 0)]), 0.72),
+])
+save('match_won', reverb(y, HALL, 0.18)[:n_(3.6)], 0.92, 0.9)
+
+# handshake_won / handshake_lost: the players meet at the net; warm applause rising (won: a soft bell on top; lost: quieter, darker).
+y = mix(3.0, [(0.1, crowd(2.9, [(0, 0), (0.6, 0.8), (1.8, 1.0), (2.9, 0)], False), 0.8),
+              (0.7, music([(BELLS, 0.0, 1.8, 74, 70), (SLOW, 0.0, 2.0, [62, 66, 69], 48)], 2.2, 0.4), 0.4)])
+save('handshake_won', y, 0.72, 0.7)
+y = mix(3.0, [(0.1, filt(crowd(2.9, [(0, 0), (0.7, 0.7), (1.8, 0.8), (2.9, 0)], False), 'low', 2400), 0.7),
+              (0.6, music([(SLOW, 0.0, 2.2, [50, 57, 62], 50), (PIANO, 0.2, 1.4, [62, 69], 40)], 2.4, 0.42), 0.45)])
+save('handshake_lost', y, 0.6, 0.7)
+
+# match_lost (the walk-off): a longer, lower sinking chord like a tape stopping, two slow thuds, the stands' sigh dying away.
+ch = music(chord(0.0, 2.0, [(STR, [45, 52, 57, 60]), (BRASS, [52, 57]), (BASS, [33])], 82), 2.1, 0.3)
+y = mix(3.4, [
+    (0.0, tape_stop(ch, 1.6), 0.8),
+    (0.9, stereo(boom(0.7, 0.9, 54, 28)), 0.45), (1.5, stereo(boom(0.5, 0.9, 50, 26)), 0.3),
+    (0.15, sigh(2.6, [(0, 0), (0.3, 1), (1.6, 0.6), (2.6, 0)], 1.08), 0.5),
+])
+save('match_lost', reverb(y, HALL, 0.2)[:n_(3.4)], 0.66, 1.0)
+
+# rain_out (out of the tournament, in the rain): soft rain on the court, a low held minor chord, one distant thud.
+r = filt(rng.standard_normal((n_(3.4), 2)), 'band', [700, 7000]) * 0.5 + filt(rng.standard_normal((n_(3.4), 2)), 'low', 500) * 0.8
+drops = place(3.4, [(rng.uniform(0, 3.2), stereo(filt(noise(0.03), 'band', [1500, 6000]) * decay(0.03, 0.006), rng.uniform(-0.9, 0.9)), rng.uniform(0.2, 0.6)) for _ in range(90)])
+t = np.arange(n_(3.4)) / SR
+rain = (r / np.abs(r).max() * 0.6 + drops / (np.abs(drops).max() + 1e-9) * 0.4) * np.interp(t, [0, 0.4, 2.6, 3.4], [0, 1, 1, 0])[:, None]
+m = music([(SLOW, 0.2, 2.8, [45, 52, 57, 60], 58), (PIANO, 0.5, 2.0, [57, 60, 64], 40), (TIMP, 1.2, 0.8, 33, 50)], 3.2, 0.45)
+save('rain_out', mix(3.4, [(0.0, rain, 0.5), (0.0, m, 0.6)]), 0.6, 0.9)
