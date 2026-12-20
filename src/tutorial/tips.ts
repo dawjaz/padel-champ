@@ -14,7 +14,7 @@ export function showTip(scene: Phaser.Scene, id: string, done?: () => void): boo
 }
 
 /** Opens a lesson (or several in a row) whether seen or not: from the list, or the first run. */
-export function openLessons(scene: Phaser.Scene, queue: string[], done?: () => void): void {
+export function openLessons(scene: Phaser.Scene, queue: string[], done?: () => void, offer = false): void {
   scene.scene.pause();
-  scene.scene.launch('TipScene', { queue, under: scene.scene.key, done });
+  scene.scene.launch('TipScene', { queue, under: scene.scene.key, done, offer });
 }

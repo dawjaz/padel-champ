@@ -31,10 +31,27 @@ export class TutorialScene extends Phaser.Scene {
   create(): void {
     if (this.first) {
       applyLightScreen(this, false);
-      this.time.delayedCall(50, () => openLessons(this, FIRST_RUN, () => this.finish()));
+      this.askFirst();
       return;
     }
     this.render();
+  }
+
+  /** The very first start: a short question, so a player who knows padel can switch all the tips off at once. */
+  private askFirst(): void {
+    const card = this.add.graphics().setPosition(30, 190);
+    drawCard(card, WIDTH - 60, 250, { radius: 22, shadow: 5 });
+    themeText(this, WIDTH / 2, 226, 'NEW TO PADEL?', { size: 22, color: TC.orange, font: 'display' }).setOrigin(0.5, 0.5);
+    themeText(this, WIDTH / 2, 272, 'Short tips pop up while you play.\nIf you know the game, skip them all.', { size: 13, color: TC.navy, align: 'center', weight: '700' }).setOrigin(0.5, 0.5);
+    makeThemeButton(this, WIDTH / 2, 330, 250, 46, 'SHOW ME THE BASICS', () => {
+      this.children.removeAll(true);
+      applyLightScreen(this, false);
+      openLessons(this, FIRST_RUN, () => this.finish(), true);
+    }, 'primary', 17);
+    makeThemeButton(this, WIDTH / 2, 386, 250, 40, 'I KNOW PADEL: NO TIPS', () => {
+      updateSave((d) => ({ ...d, tips: setTipsOff(d.tips, true) }));
+      this.finish();
+    }, 'blue', 15);
   }
 
   private finish(): void {
