@@ -232,6 +232,15 @@ describe('smash', () => {
 describe('rulo', () => {
   const rulo = (outcome: FlightOutcome, seed: number) => fly('rulo', { startH: 1.5, landX: 4.55, outcome, seed });
 
+  it('a rulo played straight off the bounce by the fence still has its mesh contact (the rattle), at the end of the flight', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const f = fly('rulo', { startH: 1.5, landX: 4.55, outcome: 'continue', seed, glass: false });
+      const mesh = f.events.filter((e) => e.kind === 'mesh');
+      expect(mesh.length, `seed ${seed}`).toBe(1);
+      expect(mesh[0].t).toBeLessThanOrEqual(f.duration + 1e-9);
+    }
+  });
+
   it('bounces on the floor beside the side fence first, then hits the mesh', () => {
     for (const outcome of ['continue', 'winner'] as const) {
       const f = rulo(outcome, 3);
