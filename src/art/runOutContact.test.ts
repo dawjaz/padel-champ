@@ -3,7 +3,7 @@ import { SHOTS } from '../game/catalog';
 import { landingX } from '../game/court';
 import { doorShot } from '../game/point';
 import { buildCoast, buildFlight, TIME_SCALE, type Coast } from './ballPath';
-import { findRunOutContact, firstBounceT } from './runOutContact';
+import { findRunOutContact, firstBounceT, RUN_OUT_MAX_STRETCH, RUN_OUT_PRACTICE_STRETCH } from './runOutContact';
 
 const shot = SHOTS.find((s) => s.id === 'smash_x3')!;
 const DT = 0.02;
@@ -66,5 +66,18 @@ describe('run-out contact: the ball must be taken out of the air, before it boun
     }
     expect(flights).toBeGreaterThan(40);
     expect(offered).toBeGreaterThan(0.4 * flights); // a fast runner still gets most of them
+  });
+});
+
+describe('run-out contact: the practice is more generous', () => {
+  it('a runner who is a little too far for the match gets a contact with the practice stretch', () => {
+    const coast = fallAndRebound(1.0);
+    const far = { ...opts, from: { x: 4.95, z: 11 } };
+    expect(RUN_OUT_PRACTICE_STRETCH).toBeGreaterThan(RUN_OUT_MAX_STRETCH);
+    expect(findRunOutContact(coast, far)).toBeNull();
+    const plan = findRunOutContact(coast, { ...far, maxStretch: RUN_OUT_PRACTICE_STRETCH });
+    expect(plan).not.toBeNull();
+    expect(plan!.stretch).toBeGreaterThan(RUN_OUT_MAX_STRETCH);
+    expect(plan!.stretch).toBeLessThanOrEqual(RUN_OUT_PRACTICE_STRETCH);
   });
 });
