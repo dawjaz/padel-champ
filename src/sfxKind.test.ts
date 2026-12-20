@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hitKind, racketKind } from './sfxKind';
+import { hitKind, racketKind, wallSound } from './sfxKind';
 
 describe('racketKind', () => {
   it('uses the serve recording for a serve whatever the shot', () => {
@@ -33,5 +33,28 @@ describe('hitKind', () => {
   it('goes by speed for an unknown shot', () => {
     expect(hitKind('new_shot', false, 30)).toBe('hit_flat');
     expect(hitKind('new_shot', false, 10)).toBe('hit_volley');
+  });
+});
+
+describe('wallSound', () => {
+  const FENCE = new Set(['mesh_soft', 'mesh', 'mesh_hard']);
+  const GLASS = new Set(['glass_soft', 'glass', 'glass_hard']);
+  it('never mixes the fence and the glass, at any speed', () => {
+    for (let p = 0; p <= 1.0001; p += 0.01) {
+      expect(FENCE.has(wallSound('mesh', p).sample)).toBe(true);
+      expect(GLASS.has(wallSound('glass', p).sample)).toBe(true);
+    }
+  });
+  it('plays the fence in three strengths by the ball speed and louder the harder it hits', () => {
+    expect(wallSound('mesh', 0.1).sample).toBe('mesh_soft');
+    expect(wallSound('mesh', 0.45).sample).toBe('mesh');
+    expect(wallSound('mesh', 0.9).sample).toBe('mesh_hard');
+    expect(wallSound('mesh', 0.1).volume).toBeLessThan(wallSound('mesh', 0.45).volume);
+    expect(wallSound('mesh', 0.45).volume).toBeLessThan(wallSound('mesh', 0.9).volume);
+  });
+  it('keeps the glass as it was (three strengths, hard at 0.7)', () => {
+    expect(wallSound('glass', 0.2).sample).toBe('glass_soft');
+    expect(wallSound('glass', 0.5).sample).toBe('glass');
+    expect(wallSound('glass', 0.7).sample).toBe('glass_hard');
   });
 });

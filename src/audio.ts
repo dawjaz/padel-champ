@@ -157,7 +157,7 @@ export function sfx(name: SfxName, pitch = 1): void {
   }
 }
 
-import type { HitKind, RacketKind } from './sfxKind';
+import { wallSound, type HitKind, type RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
@@ -345,17 +345,11 @@ export function impactSound(kind: ImpactKind, power: number): void {
     const p = Math.max(0.05, Math.min(1, power));
     loadSamples(c);
     if (kind === 'glass' && c.currentTime < glassQuietUntil) return;
-    // The glass in three strengths: a hard hit rings longer, with more body, and plays louder; a soft one is short and dark.
-    if (kind === 'glass') {
-      if (p >= 0.7 && playSample(c, 'glass_hard', 1, 1.1)) return;
-      if (p < 0.35 && playSample(c, 'glass_soft', 0.3 + p, 1)) return;
-    }
-    // The fence in three strengths, the volume following the ball's speed: a soft touch is a short, quiet rattle, a hard one shakes
-    // the whole panel and plays louder (the recording was very quiet, it is boosted in tools/make_mesh_v187.py).
-    if (kind === 'mesh') {
-      if (p >= 0.65 && playSample(c, 'mesh_hard', 0.75 + 0.25 * p, 1.05)) return;
-      if (p < 0.3 && playSample(c, 'mesh_soft', 0.25 + p, 1)) return;
-      if (playSample(c, 'mesh', 0.35 + 0.6 * p, 1)) return;
+    // The glass and the fence are different materials and NEVER share a recording (see `wallSound` in sfxKind.ts): three strengths each,
+    // chosen by the ball's speed. A missing file falls through to the same material's medium file and then to its own synthesised sound.
+    if (kind === 'glass' || kind === 'mesh') {
+      const w = wallSound(kind, p);
+      if (playSample(c, w.sample, w.volume, w.boost)) return;
     }
     // Por Tres / Por Cuatro: the owner's power-shot recording, full volume (the crowd's "ooh" is started by the match, see crowdOoh).
     if (kind === 'hit_power') {
