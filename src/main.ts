@@ -1,3 +1,4 @@
+import { followScreenEdges } from './pageColor';
 import Phaser from 'phaser';
 import './i18nPhaser';
 import { SHOTS } from './game/catalog';
@@ -78,5 +79,6 @@ const game = new Phaser.Game({
 // Dev server only: lets screenshot scripts jump to a scene.
 // Development builds only: handles for automated checks (the game and the shot list).
 initNative(game);
+followScreenEdges(game);
 
 if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __game: game, __shots: SHOTS, __players: playersData });
