@@ -39,7 +39,7 @@ import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
 import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
 import { loadCelebrationAudio, loadCoinToss, loadGameCues, loadPreMatchCues, playCoinToss } from '../celebrationAudio';
-import { findRunOutContact, type RunOutPlan } from '../art/runOutContact';
+import { findRunOutContact, RUN_OUT_PRACTICE_STRETCH, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
 import { fatigueFactor, gutsRecovery, powerSpeedMul, receiveDecisionMs, spinMul } from '../game/attributes';
@@ -111,6 +111,8 @@ const VISUAL_HEIGHT_M = 1.75;
 
 /** How far outside the court the run-out ball is kept (the screen ends there). */
 const RUN_OUT_MAX_X = 6;
+/** Practice > RUN OUT: the runner is this much faster (share of the normal ms per metre), so that every ball can be played. */
+const RUN_OUT_PRACTICE_PACE = 0.65;
 /** A run-out that can be played: where he meets the ball, how much slower than life the ball moves, when it is there, how long his two legs of the run take (ms). */
 /** The shot menu in columns by intent: where each shot stands (see `showShotMenu`). */
 export type ShotFamily = 'd' | 'n' | 'a' | 's';
@@ -1715,7 +1717,7 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** RUN OUT: the opponents (at the net) smash a Por Tres past you, out over the side wall; then it is up to you. */
-  private courtRunOut(): void {
+  private courtRunOut(tries = 0): void {
     this.pr = { ...this.pr, ball: 'high', glass: false, weakLob: false, me: 'back', opp: 'net', bounced: false, hard: false, atWall: false };
     const x3 = shotsOfKind('rally').find((sh) => sh.id === 'smash_x3')!;
     const dirs: Direction[] = ['parallel', 'cross']; // (a ball down the middle never leaves over the side wall)
@@ -1735,7 +1737,14 @@ export class MatchScene extends Phaser.Scene {
         const hitter = TEAMS[1][hitterIdx];
         this.ballH = ARRIVAL_HEIGHT.high;
         this.setBall(this.pos[hitter.id].x, this.pos[hitter.id].z, this.ballH, false);
-        this.time.delayedCall(500, () => this.playStep(r.step, r.state));
+        // Only a ball he can really get to: if the runner could not reach this one, the opponents smash another one.
+        const seed = Math.floor(Math.random() * 1e9);
+        const f = this.buildStepFlight(r.step, seed, this.ballH).flight;
+        if (tries < 12 && !this.runOutOffer(r.step, r.state, f, 0, flightDuration(f)).plan) {
+          this.courtRunOut(tries + 1);
+          return;
+        }
+        this.time.delayedCall(500, () => this.playStep(r.step, r.state, { seed }));
       });
       return;
     }
@@ -2835,25 +2844,11 @@ export class MatchScene extends Phaser.Scene {
     // A Por Tres that bounced in his half and left over the side wall: the ball hangs in the air at the wall while the runner decides
     // (the whole match waits), so everything of this ball stops there (see `runOutPhase`).
     const runner = TEAMS[other(step.side)][step.defenderIdx];
-    let exit = canRunOut(step) && (next.guts[runner.id] ?? runner.maxGuts) >= RUN_OUT_COST ? flight.events.find((e) => e.kind === 'out' && Math.abs(e.x) >= 4.7 && e.t >= flight.duration * 0.97) : undefined;
-    // it is only offered when the runner can reach the ball while it is still playable (see `runOutPlan`); a defender who sees a Por
-    // Tres going over the wall sets off for the door while the ball is still in the air, so he is by the door when it hangs
-    const coast = exit ? buildCoast(flight, step.shot.flight.spin) : undefined;
-    let plan: RunOutPlan | null = null;
-    if (exit && coast && flight.duration > 0 && from < 1) {
-      const runSide = other(step.side);
-      const sgn = Math.sign(exit.x) || 1;
-      const here = this.pos[runner.id];
-      const door = { x: sgn * 4.95, z: doorShot(runSide, { x: sgn * 5.5, z: 12 }).gate.z };
-      const flightMs = duration * (Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) - from);
-      const per = this.runOutPace(runner);
-      const dist = Math.hypot(door.x - here.x, door.z - here.z);
-      const k = dist > 0 ? Math.min(1, flightMs / (dist * per / Math.max(0.77, this.freshness(runner.id)))) : 1;
-      const reach: CourtPos = { x: here.x + (door.x - here.x) * k, z: here.z + (door.z - here.z) * k };
-      plan = this.runOutPlan(runner, runSide, reach, coast);
-      if (plan) targets[runner.id] = reach;
-    }
-    if (!plan) exit = undefined;
+    const offer = this.runOutOffer(step, next, flight, from, duration);
+    const coast = offer.coast;
+    const plan = offer.plan;
+    let exit = plan ? offer.exit : undefined;
+    if (plan && offer.reach) targets[runner.id] = offer.reach;
     const hangU = exit && flight.duration > 0 && from < 1 ? Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) : 1;
     const remain = duration * (hangU - from);
     this.movePlayers(targets, remain, undefined, endPose, endFacing);
@@ -2995,9 +2990,34 @@ export class MatchScene extends Phaser.Scene {
     this.coastRunning = false;
   }
 
+  /**
+   * Is a RUN OUT offered for this step (a Por Tres that bounced in the court and left over the side wall, a runner with enough guts, a ball
+   * he can still reach)? The runner sets off for the door while the ball is still in the air, so he is by the door when it hangs. Also used
+   * by the practice to pick only balls that can be played.
+   */
+  private runOutOffer(step: Step, next: PointState, flight: Flight, from: number, duration: number): { exit?: FlightEvent; coast?: Coast; plan: RunOutPlan | null; reach?: CourtPos } {
+    const runner = TEAMS[other(step.side)][step.defenderIdx];
+    const exit = canRunOut(step) && (next.guts[runner.id] ?? runner.maxGuts) >= RUN_OUT_COST ? flight.events.find((e) => e.kind === 'out' && Math.abs(e.x) >= 4.7 && e.t >= flight.duration * 0.97) : undefined;
+    if (!exit || flight.duration <= 0 || from >= 1) return { plan: null };
+    const coast = buildCoast(flight, step.shot.flight.spin);
+    const runSide = other(step.side);
+    const sgn = Math.sign(exit.x) || 1;
+    const here = this.pos[runner.id];
+    const door = { x: sgn * 4.95, z: doorShot(runSide, { x: sgn * 5.5, z: 12 }).gate.z };
+    const flightMs = duration * (Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) - from);
+    const per = this.runOutPace(runner);
+    const dist = Math.hypot(door.x - here.x, door.z - here.z);
+    const k = dist > 0 ? Math.min(1, flightMs / ((dist * per) / Math.max(0.77, this.freshness(runner.id)))) : 1;
+    const reach: CourtPos = { x: here.x + (door.x - here.x) * k, z: here.z + (door.z - here.z) * k };
+    const plan = this.runOutPlan(runner, runSide, reach, coast);
+    return { exit, coast, plan, reach };
+  }
+
   /** Ms per metre of a run-out sprint: a little quicker than his pace in the rally (about 3.8 m/s at speed 5), not the 6.7 m/s it was. */
   private runOutPace(p: PlayerDef): number {
-    return 0.88 * Math.max(220, Math.min(360, 300 - 12 * (p.stats.speed - 5)));
+    // (the practice drill gives a faster sprint: from the baseline the door is far, and the drill is about the stroke, not the run)
+    const practiceDrill = this.practice && this.court.sit === 'runout' ? RUN_OUT_PRACTICE_PACE : 1;
+    return practiceDrill * 0.88 * Math.max(220, Math.min(360, 300 - 12 * (p.stats.speed - 5)));
   }
 
   /**
@@ -3009,7 +3029,7 @@ export class MatchScene extends Phaser.Scene {
    */
   private runOutPlan(runner: PlayerDef, runSide: SideIndex, from: CourtPos, coast: Coast): RunOutPlan | null {
     // Only on the way down, before the ball touches the ground outside (`findRunOutContact`): it has bounced once in the court.
-    return findRunOutContact(coast, { runSide, from, per: this.runOutPace(runner), fresh: Math.max(0.77, this.freshness(runner.id)), maxX: RUN_OUT_MAX_X });
+    return findRunOutContact(coast, { runSide, from, per: this.runOutPace(runner), fresh: Math.max(0.77, this.freshness(runner.id)), maxX: RUN_OUT_MAX_X, ...(this.practice && this.court.sit === 'runout' ? { maxStretch: RUN_OUT_PRACTICE_STRETCH } : {}) });
   }
 
   /**

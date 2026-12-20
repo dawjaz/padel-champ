@@ -28,12 +28,16 @@ export interface RunOutContactOpts {
   fresh: number;
   /** The ball is kept this far (m) from the centre line: the screen ends there. */
   maxX: number;
+  /** How much slower than life the ball may float (default `RUN_OUT_MAX_STRETCH`; the practice is more generous). */
+  maxStretch?: number;
 }
 
 /** Hitting height window outside the wall (m), distance from the wall (m), and how much slower than life the ball may float. */
 export const RUN_OUT_H_MIN = 0.5;
 export const RUN_OUT_H_MAX = 1.4;
 export const RUN_OUT_MAX_STRETCH = 2.3;
+/** Practice > RUN OUT: the ball floats up to this much slower than life, so that the drill can be played from the baseline. */
+export const RUN_OUT_PRACTICE_STRETCH = 3.4;
 
 /** Time of the first bounce on the ground outside (the end of what can still be played out of the air); Infinity when there is none. */
 export function firstBounceT(coast: Coast): number {
@@ -63,7 +67,7 @@ export function findRunOutContact(coast: Coast, o: RunOutContactOpts): RunOutPla
     const m2 = Math.max(240, Math.hypot(spot.x - gate.x, spot.z - gate.z) * o.per) / o.fresh;
     const natural = s.t * TIME_SCALE * 1000;
     const stretch = Math.max(1, (m1 + m2 + 300) / natural);
-    if (stretch <= RUN_OUT_MAX_STRETCH) return { contact: { x: cx, z: s.z }, stretch, hitMs: natural * stretch, m1, m2 };
+    if (stretch <= (o.maxStretch ?? RUN_OUT_MAX_STRETCH)) return { contact: { x: cx, z: s.z }, stretch, hitMs: natural * stretch, m1, m2 };
   }
   return null;
 }
