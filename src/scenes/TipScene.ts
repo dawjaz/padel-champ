@@ -19,6 +19,8 @@ export interface TipData {
   done?: () => void;
   /** Contextual tip (offers to switch tips off) rather than a lesson opened from the list. */
   tip?: boolean;
+  /** The first-run lessons also offer to switch all tips off (a lesson opened from the list does not). */
+  offer?: boolean;
 }
 
 /**
@@ -101,11 +103,11 @@ export class TipScene extends Phaser.Scene {
     const label = !last ? 'NEXT' : more ? 'NEXT LESSON' : 'GOT IT';
     const next = makeThemeButton(this, WIDTH / 2, 508, 250, 50, label, () => this.advance(), 'primary', 22);
     this.body.push(...(next.parts as Phaser.GameObjects.GameObject[]));
-    if (this.d.tip) {
-      const off = makeThemeButton(this, WIDTH / 2, 566, 210, 30, getSave().tips.off ? 'TIPS ARE OFF' : "DON'T SHOW TIPS", () => {
+    if (this.d.tip || this.d.offer) {
+      const off = makeThemeButton(this, WIDTH / 2, 566, 250, 38, getSave().tips.off ? 'TIPS ARE OFF (TAP TO TURN ON)' : 'TURN OFF ALL TIPS', () => {
         updateSave((s) => ({ ...s, tips: setTipsOff(s.tips, !s.tips.off) }));
-        off.text.setText(getSave().tips.off ? 'TIPS ARE OFF' : "DON'T SHOW TIPS");
-      }, 'secondary', 12);
+        off.text.setText(getSave().tips.off ? 'TIPS ARE OFF (TAP TO TURN ON)' : 'TURN OFF ALL TIPS');
+      }, 'blue', 14);
       this.body.push(...(off.parts as Phaser.GameObjects.GameObject[]));
     }
   }
@@ -134,21 +136,34 @@ export class TipScene extends Phaser.Scene {
     };
     parts.push(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.7).setDepth(9000).setInteractive().on('pointerdown', () => undefined));
     const card = this.add.graphics().setPosition(36, 218).setDepth(9001);
-    drawCard(card, WIDTH - 72, 204, { radius: 20, shadow: 5 });
     parts.push(card);
     const many = this.d.queue.length > 1;
+    const offerOff = this.d.tip === true || this.d.offer === true;
+    const cardH = offerOff ? 252 : 204;
+    drawCard(card, WIDTH - 72, cardH, { radius: 20, shadow: 5 });
     parts.push(themeText(this, WIDTH / 2, 252, many ? 'SKIP THE TUTORIAL?' : 'SKIP THIS LESSON?', { size: 19, color: TC.orange, font: 'display' }).setDepth(9002));
     parts.push(
       themeText(this, WIDTH / 2, 292, 'You can watch every lesson later\nin Settings > HOW TO PLAY.', { size: 12, color: TC.navy, align: 'center', weight: '700' }).setDepth(9002),
     );
-    const yes = makeThemeButton(this, WIDTH / 2, 346, 220, 42, 'YES, SKIP', () => {
+    const buttons: Array<{ parts: unknown[] }> = [];
+    buttons.push(makeThemeButton(this, WIDTH / 2, 338, 236, 40, many ? 'SKIP THE TUTORIAL' : 'SKIP THIS TIP', () => {
       close();
       this.leave();
-    }, 'primary', 18);
-    const no = makeThemeButton(this, WIDTH / 2, 394, 220, 32, 'KEEP WATCHING', stay, 'secondary', 13);
-    for (const o of [...(yes.parts as Phaser.GameObjects.GameObject[]), ...(no.parts as Phaser.GameObjects.GameObject[])]) {
-      (o as unknown as Phaser.GameObjects.Components.Depth).setDepth?.(9002);
-      parts.push(o);
+    }, 'primary', 16));
+    // the choice that was missing: one tap switches ALL the tips off (it can be switched on again in Settings)
+    if (offerOff) {
+      buttons.push(makeThemeButton(this, WIDTH / 2, 384, 236, 40, 'TURN OFF ALL TIPS', () => {
+        updateSave((d) => ({ ...d, tips: setTipsOff(d.tips, true) }));
+        close();
+        this.leave();
+      }, 'blue', 16));
+    }
+    buttons.push(makeThemeButton(this, WIDTH / 2, offerOff ? 430 : 386, 236, 32, 'KEEP WATCHING', stay, 'secondary', 13));
+    for (const b of buttons) {
+      for (const o of b.parts as Phaser.GameObjects.GameObject[]) {
+        (o as unknown as Phaser.GameObjects.Components.Depth).setDepth?.(9002);
+        parts.push(o);
+      }
     }
   }
 

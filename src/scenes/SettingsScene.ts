@@ -4,6 +4,7 @@ import { privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
 import { HEIGHT, WIDTH } from '../config';
 import { DEBUG } from '../debug';
 import { getSave, resetSave, updateSave } from '../save';
+import { setTipsOff } from '../tutorial/lessons';
 import { applyLightScreen, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 import { getLang, LANG_LABEL, T, type Lang } from '../i18n';
 
@@ -73,7 +74,13 @@ export class SettingsScene extends Phaser.Scene {
       'The scenes between events (a game, a match,\na tournament). A touch always skips them.',
     );
 
-    makeThemeButton(this, WIDTH / 2, y, 260, BTN, 'HOW TO PLAY', () => this.scene.start('TutorialScene', { next: 'SettingsScene' }), 'blue', 19);
+    // HOW TO PLAY (the list of lessons) and the switch for the tips that pop up during play, side by side
+    makeThemeButton(this, WIDTH / 2 - 66, y, 128, BTN, 'HOW TO PLAY', () => this.scene.start('TutorialScene', { next: 'SettingsScene' }), 'blue', 12);
+    const tipsLabel = (): string => pair('TIPS', getSave().tips.off ? 'OFF' : 'ON');
+    const tipsBtn = makeThemeButton(this, WIDTH / 2 + 66, y, 128, BTN, tipsLabel(), () => {
+      updateSave((d) => ({ ...d, tips: setTipsOff(d.tips, !d.tips.off) }));
+      tipsBtn.text.setText(tipsLabel());
+    }, 'blue', 14);
     y += BTN + GAP;
 
     // The language: the button shows the current one; a tap switches and redraws the screen.
