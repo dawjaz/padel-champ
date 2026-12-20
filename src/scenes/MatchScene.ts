@@ -3088,8 +3088,8 @@ export class MatchScene extends Phaser.Scene {
         },
         onComplete: () => arrive(lead),
       });
-      if (human) this.runOutChoice(door, plan.hitMs, (m) => (mode = m), extras);
-      else if (door.open && Math.random() < 0.3 + 0.4 * door.window) mode = 'door';
+      // (the human chose LOB or DOOR before the run, while the ball hangs: see `runOutChoice`)
+      if (!human && door.open && Math.random() < 0.3 + 0.4 * door.window) mode = 'door';
     };
     const arrive = (lead: number): void => {
       clearExtras();
@@ -3254,46 +3254,65 @@ export class MatchScene extends Phaser.Scene {
       decided = true;
       sfx('select');
       close();
-      go();
+      // the shot is chosen now, with the ball still hanging and nobody running (a choice during the sprint was gone in a blink);
+      // no angle for the door means the lob and no question
+      if (!door.open) {
+        go();
+        return;
+      }
+      this.runOutChoice(door, (m) => {
+        mode = m;
+        clearExtras();
+        go();
+      }, extras);
     });
   }
 
   /**
-   * While the runner runs: the choice of the shot, LOB (always) or DOOR (flat through the opening by the net; only where the
-   * angle allows it). Gone when he arrives; no touch means the lob.
+   * After RUN OUT!, while the ball still hangs and the match waits: the choice of the shot, LOB (over the wall, safe) or DOOR (flat
+   * through the opening by the net; only where the angle allows it). `done` gets the choice when he taps one; no touch within
+   * `CHOICE_MS` means the lob. (Until v0.244 the two buttons were shown during the sprint and gone after a fraction of a second.)
    */
-  private runOutChoice(door: DoorShot, ms: number, set: (m: RunOutMode) => void, bag: Phaser.GameObjects.GameObject[]): void {
+  private runOutChoice(door: DoorShot, done: (m: RunOutMode) => void, bag: Phaser.GameObjects.GameObject[]): void {
+    const CHOICE_MS = 3500;
     const y = 500;
+    let finished = false;
+    const finish = (m: RunOutMode): void => {
+      if (finished) return;
+      finished = true;
+      timer.remove();
+      tick.remove();
+      done(m);
+    };
     const items: Array<{ mode: RunOutMode; x: number; title: string; sub: string; on: boolean }> = [
       { mode: 'lob', x: WIDTH / 2 - 84, title: 'LOB', sub: 'over the wall · safe', on: true },
-      { mode: 'door', x: WIDTH / 2 + 84, title: 'DOOR', sub: door.open ? `flat · ${door.window >= 0.6 ? 'wide' : 'narrow'} angle` : 'no angle from here', on: door.open },
+      { mode: 'door', x: WIDTH / 2 + 84, title: 'DOOR', sub: `flat · ${door.window >= 0.6 ? 'wide' : 'narrow'} angle`, on: true },
     ];
-    let chosen: RunOutMode = 'lob';
-    const draw: Array<() => void> = [];
+    bag.push(
+      this.add.text(WIDTH / 2, y - 48, T('HOW DO YOU PLAY IT?'), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '14px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0b2a5b', 4),
+    );
     for (const it of items) {
       const g = this.add.graphics().setDepth(9990);
-      const t1 = this.add.text(it.x, y - 8, T(it.title), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '24px', color: it.on ? '#ffffff' : '#9aa7bb' }).setOrigin(0.5).setDepth(9991).setStroke('#0b2a5b', 5);
-      const t2 = this.add.text(it.x, y + 18, T(it.sub), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: it.on ? '#0b2a5b' : '#6b7a90' }).setOrigin(0.5).setDepth(9991);
-      const z = this.add.zone(it.x - 78, y - 32, 156, 64).setOrigin(0, 0).setDepth(9992);
-      if (it.on) z.setInteractive({ useHandCursor: true });
-      const paint = (): void => {
-        const sel = chosen === it.mode;
-        g.clear();
-        g.fillStyle(!it.on ? 0xdfe5ee : sel ? 0xff8a1a : 0x5b7db8, 1).fillRoundedRect(it.x - 76, y - 30, 152, 60, 14);
-        g.lineStyle(sel ? 5 : 3, sel ? 0xffe066 : 0x0b2a5b, 1).strokeRoundedRect(it.x - 76, y - 30, 152, 60, 14);
-      };
-      draw.push(paint);
-      paint();
+      g.fillStyle(0xff8a1a, 1).fillRoundedRect(it.x - 76, y - 30, 152, 60, 14);
+      g.lineStyle(4, 0x0b2a5b, 1).strokeRoundedRect(it.x - 76, y - 30, 152, 60, 14);
+      const t1 = this.add.text(it.x, y - 8, T(it.title), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '24px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0b2a5b', 5);
+      const t2 = this.add.text(it.x, y + 18, T(it.sub), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#0b2a5b' }).setOrigin(0.5).setDepth(9991);
+      const z = this.add.zone(it.x - 78, y - 32, 156, 64).setOrigin(0, 0).setDepth(9992).setInteractive({ useHandCursor: true });
       z.on('pointerdown', () => {
-        chosen = it.mode;
-        set(it.mode);
         sfx('select');
-        for (const d of draw) d();
+        finish(it.mode);
       });
       bag.push(g, t1, t2, z);
     }
-    void ms;
-    // (door open: the ball is better played through it when the angle is wide; the lob stays the default so a missed touch is safe)
+    const bar = this.add.graphics().setDepth(9991);
+    bag.push(bar);
+    const t0 = this.time.now;
+    const tick = this.time.addEvent({
+      delay: 16,
+      loop: true,
+      callback: () => bar.clear().fillStyle(0x0b2a5b, 0.85).fillRect(WIDTH / 2 - 110, y + 38, 220 * Math.max(0, 1 - (this.time.now - t0) / CHOICE_MS), 5),
+    });
+    const timer = this.time.delayedCall(CHOICE_MS, () => finish('lob'));
   }
 
   private afterStep(step: Step, next: PointState, headline: string, coastMs = 0): void {
