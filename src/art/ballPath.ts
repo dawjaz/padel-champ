@@ -1064,8 +1064,18 @@ export function buildFlight(opts: FlightOpts): Flight {
 
   const end = path[path.length - 1];
   const seen = events.filter((e) => e.t <= end.t + 1e-9);
+  // A rulo that stays in play is played right off the bounce by the fence, a few hundredths of a second BEFORE the ball would touch the
+  // mesh: the flight ends there and used to drop that contact, so the rattle was never heard (owner, 20.12). The ball and the racket
+  // meet at the fence, so the rattle plays at the end of the flight.
+  if (o.shot.wall === 'fence' && !winning && !seen.some((e) => e.kind === 'mesh')) {
+    const m = sim.events.find((e) => e.kind === 'mesh' && e.t > end.t && e.t - end.t <= RULO_MESH_LATE);
+    if (m) seen.push({ ...m, t: end.t });
+  }
   return { path, hit: { x: hit.x, z: hit.z }, hitH: winning ? hit.h : end.h, events: seen, duration: end.t };
 }
+
+/** How long (s) after the flight's end a rulo may still touch the mesh and have that contact kept (see the end of `buildFlight`'s generic path). */
+const RULO_MESH_LATE = 0.2;
 
 /** Rolling resistance of the court floor (m/s^2) and of the ground outside it. */
 const ROLL_DECEL = 1.6;
