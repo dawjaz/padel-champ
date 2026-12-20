@@ -799,9 +799,20 @@ export function buildFlight(opts: FlightOpts): Flight {
       const sideSign = o.landX < 0 ? -1 : 1;
       const wallZ = side ? NET_Z + away * clamp(o.shot.landDepth, 2, 8) * (0.35 + 0.45 * r()) : away === -1 ? 0.02 : 19.98;
       const x = side ? sideSign * 4.98 : clamp(o.from.x + (o.landX - o.from.x) * (0.7 + 0.3 * r()), -4.2, 4.2);
-      const targetH = side ? (o.shot.kind === 'serve' ? 0.3 + 0.6 * r() : r() < 0.25 ? 3.2 + 0.5 * r() : 0.5 + 1.7 * r()) : o.errorKind === 'glass' ? 0.35 + 0.9 * r() : 3.15 + 0.6 * r();
+      // A lost ball is a MINIMAL miss: it meets the glass low or at mid height, only now and then the mesh above it (v0.241: before, one in
+      // four side-wall misses and many back-wall misses went high up the mesh, and slow shots flew up into the sky first).
+      const targetH = side
+        ? o.shot.kind === 'serve'
+          ? 0.3 + 0.6 * r()
+          : r() < ERROR_MESH_SIDE
+            ? 3.1 + 0.35 * r()
+            : 0.5 + 1.7 * r()
+        : o.errorKind === 'glass'
+          ? 0.35 + 1.4 * r()
+          : 3.1 + 0.35 * r();
       const dist = Math.hypot(x - from.x, wallZ - from.z);
-      const T = Math.max(0.3, dist / fl.speed);
+      // ... and it gets there in a flat flight: a slow shot (a lob, a chiquita) that is lost does not climb 5-8 m first.
+      const T = Math.max(0.3, dist / Math.max(fl.speed, ERROR_MIN_SPEED));
       const g = magnus(o.shot, x - from.x, wallZ - from.z).g;
       const a: Arc = {
         T,
@@ -1076,6 +1087,10 @@ export function buildFlight(opts: FlightOpts): Flight {
 
 /** How long (s) after the flight's end a rulo may still touch the mesh and have that contact kept (see the end of `buildFlight`'s generic path). */
 const RULO_MESH_LATE = 0.2;
+/** A lost ball that goes to a wall flies at least this fast (m/s): flat, not a high arc. */
+const ERROR_MIN_SPEED = 18;
+/** Share of the lost balls into a side wall that hit the mesh above the glass (the rest hit the glass). */
+const ERROR_MESH_SIDE = 0.08;
 
 /** Rolling resistance of the court floor (m/s^2) and of the ground outside it. */
 const ROLL_DECEL = 1.6;
