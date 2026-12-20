@@ -423,7 +423,7 @@ const DEFAULT_ERRORS: Record<ErrorKind, number> = { net: 0.6, glass: 0.25, mesh:
 /** How a faulted serve ends: not only the net but also out in several ways (a serve to a wall can also hit the wall low first or bounce and land on the mesh). */
 const SERVE_ERRORS: Record<ErrorKind, number> = { net: 0.3, glass: 0.12, mesh: 0, side: 0.18, long: 0.25, bouncemesh: 0.15 };
 /** The mesh over the back glass is hit much less often than the glass: a ball that is too long goes low into the glass. */
-const MESH_ERROR_SCALE = 0.35;
+const MESH_ERROR_SCALE = 0.15;
 
 /**
  * Trick shots (the rulo off the loose mesh, the contrapared off the glass with a curving flight): the ball that would have been played

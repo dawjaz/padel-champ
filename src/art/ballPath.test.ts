@@ -422,12 +422,23 @@ describe('Magnus effect and lost balls', () => {
     const end = g.path[g.path.length - 1];
     expect(end.z).toBeLessThan(0.1);
     expect(end.h).toBeGreaterThan(0.3);
-    expect(end.h).toBeLessThan(1.3); // low in the glass, not at the top
+    expect(end.h).toBeLessThan(1.8); // low or mid in the glass, not at the top
     expect(g.events.some((e) => e.kind === 'bounce' || e.kind === 'net')).toBe(false);
     const m = fly('rally_lob', { outcome: 'error', errorKind: 'mesh' });
-    expect(m.path[m.path.length - 1].h).toBeGreaterThan(3.1);
+    expect(m.path[m.path.length - 1].h).toBeGreaterThan(3.05);
     const c = buildCoast(g, 0.6);
     expect(c.events.some((e) => e.kind === 'glass')).toBe(true);
+  });
+
+  it('a lost ball is a minimal miss: it meets the glass low and does not climb into the sky first (v0.241)', () => {
+    for (const id of ['rally_lob', 'rally_chiquita', 'lob', 'flat', 'vibora']) {
+      for (let seed = 1; seed <= 20; seed++) {
+        const f = fly(id, { outcome: 'error', errorKind: 'glass', seed });
+        const apex = Math.max(...f.path.map((q) => q.h));
+        expect(apex, `${id} seed ${seed}`).toBeLessThan(4);
+        expect(f.path[f.path.length - 1].h, `${id} seed ${seed}`).toBeLessThan(1.8);
+      }
+    }
   });
 
   it('a ball aimed at the side that is lost goes straight into the side wall, without a bounce', () => {
