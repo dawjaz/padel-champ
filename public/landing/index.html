@@ -7,9 +7,9 @@
 <link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png" />
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
 <title>PorTres: Padel Career</title>
-<meta name="description" content="A tactical padel career game. Call every shot, find the gap, unleash specials and climb from the club courts to the big finals. Coming soon to Android and iOS." />
+<meta name="description" content="A tactical padel career game. Call every shot, find the gap, unleash specials and climb from the club courts to the big finals. Out now on Android. iPhone coming soon." />
 <meta property="og:title" content="PorTres: Padel Career" />
-<meta property="og:description" content="Call every shot. Climb the padel ranks. Coming soon to Android and iOS." />
+<meta property="og:description" content="Call every shot. Climb the padel ranks. Out now on Android, iPhone coming soon." />
 <meta property="og:image" content="poster.jpg" />
 <style>
   :root { --navy:#0a0f2e; --card:#141b4a; --lime:#c6f23a; --orange:#ff5a1f; --gold:#ffc21f; --text:#e8eefc; }
@@ -44,6 +44,7 @@
   @media (min-width:720px){ .clips { grid-template-columns:repeat(4,1fr); } }
   .clips video { max-width:none; aspect-ratio:9/16; }
   .links a { display:inline-block; padding:12px 14px; min-height:44px; }
+  .links a.play { background:var(--lime); color:#10200a; font-weight:800; border-radius:12px; padding:14px 24px; text-decoration:none; }
   footer { text-align:center; font-size:.9rem; opacity:.75; border-top:1px solid #1b2460; }
 </style>
 </head>
@@ -51,10 +52,11 @@
 <nav class="lang" aria-label="Language"><button data-l="en">EN</button><button data-l="pl">PL</button><button data-l="es">ES</button></nav>
 <header class="hero">
   <div>
-    <span class="badge" data-i18n="badge">COMING SOON · ANDROID &amp; iOS</span>
+    <span class="badge" data-i18n="badge">OUT NOW ON ANDROID · iPHONE SOON</span>
     <h1>Por<span>Tres</span><br>Padel Career</h1>
     <p class="tag" data-i18n="tag">Call every shot. Climb the ranks.</p>
     <p data-i18n="intro">A tactical padel game for your phone. Pick the shot, aim at the gap, time your swing and use the glass. Build your player, win cups and work your way from the club courts to the big finals.</p>
+    <p class="links"><a class="play" href="https://play.google.com/store/apps/details?id=studio.davj.portres" rel="noopener" data-i18n="play">Get it on Google Play</a></p>
   </div>
   <video src="gameplay.mp4" poster="poster.jpg" autoplay muted loop playsinline controls></video>
 </header>
@@ -102,7 +104,8 @@
 </footer>
 <script>
 var T = {
- badge:{en:'COMING SOON · ANDROID & iOS',pl:'WKRÓTCE · ANDROID i iOS',es:'PRÓXIMAMENTE · ANDROID E iOS'},
+ badge:{en:'OUT NOW ON ANDROID · iPHONE SOON',pl:'JUŻ NA ANDROIDZIE · iPHONE WKRÓTCE',es:'YA EN ANDROID · iPHONE PRÓXIMAMENTE'},
+ play:{en:'Get it on Google Play',pl:'Pobierz w Google Play',es:'Consíguelo en Google Play'},
  tag:{en:'Call every shot. Climb the ranks.',pl:'Wybieraj każde uderzenie. Wspinaj się w rankingu.',es:'Elige cada golpe. Sube en el ranking.'},
  intro:{en:'A tactical padel game for your phone. Pick the shot, aim at the gap, time your swing and use the glass. Build your player, win cups and work your way from the club courts to the big finals.',
         pl:'Taktyczna gra w padla na telefon. Wybierz uderzenie, wyceluj w lukę, trafiaj w timing i wykorzystuj szyby. Rozwijaj zawodnika, wygrywaj puchary i przejdź drogę od klubowych kortów do wielkich finałów.',
