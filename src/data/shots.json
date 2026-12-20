@@ -223,6 +223,8 @@
   {
     "id": "vibora",
     "downward": true,
+    "noReboundBack": true,
+    "keepReboundWin": true,
     "name": "Vibora",
     "kind": "rally",
     "stat": "spin",

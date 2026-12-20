@@ -624,9 +624,11 @@ describe('flat return', () => {
 describe('rebound back over the net', () => {
   it('a hard shot that comes off the glass and beats the defence clearly ends the point for the attackers', () => {
     let found = 0;
+    const hard = SHOTS.filter((s) => s.kind === 'rally' && s.noReboundBack !== true && s.wall !== 'fence' && s.flight.speed >= 22);
+    expect(hard.length).toBeGreaterThan(0);
     for (let seed = 1; seed < 6000 && found < 3; seed++) {
       const rng = seededRng(seed);
-      const r = stepHit(TEAMS, rallyState(), shot('vibora'), 'cross', rng);
+      const r = stepHit(TEAMS, rallyState(), hard[seed % hard.length], 'cross', rng, undefined, { ignoreRequires: true });
       if (r.step.reboundBack) {
         found++;
         expect(r.step.outcome).toBe('winner');
@@ -651,6 +653,17 @@ describe('rebound back over the net', () => {
       expect(stepHit(TEAMS, st, shot('volley'), 'cross', seededRng(seed), undefined, { ignoreRequires: true }).step.reboundBack).toBeUndefined();
     }
   });
+  it('a vibora never flies back over the net off the glass (v0.242): its winner stays on the far side', () => {
+    expect(shot('vibora').noReboundBack).toBe(true);
+    expect(shot('vibora').keepReboundWin).toBe(true); // it keeps those winners, only the flight differs
+    let winners = 0;
+    for (let seed = 1; seed < 4000; seed++) {
+      const r = stepHit(TEAMS, rallyState(), shot('vibora'), 'cross', seededRng(seed));
+      expect(r.step.reboundBack).toBeUndefined();
+      if (r.step.outcome === 'winner') winners++;
+    }
+    expect(winners).toBeGreaterThan(0);
+  });
   it('soft shots never rebound back', () => {
     for (let seed = 1; seed < 500; seed++) {
       const r = stepHit(TEAMS, rallyState(), shot('chiquita'), 'cross', seededRng(seed));
@@ -667,7 +680,7 @@ describe('Free Practice options', () => {
       const r = stepHit(TEAMS, st, shot('bajada_fast'), 'cross', seededRng(2), undefined, { ignoreRequires: true, force });
       expect(r.step.outcome).toBe(force);
     }
-    const rb = stepHit(TEAMS, st, shot('vibora'), 'cross', seededRng(3), undefined, { ignoreRequires: true, force: 'rebound' });
+    const rb = stepHit(TEAMS, st, shot('hard_glass'), 'cross', seededRng(3), undefined, { ignoreRequires: true, force: 'rebound' });
     expect(rb.step.reboundBack).toBe(true);
     expect(rb.step.pointWinner).toBe(0);
   });
