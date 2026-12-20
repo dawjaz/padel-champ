@@ -33,3 +33,25 @@ export function hitKind(shotId: string, isServe: boolean, speed: number): HitKin
   if (isServe) return 'hit_serve';
   return HIT[shotId] ?? (speed >= 22 ? 'hit_flat' : 'hit_volley');
 }
+
+/**
+ * Which recording a hit on a wall of the court uses. The glass and the fence (mesh) are different materials with their own files and
+ * NEVER share one: a fence ball must not ring like glass (and the other way round). `power` is the ball's speed (0.05 - 1).
+ * Three strengths each: soft (short and dark), medium, hard (the whole panel shakes, plays loudest). `volume` is the playSample power.
+ */
+export type WallKind = 'glass' | 'mesh';
+export type WallSample = 'glass_soft' | 'glass' | 'glass_hard' | 'mesh_soft' | 'mesh' | 'mesh_hard';
+export interface WallSound { sample: WallSample; volume: number; boost: number }
+
+export function wallSound(kind: WallKind, power: number): WallSound {
+  const p = Math.max(0.05, Math.min(1, power));
+  if (kind === 'glass') {
+    if (p >= 0.7) return { sample: 'glass_hard', volume: 1, boost: 1.1 };
+    if (p < 0.35) return { sample: 'glass_soft', volume: 0.3 + p, boost: 1 };
+    return { sample: 'glass', volume: p, boost: 1 };
+  }
+  // the fence: soft below 0.3 (a quiet, short rattle), hard from 0.65 (the owner's close recording of 2026-12-20, three takes)
+  if (p >= 0.65) return { sample: 'mesh_hard', volume: 0.75 + 0.25 * p, boost: 1.05 };
+  if (p < 0.3) return { sample: 'mesh_soft', volume: 0.25 + p, boost: 1 };
+  return { sample: 'mesh', volume: 0.35 + 0.6 * p, boost: 1 };
+}
