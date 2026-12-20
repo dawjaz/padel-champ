@@ -709,7 +709,7 @@
     "name": "Bajada High Speed",
     "kind": "rally",
     "stat": "power",
-    "power": 1.25,
+    "power": 1.35,
     "cost": 3,
     "risk": 0.14,
     "out": "mid",
@@ -721,7 +721,7 @@
     "advance": "stay",
     "landDepth": 7.4,
     "wall": "back",
-    "winnerMargin": 51,
+    "winnerMargin": 50,
     "glassChance": 0.3,
     "requires": {
       "glass": true,
@@ -733,8 +733,8 @@
     },
     "desc": "Flat, hard overhead after the glass. Big winner chance, but it often ends in the net or flies into the back glass: out.",
     "flight": {
-      "speed": 42,
-      "topSpeed": 48,
+      "speed": 56,
+      "topSpeed": 62,
       "apex": 0,
       "spin": 0.9,
       "wallKick": 1.0,
