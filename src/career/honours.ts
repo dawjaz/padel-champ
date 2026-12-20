@@ -4,10 +4,10 @@
 import type { Appearance } from '../game/types';
 import { CUPS, type CupShelf } from './cups';
 
-/** The ceremony of a title: it grows with the rank. Club Cup and Regional Open have none (the usual champion cutscene). */
-export type CeremonyKind = 'tour' | 'premier' | 'slam' | 'finals';
+/** The ceremony of a title: it grows with the rank. Club Cup and Regional Open have the short one, 'cup' (v0.245; before, only the usual champion cutscene). */
+export type CeremonyKind = 'cup' | 'tour' | 'premier' | 'slam' | 'finals';
 
-const KIND: Record<string, CeremonyKind> = { rise: 'tour', bronze: 'tour', silver: 'tour', gold: 'tour', platinum: 'premier', p2: 'premier', p1: 'premier', major: 'slam', finals: 'finals' };
+const KIND: Record<string, CeremonyKind> = { club: 'cup', regional: 'cup', rise: 'tour', bronze: 'tour', silver: 'tour', gold: 'tour', platinum: 'premier', p2: 'premier', p1: 'premier', major: 'slam', finals: 'finals' };
 
 export const ceremonyOf = (division: string): CeremonyKind | null => KIND[division] ?? null;
 

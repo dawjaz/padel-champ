@@ -20,8 +20,8 @@ function winEvent(p: Profile, division: string): ReturnType<typeof reportMatch> 
 }
 
 describe('title rewards', () => {
-  it('every division from Rise up has a ceremony, the two lowest have none', () => {
-    expect(['club', 'regional'].map(ceremonyOf)).toEqual([null, null]);
+  it('every division has a ceremony, the two lowest the short "cup" one', () => {
+    expect(['club', 'regional'].map(ceremonyOf)).toEqual(['cup', 'cup']);
     expect(['rise', 'gold', 'platinum', 'p1', 'major', 'finals'].map(ceremonyOf)).toEqual(['tour', 'tour', 'premier', 'premier', 'slam', 'finals']);
   });
 
@@ -63,7 +63,9 @@ describe('title rewards', () => {
     expect(b.finished!.ceremony!.first).toBe(false);
   });
 
-  it('a Club Cup title has no ceremony', () => {
-    expect(winEvent(newProfile(), 'club').finished!.ceremony).toBeUndefined();
+  it('a Club Cup title has the short cup ceremony and gives no reward', () => {
+    const f = winEvent(newProfile(), 'club');
+    expect(f.finished!.ceremony).toMatchObject({ kind: 'cup', division: 'club', first: true });
+    expect(f.profile.honours).toEqual(newProfile().honours);
   });
 });
