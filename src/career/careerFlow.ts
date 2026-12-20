@@ -68,7 +68,7 @@ function finish(p: Profile, bracket: Bracket): Finished {
   if (cup && kindOfShow) {
     // the title rewards: looks only, put on with the first title that unlocks them
     const had = unlockedHonours(next.cups);
-    first = kindOfShow === 'tour' ? titlesIn(next.cups, event.division) === 0 : kindOfShow === 'premier' ? !had.salute : kindOfShow === 'slam' ? !had.champion : !had.golden;
+    first = kindOfShow === 'tour' || kindOfShow === 'cup' ? titlesIn(next.cups, event.division) === 0 : kindOfShow === 'premier' ? !had.salute : kindOfShow === 'slam' ? !had.champion : !had.golden;
     next = { ...next, honours: grantTitle(next.honours, next.cups, event.division) };
   }
   if (cup) {

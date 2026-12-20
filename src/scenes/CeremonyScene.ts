@@ -50,9 +50,13 @@ let clipBase: string | null = null;
 export const setCeremonyClipBase = (path: string): void => {
   clipBase = path;
 };
-export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${division}.mp4` : assetUrl(`ceremony/ceremony_${division}.mp4`));
+/** Which rendered clip a division uses: the Regional Open the Rise one (steel cup), the Club Cup none (the drawn picture only). */
+export const clipDivision = (division: string): string | null => (division === 'club' ? null : division === 'regional' ? 'rise' : division);
+export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${clipDivision(division) ?? division}.mp4` : assetUrl(`ceremony/ceremony_${clipDivision(division) ?? division}.mp4`));
 /** Start fetching the clip early (when the final is won), so it is there when the show starts. */
-export const prefetchCeremonyClip = (division: string): void => void prefetchVideo(ceremonyClipPath(division));
+export const prefetchCeremonyClip = (division: string): void => {
+  if (clipDivision(division) !== null) void prefetchVideo(ceremonyClipPath(division));
+};
 /** Where a repeat title starts the clip (s): its last 3 s work on their own. */
 const CLIP_SHORT_FROM = 5.0;
 const CLIP_LEN = 8.0;
@@ -110,9 +114,9 @@ export class CeremonyScene extends Phaser.Scene {
         started = true;
         this.show({ ...data, clip });
       };
-      const url = ceremonyClipPath(data.info.division);
-      prefetchVideo(url);
-      void Promise.all([loadCelebrationAudio(), videoWithin(url, 2400).then((u) => (clip = u))]).then(() => this.time.delayedCall(1, go));
+      const url = clipDivision(data.info.division) === null ? null : ceremonyClipPath(data.info.division);
+      if (url) prefetchVideo(url);
+      void Promise.all([loadCelebrationAudio(), url ? videoWithin(url, 2400).then((u) => (clip = u)) : Promise.resolve(null)]).then(() => this.time.delayedCall(1, go));
       this.time.delayedCall(2500, go);
     } else this.show(data);
   }
@@ -509,6 +513,24 @@ export function beatsOf(i: CeremonyInfo, clip: string | null = null): Beat[] {
       ? { ms: (full ? CLIP_LEN : CLIP_LEN - CLIP_SHORT_FROM) * 1000 + 300, run: (s) => s.clip(clip, full ? 0 : CLIP_SHORT_FROM, main, sub, line, cue, () => drawn.run(s)) }
       : drawn;
   switch (i.kind) {
+    case 'cup': {
+      // Club Cup and Regional Open (v0.245): one short picture, the pair lifts the cup, confetti and the title; no newspaper, no reward.
+      // The Regional Open uses the Rise clip (the first title the whole 8 s, then its last 3 s); the Club Cup is the drawn picture only.
+      const regional = i.division === 'regional';
+      const beat: Beat = {
+        ms: regional ? 4000 : 3200,
+        run: (s) => {
+          s.backdrop(0x0e2350, 0x2a5ea8, 0x1c6db0);
+          s.stands(8, 150, [0xd94f3d, 0xf5c542, 0x3a78c9, 0xffffff, 0x2f9e68], 30);
+          s.lift(i.division, i.city, regional ? 88 : 80, 500, HERO, MATE);
+          s.confetti(regional ? 90 : 60);
+          s.title(T('CHAMPIONS!'), event);
+          s.cameras.main.flash(200, 255, 236, 170);
+          playCue('title_tour');
+        },
+      };
+      return [clip ? withClip(beat, T('CHAMPIONS!'), event, '', 'title_tour') : beat];
+    }
     case 'tour': {
       const beats: Beat[] = [
     {

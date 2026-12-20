@@ -70,3 +70,6 @@ Separate prototype branch with three.js. Not before the match mechanics are deve
 
 ## 1.1: fill tall phone screens (owner, 20.12.2026)
 Screens taller than 9:16 show bars above and below the 360x640 game (v0.243 only paints them in the colour of the screen edge). Real fix: variable logical height (Scale.EXPAND or RESIZE, about 640 to 800), scene backgrounds extended past the edges, HUD and buttons anchored to the top and bottom, court view re-framed in MatchScene, safe areas (notch, gesture bar) respected. About 35 scenes to check; do it on its own branch, not in the 1.0 line.
+
+## 1.1: own title clips for Club Cup and Regional Open (owner, 20.12.2026)
+Since v0.245 the two lowest divisions have a short drawn ceremony (Regional reuses the Rise clip). Render two more clips with `tools/blender/portres_ceremony.py` (Club: bronze cup, Regional: silver cup; 8 s, 540x960, as the nine others), copy to `public/assets/ceremony/ceremony_club.mp4` and `ceremony_regional.mp4`, then remove `clipDivision` (`src/scenes/CeremonyScene.ts`) and let the Club Cup use the clip (a repeat shows the last 3 s). With 24 Club Cups a season keep the repeat short.
