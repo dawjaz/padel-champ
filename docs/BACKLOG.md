@@ -67,3 +67,6 @@ Separate prototype branch with three.js. Not before the match mechanics are deve
 - Attribute scale: done in v0.162 (1-20 on screen, gear headroom).
 - Rackets: redesign the racket art (shapes, faces, colours, grips) after real padel rackets (diamond, teardrop, round), original designs only.
 - Monthly editions (after release): themed seasons, rotating challenges, limited cosmetics, a monthly online ranking.
+
+## 1.1: fill tall phone screens (owner, 20.12.2026)
+Screens taller than 9:16 show bars above and below the 360x640 game (v0.243 only paints them in the colour of the screen edge). Real fix: variable logical height (Scale.EXPAND or RESIZE, about 640 to 800), scene backgrounds extended past the edges, HUD and buttons anchored to the top and bottom, court view re-framed in MatchScene, safe areas (notch, gesture bar) respected. About 35 scenes to check; do it on its own branch, not in the 1.0 line.
