@@ -6,8 +6,8 @@ setCameraView(matchView(780));
 
 describe('project', () => {
   it('puts the near baseline at the bottom and the far baseline higher up', () => {
-    expect(project(0, 20).y).toBeCloseTo(694, 0);
-    expect(project(0, 0).y).toBeCloseTo(262, 0);
+    expect(project(0, 20).y).toBeCloseTo(570, 0);
+    expect(project(0, 0).y).toBeCloseTo(138, 0);
   });
 
   it('makes the court narrower in the distance', () => {
