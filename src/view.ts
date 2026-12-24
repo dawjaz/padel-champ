@@ -81,6 +81,12 @@ export function panFor(x: number, max = 60): number {
   return Math.sign(d) * Math.min(max, off * 0.55);
 }
 
+/**
+ * Where the camera waits for a serve from the near side: well over to the server's side (`x`: his screen px at the resting camera), so he
+ * stands inside the picture. It is there before the choices open, because the court does not move under an open menu.
+ */
+export const servePanFor = (x: number, max = 60): number => Math.max(-max, Math.min(max, (x - 180) * 0.75));
+
 /** The near back wall: how bright it is at rest and with the ball at it, and how much of it is left in front of a player. */
 export const NEAR_WALL_REST = 0.45;
 export const NEAR_WALL_LIT = 1;

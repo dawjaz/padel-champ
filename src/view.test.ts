@@ -1,6 +1,6 @@
 import { nearWallFade, NEAR_WALL_OVER_PLAYER } from './view';
 import { describe, expect, it } from 'vitest';
-import { ARENA_MARGIN, campPanel, campView, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
+import { ARENA_MARGIN, campPanel, campView, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor, servePanFor } from './view';
 import { project, setCameraView } from './art/camera';
 import { COURT_THEMES } from './art/hd/courtThemes';
 
@@ -43,6 +43,18 @@ describe('match view', () => {
       expect(Math.abs(project(Math.sign(x) * 5, 18).x - pan - 180)).toBeLessThan(180);
     }
     expect(panFor(180)).toBe(0);
+  });
+
+  it('waits for a serve on the side it comes from', () => {
+    setCameraView(matchView(780));
+    for (const x of [-2.5, 2.5]) {
+      const p = project(x, 17.5).x;
+      const pan = servePanFor(p);
+      expect(Math.sign(pan)).toBe(Math.sign(x));
+      expect(Math.abs(p - pan - 180)).toBeLessThan(60);
+      // the receiver on the other side of the net stays in the picture
+      expect(Math.abs(project(-x * 1.4, 2).x - pan - 180)).toBeLessThan(150);
+    }
   });
 
   it('keeps the camp court over its panel', () => {

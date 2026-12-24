@@ -3,7 +3,7 @@ import { T } from '../i18n';
 import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
 import { cameraView, project, setCameraView, unproject } from '../art/camera';
-import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, type MatchLayout } from '../view';
+import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, servePanFor, type MatchLayout } from '../view';
 import { fillScreen, resetScreen, safeInsets } from '../screen';
 import { buzz } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
@@ -295,6 +295,8 @@ export class MatchScene extends Phaser.Scene {
   private quiet = 0;
   /** The banner on the screen (one at a time) and the box it takes. */
   private banner: Phaser.GameObjects.GameObject[] = [];
+  /** Where the camera stands for a serve of the near team, from the walk to the spots until the ball is struck. */
+  private servePan: number | null = null;
   private cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
   private aiming = false;
   /** A special shot's cut-in is on the screen. */
@@ -341,6 +343,7 @@ export class MatchScene extends Phaser.Scene {
     setCameraView(matchView(vh, this.L));
     applyHd(this, vh);
     this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, vh / 2);
+    this.servePan = null;
     this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
     this.dockTop = vh;
     this.dockRow2 = 0;
@@ -1555,7 +1558,7 @@ export class MatchScene extends Phaser.Scene {
     const actor = this.activeId ? this.pos[this.activeId] : null;
     const hold = this.menu.length > 0 && (!actor || Math.abs(project(actor.x, actor.z).x - c.pan - WIDTH / 2) < 150);
     const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
-    if (!hold) c.pan = ease(c.pan, this.ball.visible ? panFor(p.x) : 0, 0.0045);
+    if (!hold) c.pan = this.servePan !== null ? ease(c.pan, this.servePan, 0.009) : ease(c.pan, this.ball.visible ? panFor(p.x) : 0, 0.0045);
     if (!hold) c.zoom = ease(c.zoom, calm || !this.ball.visible ? 1 : 1.07, 0.004);
     c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
     const z = c.zoom + c.punch;
@@ -2059,6 +2062,7 @@ export class MatchScene extends Phaser.Scene {
       [TEAMS[recvSide][setup.receiverIdx].id]: setup.receiver,
       [TEAMS[recvSide][1 - setup.receiverIdx].id]: setup.receiverPartner,
     };
+    this.cameraToServe(serverSide, setup.server);
     this.movePlayers(targets, 450, () => {
       this.stance[server.id] = 'smash';
       this.setPose(server.id, 'fhPrep');
@@ -2114,6 +2118,7 @@ export class MatchScene extends Phaser.Scene {
       [TEAMS[recvSide][1 - setup.receiverIdx].id]: setup.receiverPartner,
     };
     this.serveSpots = targets;
+    this.cameraToServe(this.server, setup.server);
     for (const id of Object.keys(this.views)) {
       this.setFacing(id, this.defaultFacing(id));
       this.setPose(id, 'ready');
@@ -2143,11 +2148,17 @@ export class MatchScene extends Phaser.Scene {
       this.setPose(id, 'ready');
     }
     this.setActive(null);
+    const back = TEAMS[this.point.servingSide][this.point.serverIdx].id;
+    this.cameraToServe(this.point.servingSide, this.serveSpots[back]);
     this.movePlayers(this.serveSpots, 450, () => {
       // The ball of the fault rolls while they walk back; it is taken into the server's hand for the second serve.
       this.stopCoast();
       this.serveTurn();
     });
+  }
+
+  private cameraToServe(side: SideIndex, spot: CourtPos): void {
+    this.servePan = side === HUMAN_SIDE ? servePanFor(project(spot.x, spot.z).x) : null;
   }
 
   private isHuman(side: SideIndex, idx: number): boolean {
@@ -2890,6 +2901,7 @@ export class MatchScene extends Phaser.Scene {
     const attacker = TEAMS[step.side][step.attackerIdx];
     const defender = TEAMS[other(step.side)][step.defenderIdx];
     this.stopCoast();
+    this.servePan = null;   // the ball is on its way: the camera goes with it
     this.guts = { ...next.guts };
     this.refreshGuts();
 
