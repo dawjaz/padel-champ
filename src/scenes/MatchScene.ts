@@ -1547,7 +1547,7 @@ export class MatchScene extends Phaser.Scene {
     const p = project(who.x, who.z);
     const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
     const pan = this.ball.visible || open ? panFor(p.x) : 0;
-    c.pan = ease(c.pan, this.aiming ? Math.max(-26, Math.min(26, pan)) : pan, 0.0045);
+    c.pan = ease(c.pan, this.aiming ? Math.max(-50, Math.min(50, pan)) : pan, 0.0045);
     c.rise = ease(c.rise, open ? courtShift(cameraView(), this.L, this.dockTop) : 0, 0.009);
     c.zoom = ease(c.zoom, calm || open || !this.ball.visible ? 1 : 1.07, 0.004);
     c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
