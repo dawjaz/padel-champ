@@ -3,7 +3,7 @@ import { T } from '../i18n';
 import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
 import { cameraView, project, setCameraView, unproject } from '../art/camera';
-import { courtShift, dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, type MatchLayout } from '../view';
+import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, type MatchLayout } from '../view';
 import { fillScreen, resetScreen, safeInsets } from '../screen';
 import { buzz } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
@@ -295,7 +295,7 @@ export class MatchScene extends Phaser.Scene {
   private quiet = 0;
   /** The banner on the screen (one at a time) and the box it takes. */
   private banner: Phaser.GameObjects.GameObject[] = [];
-  private cam = { zoom: 1, pan: 0, y: 0, rise: 0, punch: 0 };
+  private cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
   private aiming = false;
   /** A special shot's cut-in is on the screen. */
   private cutIn = false;
@@ -336,12 +336,12 @@ export class MatchScene extends Phaser.Scene {
 
   create(): void {
     const vh = fillScreen(this);
-    setCameraView(matchView(vh));
     const inset = safeInsets();
     this.L = matchLayout(vh, inset.top, inset.bottom);
+    setCameraView(matchView(vh, this.L));
     applyHd(this, vh);
     this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, vh / 2);
-    this.cam = { zoom: 1, pan: 0, y: 0, rise: 0, punch: 0 };
+    this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
     this.dockTop = vh;
     this.dockRow2 = 0;
     this.dockExtra = 0;
@@ -1550,20 +1550,19 @@ export class MatchScene extends Phaser.Scene {
   private stepCamera(dt: number): void {
     const c = this.cam;
     const calm = getSave().settings.camera === 'calm';
-    const open = this.menu.length > 0;
-    const who = open && this.activeId ? this.pos[this.activeId] : this.ballFloor;
-    const p = project(who.x, who.z);
+    const p = project(this.ballFloor.x, this.ballFloor.z);
+    // While you choose, the court stands still (it does not even finish its last move), unless the player to act is at the very edge.
+    const actor = this.activeId ? this.pos[this.activeId] : null;
+    const hold = this.menu.length > 0 && (!actor || Math.abs(project(actor.x, actor.z).x - c.pan - WIDTH / 2) < 150);
     const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
-    const pan = this.ball.visible || open ? panFor(p.x) : 0;
-    c.pan = ease(c.pan, this.aiming ? Math.max(-50, Math.min(50, pan)) : pan, 0.0045);
-    c.rise = ease(c.rise, open ? courtShift(cameraView(), this.L, this.dockTop) : 0, 0.009);
-    c.zoom = ease(c.zoom, calm || open || !this.ball.visible ? 1 : 1.07, 0.004);
+    if (!hold) c.pan = ease(c.pan, this.ball.visible ? panFor(p.x) : 0, 0.0045);
+    if (!hold) c.zoom = ease(c.zoom, calm || !this.ball.visible ? 1 : 1.07, 0.004);
     c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
     const z = c.zoom + c.punch;
     const slack = (this.L.h / 2) * (1 - 1 / z);
-    c.y = ease(c.y, Math.max(-1, Math.min(1, (p.y - this.L.h * 0.6) / 190)) * slack, 0.0045);
+    if (!hold) c.y = ease(c.y, 0.4 * Math.max(-1, Math.min(1, (p.y - (cameraView().y0 + cameraView().y1) / 2) / 190)) * slack, 0.0045);
     c.y = Math.max(-slack, Math.min(slack, c.y));
-    this.cameras.main.setZoom(HD_SCALE * z).centerOn(WIDTH / 2 + c.pan, this.L.h / 2 + c.y + c.rise);
+    this.cameras.main.setZoom(HD_SCALE * z).centerOn(WIDTH / 2 + c.pan, this.L.h / 2 + c.y);
   }
 
   // ---------- menu ----------

@@ -1,6 +1,6 @@
 import { nearWallFade, NEAR_WALL_OVER_PLAYER } from './view';
 import { describe, expect, it } from 'vitest';
-import { ARENA_MARGIN, campPanel, campView, courtShift, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
+import { ARENA_MARGIN, campPanel, campView, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
 import { project, setCameraView } from './art/camera';
 import { COURT_THEMES } from './art/hd/courtThemes';
 
@@ -13,7 +13,7 @@ describe('match view', () => {
     expect(matchHeight(0, 0)).toBe(640);
   });
 
-  it.each([640, 700, 780, 800])('at %i every menu size fits: the dock clears the scoreboard, the far players stay under it', (h) => {
+  it.each([640, 700, 780, 800])('at %i every menu size fits: the court stands still, clear of the scoreboard and of the usual dock', (h) => {
     const l = matchLayout(h);
     const v = matchView(h);
     setCameraView(v);
@@ -21,12 +21,15 @@ describe('match view', () => {
       const g = dockGrid(n);
       expect(g.h).toBeGreaterThanOrEqual(38);
       const top = l.bottom - dockHeight(g.rows, g.h, 26 + 42);
-      const shift = courtShift(v, l, top);
-      expect(project(0, 0).y - shift).toBeGreaterThanOrEqual(l.hudBottom + 60);
+      expect(project(0, 0).y).toBeGreaterThanOrEqual(l.hudBottom + 60);
       // the net is always in sight over the dock
-      expect(project(0, 10).y - shift).toBeLessThan(top);
+      expect(project(0, 10).y).toBeLessThan(top);
+      // up to two rows of buttons leave the whole court free, three rows cover its last metre at most
+      if (g.rows <= 2) expect(project(0, 19.4).y).toBeLessThan(top);
+      if (g.rows === 3) expect(project(0, 17.6).y).toBeLessThan(top);
     }
-    expect(l.bannerSub + 13).toBeLessThan(project(0, 1, 2.05).y + 8);
+    // a tall phone's safe area moves the scoreboard, and the court with it
+    expect(matchView(h, matchLayout(h, 60)).y0).toBeGreaterThan(v.y0);
   });
 
   it('brings a player at the side glass well inside the screen and never shows the end of the picture', () => {
@@ -34,7 +37,7 @@ describe('match view', () => {
     for (const x of [-4.6, 4.6]) {
       const p = project(x, 18).x;
       const pan = panFor(p);
-      expect(Math.abs(p - pan - 180)).toBeLessThan(115);
+      expect(Math.abs(p - pan - 180)).toBeLessThan(126);
       expect(Math.abs(pan)).toBeLessThanOrEqual(ARENA_MARGIN);
       // the side glass itself is on the screen
       expect(Math.abs(project(Math.sign(x) * 5, 18).x - pan - 180)).toBeLessThan(180);

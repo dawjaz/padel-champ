@@ -31,7 +31,14 @@ export function campView(h: number, panel = campPanel(h)): CameraView {
   return { id: `camp${h}-${panel}`, h, near: Math.round(35 + 8 * tall), dist: 15.5 - 2 * tall, y0: Math.round(150 + 66 * tall), y1: panel - 10 };
 }
 
-export const matchView = (h: number): CameraView => ({ id: `match${h}`, h, near: 43, dist: 13.5, y0: Math.round(h * 0.336), y1: h - 86 });
+/**
+ * The match camera stands still when the choices slide in (v0.251): the court is framed once, high enough that the dock comes up over the
+ * floor in front of it. (Before, the picture moved up by about 120 px for every menu and back again, which was felt as a shaking screen.)
+ */
+export function matchView(h: number, l: MatchLayout = matchLayout(h)): CameraView {
+  const y0 = l.hudBottom + 62;
+  return { id: `match${h}-${y0}`, h, near: 43, dist: 13.5, y0, y1: y0 + Math.round(h * 0.664) - 86 };
+}
 
 export interface MatchLayout {
   h: number;
@@ -64,14 +71,11 @@ export function dockGrid(n: number, dirs = false): { cols: number; rows: number;
 /** Height of the dock: the text rows on top (`head`) and the buttons. */
 export const dockHeight = (rows: number, btnH: number, head: number): number => 8 + head + rows * (btnH + DOCK_GAP);
 
-/** How far the picture moves up while a dock is open: the near baseline goes just over it, but the far players stay under the scoreboard. */
-export const courtShift = (v: CameraView, l: MatchLayout, dockTop: number): number => Math.max(0, Math.min(v.y1 + 10 - dockTop, v.y0 - (l.hudBottom + 62)));
-
 /**
  * Sideways travel of the camera: the player or the ball at `x` (screen px of the resting camera) is brought towards the middle, so a ball
  * that comes off the side glass is played well inside the screen. Nothing moves for the middle of the court.
  */
-export function panFor(x: number, max = ARENA_MARGIN - 8): number {
+export function panFor(x: number, max = 60): number {
   const d = x - 180;
   const off = Math.max(0, Math.abs(d) - 28);
   return Math.sign(d) * Math.min(max, off * 0.55);
