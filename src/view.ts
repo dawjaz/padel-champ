@@ -71,3 +71,20 @@ export function panFor(x: number, max = ARENA_MARGIN - 8): number {
   const off = Math.max(0, Math.abs(d) - 28);
   return Math.sign(d) * Math.min(max, off * 0.55);
 }
+
+/** The near back wall: how bright it is at rest and with the ball at it, and how much of it is left in front of a player. */
+export const NEAR_WALL_REST = 0.45;
+export const NEAR_WALL_LIT = 1;
+export const NEAR_WALL_OVER_PLAYER = 0.2;
+export interface ScreenBox { x: number; half: number; top: number; bottom: number }
+
+/** Share (0..1) of the near wall shown at screen x, for a part of it between `top` and `bottom`: it fades softly in front of the players. */
+export function nearWallFade(x: number, top: number, bottom: number, players: readonly ScreenBox[]): number {
+  let k = 1;
+  for (const p of players) {
+    if (p.bottom < top || p.top > bottom) continue;
+    const u = Math.max(0, Math.min(1, (Math.abs(x - p.x) - p.half) / (p.half * 0.8)));
+    k = Math.min(k, NEAR_WALL_OVER_PLAYER + (1 - NEAR_WALL_OVER_PLAYER) * u * u * (3 - 2 * u));
+  }
+  return k;
+}

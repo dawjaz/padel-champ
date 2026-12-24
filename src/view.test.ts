@@ -1,3 +1,4 @@
+import { nearWallFade, NEAR_WALL_OVER_PLAYER } from './view';
 import { describe, expect, it } from 'vitest';
 import { ARENA_MARGIN, CAMP_PANEL, campView, courtShift, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
 import { project, setCameraView } from './art/camera';
@@ -57,5 +58,17 @@ describe('court colours', () => {
     const ball = lum('#e9ff3d');
     for (const c of [t.top, t.bottom]) expect((ball + 0.05) / (lum(c) + 0.05)).toBeGreaterThan(3.5);
     expect(lum(t.bottom)).toBeGreaterThan(lum(t.groundTop) * 2);
+  });
+});
+
+describe('near back wall', () => {
+  const player = { x: 100, half: 20, top: 500, bottom: 600 };
+  it('is faint in front of a player and whole away from him', () => {
+    expect(nearWallFade(100, 520, 570, [player])).toBeCloseTo(NEAR_WALL_OVER_PLAYER);
+    expect(nearWallFade(200, 520, 570, [player])).toBe(1);
+    expect(nearWallFade(100, 610, 700, [player])).toBe(1);
+  });
+  it('fades without a step', () => {
+    for (let x = 60; x < 140; x++) expect(Math.abs(nearWallFade(x + 1, 520, 570, [player]) - nearWallFade(x, 520, 570, [player]))).toBeLessThan(0.1);
   });
 });
