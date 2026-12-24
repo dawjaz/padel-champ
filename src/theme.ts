@@ -144,7 +144,8 @@ export function bakedShape(scene: Phaser.Scene, x: number, y: number, w: number,
   return { rt, repaint };
 }
 
-export type ThemeButtonKind = 'primary' | 'secondary' | 'blue';
+/** 'dark': over the match (the scoreboard's dark, no outline). */
+export type ThemeButtonKind = 'primary' | 'secondary' | 'blue' | 'dark';
 
 /** Rounded button centred on (x, y): primary (orange), blue, or secondary (white card). Plays the select beep. */
 export function makeThemeButton(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onClick: () => void, kind: ThemeButtonKind = 'primary', size = 20): ButtonParts {
@@ -152,6 +153,7 @@ export function makeThemeButton(scene: Phaser.Scene, x: number, y: number, w: nu
   const paint = (g: Phaser.GameObjects.Graphics): void => {
     if (kind === 'primary') drawFaceButton(g, w, h, TC.orangeLight, TC.orange, pressed);
     else if (kind === 'blue') drawFaceButton(g, w, h, TC.blueLight, TC.blue, pressed);
+    else if (kind === 'dark') g.clear().fillStyle(0x0a0812, 0.82).fillRoundedRect(0, pressed ? 1.5 : 0, w, h, 11).lineStyle(1.5, 0xffffff, 0.25).strokeRoundedRect(0, pressed ? 1.5 : 0, w, h, 11);
     else drawCard(g, w, h, { radius: 14, pressed });
   };
   const baked = bakedShape(scene, x - w / 2, y - h / 2, w, h, paint);

@@ -2,7 +2,10 @@ import Phaser from 'phaser';
 import { T } from '../i18n';
 import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
-import { project, unproject } from '../art/camera';
+import { cameraView, project, setCameraView, unproject } from '../art/camera';
+import { courtShift, dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, type MatchLayout } from '../view';
+import { fillScreen, resetScreen, safeInsets } from '../screen';
+import { buzz } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
 import { placeToonSprite } from '../art/toonTexture';
@@ -14,7 +17,7 @@ import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../ar
 import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
-import { ARENA_NET_KEY, BALL_KEY, CHEER_STRIP_H, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
+import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
 import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
@@ -22,7 +25,7 @@ import playersData from '../data/players.json';
 import { applyHd } from '../hd';
 import { eventStamp, touchTime } from '../touchTime';
 import { playSettings } from '../debug';
-import { DISPLAY, BODY, bakedShape, drawCard, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
+import { DISPLAY, BODY, bakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from '../game/ai';
 import { baseId, DIRECTIONS, shotsOfKind, SPECIALS } from '../game/catalog';
 import { laneSign, landingX, landingZ, NET_Z, restPos, serveSetup, targetMissChance } from '../game/court';
@@ -107,7 +110,7 @@ const SIDE_NAME = ['YOU', 'CPU'] as const;
 const DIRECTION_ORDER: Direction[] = ['parallel', 'middle', 'cross'];
 
 /** How tall a character looks on screen, in court metres (chibi: big head, so a bit exaggerated). */
-const VISUAL_HEIGHT_M = 1.75;
+const VISUAL_HEIGHT_M = 2.05;
 
 /** How far outside the court the run-out ball is kept (the screen ends there). */
 const RUN_OUT_MAX_X = 6;
@@ -124,25 +127,27 @@ const FAMILY_OF: Record<string, [ShotFamily, number, string]> = {
   bandeja: ['a', 0, 'Bandeja'], vibora: ['a', 1, 'Vibora'], rulo: ['a', 2, 'Rulo'], smash_x3: ['a', 3, 'Por Tres'], smash_x4: ['a', 4, 'Por Cuatro'], bajada_fast: ['a', 5, 'Bajada High'],
   sp_skyrocket: ['s', 0, 'Sky Rocket'], sp_venom: ['s', 1, 'Venom Vibora'], sp_cornerlock: ['s', 2, 'Corner Lock'], sp_freeze: ['s', 3, 'Freeze Drop'],
 };
-const FAM_FILL: Record<ShotFamily, number> = { d: 0xd6e5ff, n: 0xeef1f6, a: 0xffe0c7, s: 0xffe9a8 };
-const FAM_STROKE: Record<ShotFamily, number> = { d: 0x2f6df0, n: 0x7b8aa3, a: 0xe0620d, s: 0xc98a00 };
 
 type Tone = 'normal' | 'good' | 'poor' | 'tired' | 'off' | 'special';
 
-const TONE_STROKE: Record<Tone, number> = { normal: 0x0b2a5b, good: 0x0e8f5c, poor: 0xd97a00, tired: 0xc62828, off: 0x9aa7bb, special: 0xc98a00 };
-const TONE_FILL: Record<Tone, number> = { normal: 0xffffff, good: 0xdff7ea, poor: 0xfff0d9, tired: 0xfde1e1, off: 0xeef1f6, special: 0xffe9a8 };
-const NAVY_CSS = '#0b2a5b';
+/** The edge of a button says how good the shot is against this ball. */
+const TONE_EDGE: Record<Tone, number> = { normal: 0x8fa3cc, good: 0x35d08a, poor: 0xffa53d, tired: 0xff5a5a, off: 0x55607a, special: 0xffc21f };
+const NAVY_CSS = '#0c1226';
+/** The match's own dark colours: the dock, its buttons, the scoreboard (the surroundings of the court are the same warm dark, see courtThemes.ts). */
+const INK = 0x0a0812;
+const KEY = 0x2a2433;
+const KEY_SPECIAL = 0x4a3608;
+/** Everything from this depth up belongs to the screen (scoreboard, dock, banners) and is drawn by the second camera, which never moves. */
+const UI_DEPTH = 8000;
 /** Guts bar over/under a player: green when full, lime, orange, red below 30% of the bar. */
-const GUTS_BAR_W = 38;
-const GUTS_BAR_H = 7;
+const GUTS_BAR_W = 34;
+const GUTS_BAR_H = 5;
 export function gutsBarColor(ratio: number): number {
   if (ratio < 0.3) return 0xff4d4d;
   if (ratio < 0.5) return 0xffa733;
   if (ratio < 0.75) return 0xd4e04a;
   return 0x4cd964;
 }
-
-const TONE_TEXT: Record<Tone, string> = { normal: '#0b2a5b', good: '#0a6b45', poor: '#9a5200', tired: '#a31f1f', off: '#8d9bb0', special: '#7a4a00' };
 
 interface PlayerView {
   sprite: Phaser.GameObjects.Image;
@@ -258,7 +263,6 @@ export class MatchScene extends Phaser.Scene {
   private shadows: Record<string, Phaser.GameObjects.Image> = {};
   private ballShadow!: Phaser.GameObjects.Image;
   private ring!: Phaser.GameObjects.Image;
-  private trailDots: Phaser.GameObjects.Image[] = [];
   private ballDrawnAt = 0;
   private ball!: Phaser.GameObjects.Image;
   private ballGlow!: Phaser.GameObjects.Image;
@@ -267,6 +271,23 @@ export class MatchScene extends Phaser.Scene {
   /** TV scoreboard: team names, games, points per row, the serve dot and the deuce note. */
   private sb!: { names: Phaser.GameObjects.Text[]; games: Phaser.GameObjects.Text[]; pts: Phaser.GameObjects.Text[]; dot: Phaser.GameObjects.Graphics; note: Phaser.GameObjects.Text; title: Phaser.GameObjects.Text; boxes: Phaser.GameObjects.RenderTexture };
   private logText!: Phaser.GameObjects.Text;
+  /** Where things stand on this screen (see view.ts). */
+  private L: MatchLayout = matchLayout(HEIGHT);
+  /** The second camera: scoreboard, dock and banners, always still. */
+  private ui!: Phaser.Cameras.Scene2D.Camera;
+  /** The sheet with the buttons: it comes up when there is something to choose and leaves the court free otherwise. */
+  private dock!: Phaser.GameObjects.Graphics;
+  private dockTop = HEIGHT;
+  /** Second text row and extra row that the next menu needs in the dock (px), used up by `showButtons`. */
+  private dockRow2 = 0;
+  private dockExtra = 0;
+  /** The commentary is hidden while something else stands in its place (the ring's hint, the RUN OUT button). */
+  private quiet = 0;
+  /** The banner on the screen (one at a time) and the box it takes. */
+  private banner: Phaser.GameObjects.GameObject[] = [];
+  private cam = { zoom: 1, pan: 0, y: 0, rise: 0, punch: 0 };
+  private aiming = false;
+  private ribbon!: Phaser.GameObjects.Graphics;
 
   /**
    * Free Practice: 'attack' = you play any shot at the opponents, 'defend' = the opponents play a shot of your choice at you (developer
@@ -302,7 +323,20 @@ export class MatchScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this);
+    const vh = fillScreen(this);
+    setCameraView(matchView(vh));
+    const inset = safeInsets();
+    this.L = matchLayout(vh, inset.top, inset.bottom);
+    applyHd(this, vh);
+    this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, vh / 2);
+    this.cam = { zoom: 1, pan: 0, y: 0, rise: 0, punch: 0 };
+    this.dockTop = vh;
+    this.dockRow2 = 0;
+    this.dockExtra = 0;
+    this.quiet = 0;
+    this.banner = [];
+    this.aiming = false;
+    this.headSpots = null;
     const profile = getSave().profile;
     // The boost chosen before a tournament match boosts that match only and is used up when it starts.
     this.inventoryBefore = this.career ? profile.inventory : null;
@@ -350,77 +384,67 @@ export class MatchScene extends Phaser.Scene {
     this.drawArenaHd();
     ensureFlatTextures(this);
     this.shadows = {};
-    this.trailDots = [];
     this.ballShadow = this.add.image(0, 0, SHADOW_KEY).setDepth(1).setAlpha(0.4).setVisible(false);
     this.ring = this.add.image(0, 0, RING_KEY).setDepth(1).setVisible(false);
     this.createViews();
     this.redrawBall = ensureBallTextures(this).redrawBall;
-    for (let i = 0; i < 14; i++) this.trailDots.push(this.add.image(0, 0, DOT_KEY).setDepth(4990).setVisible(false));
+    this.ribbon = this.add.graphics().setDepth(4980).setBlendMode(Phaser.BlendModes.ADD);
     this.ballGlow = this.add.image(0, 0, GLOW_KEY).setDepth(4999).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8).setVisible(false);
     // Hidden until the first serve puts it down: before that it would show at its full texture size in the corner (coin toss).
     this.ball = this.add.image(0, 0, BALL_KEY).setDepth(5000).setVisible(false);
 
-    // Control sheet under the court: the status line and the buttons sit on it.
-    bakedShape(this, -4, 392, WIDTH + 8, 280, (g) => {
-      g.fillStyle(TC.navy, 1);
-      g.fillRoundedRect(0, 0, WIDTH + 8, 280, { tl: 20, tr: 20, bl: 0, br: 0 });
-      g.lineStyle(3, TC.navyDark, 1);
-      g.strokeRoundedRect(0, 0, WIDTH + 8, 280, { tl: 20, tr: 20, bl: 0, br: 0 });
-    }).rt.setDepth(8000);
+    // The dock: empty and out of sight until there is a choice to make.
+    this.dock = this.add.graphics().setDepth(UI_DEPTH).setY(vh + 4);
+    this.dock.fillStyle(INK, 0.95).fillRoundedRect(0, 0, WIDTH, 420, { tl: 16, tr: 16, bl: 0, br: 0 });
+    this.dock.lineStyle(1.5, 0xffffff, 0.16).beginPath().arc(16, 16, 15.2, Math.PI, Math.PI * 1.5).lineTo(WIDTH - 16, 0.8).arc(WIDTH - 16, 16, 15.2, Math.PI * 1.5, Math.PI * 2).strokePath();
 
-    // Scoreboard, TV style: navy bar, a row per side, games in a white box, points in gold, an orange dot by the server.
+    // Scoreboard: a row per side, games in a pale box, points in gold, an orange dot by the server.
     const bx = WIDTH / 2 - 100;
-    bakedShape(this, bx, 5, 200, 46, (g) => drawCard(g, 200, 46, { fill: TC.navy, stroke: TC.navyDark, radius: 12, shadow: 3 }), 6).rt.setDepth(9990);
-    const rowY = [18, 38];
+    const top = this.L.hud;
+    bakedShape(this, bx + 4, top, 194, 42, (g) => g.fillStyle(INK, 0.82).fillRoundedRect(0, 0, 194, 42, 10), 6).rt.setDepth(9990);
+    const rowY = [top + 11.5, top + 30.5];
     const sbText = (x: number, y: number, str: string, size: number, color: string, ox: number): Phaser.GameObjects.Text =>
       this.add.text(x, y, T(str), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: `${size}px`, color }).setOrigin(ox, 0.5).setDepth(10000);
     const gamesBoxes = bakedShape(this, bx + 118, rowY[0] - 9, 30, rowY[1] - rowY[0] + 18, (g) => {
       for (const y of rowY) {
-        g.fillStyle(TC.white, 1);
-        g.fillRoundedRect(0, y - rowY[0], 30, 18, 6);
+        g.fillStyle(TC.white, 0.16);
+        g.fillRoundedRect(4, y - rowY[0] + 0.5, 22, 17, 5);
       }
     }).rt.setDepth(9995);
     this.sb = {
       names: rowY.map((y, i) => this.fitName(sbText(bx + 24, y, this.teamLabel(i === 0 ? 1 : 0), 14, '#ffffff', 0), 92)),
-      games: rowY.map((y) => sbText(bx + 133, y, '0', 15, NAVY_CSS, 0.5)),
+      games: rowY.map((y) => sbText(bx + 133, y, '0', 15, '#ffffff', 0.5)),
       pts: rowY.map((y) => sbText(bx + 188, y, '0', 15, '#ffb800', 1)),
       dot: this.add.graphics().setDepth(10000),
       boxes: gamesBoxes,
-      note: this.add.text(WIDTH / 2, 59, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: '#ffffff' }).setOrigin(0.5).setStroke(NAVY_CSS, 4).setDepth(10000),
-      title: sbText(WIDTH / 2, 28, '', 13, '#ffffff', 0.5).setVisible(false).setAlign('center'),
+      note: this.add.text(WIDTH / 2, this.L.hudBottom + 10, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: '#ffffff' }).setOrigin(0.5).setStroke(NAVY_CSS, 4).setDepth(10000),
+      title: sbText(bx + 101, top + 21, '', 12, '#ffffff', 0.5).setVisible(false).setAlign('center'),
     };
     this.logText = this.add
-      .text(WIDTH / 2, 399, '', {
-        fontFamily: BODY, resolution: HD_SCALE,
-        fontSize: '12px',
-        fontStyle: '700',
-        color: '#ffffff',
-        align: 'center',
-        wordWrap: { width: 330 },
-      })
-      .setOrigin(0.5, 0)
+      .text(WIDTH / 2, this.L.bottom, '', { fontFamily: BODY, resolution: HD_SCALE, fontSize: '12px', fontStyle: '700', color: '#d5dcee', align: 'center', wordWrap: { width: 332 } })
+      .setOrigin(0.5, 1)
+      .setStroke(NAVY_CSS, 4)
       .setDepth(10000);
-
+    // The height of the ball, in the second row of the dock.
     this.heightText = this.add
-      .text(WIDTH / 2, 358, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '32px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setStroke(NAVY_CSS, 7)
-      .setShadow(0, 3, '#000000', 4, true, true)
+      .text(0, 0, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '18px', color: '#ffffff' })
+      .setOrigin(0, 0.5)
       .setDepth(9001)
-      .setAlpha(0.92)
       .setVisible(false);
     this.heightSub = this.add
-      .text(WIDTH / 2, 378, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '13px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setStroke(NAVY_CSS, 5)
+      .text(0, 0, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '13px', color: '#ffffff' })
+      .setOrigin(0, 0.5)
       .setDepth(9001)
       .setVisible(false);
 
     this.makeExitButton();
     this.events.on('retire-confirmed', () => this.retire());
+    this.events.on('leave-confirmed', () => this.leaveTo('TitleScene'));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off('retire-confirmed');
+      this.events.off('leave-confirmed');
       document.body.style.background = '';
+      resetScreen(this);
     });
 
     this.refreshScore();
@@ -435,64 +459,58 @@ export class MatchScene extends Phaser.Scene {
   }
 
   // ---------- way out of the match ----------
-  // Quick match and practice: GO TO MAIN MENU (tap twice). Career match: before the toss TOURNAMENT MENU (no harm done, the boost comes back),
-  // after it END THE GAME, which asks first and then gives the match to the opponents by retirement.
+  // The pause button by the scoreboard. A career match before the toss goes straight back to the tournament (no harm done, the boost comes
+  // back); otherwise it stops the match and asks: leave (quick match, practice) or retire (career: the opponents win).
 
   private makeExitButton(): void {
-    const label = (): string => (!this.career ? 'GO TO\nMAIN MENU' : this.started ? 'END THE\nGAME' : 'TOURNAMENT\nMENU');
-    let armed = false;
-    const exit = makeThemeButton(this, 40, 27, 70, 36, label(), () => {
+    const y = this.L.hud + 21;
+    const icon = this.add.graphics().setDepth(10003);
+    icon.fillStyle(0xffffff, 1).fillRoundedRect(30 - 7, y - 7, 5, 14, 1.5).fillRoundedRect(30 + 2, y - 7, 5, 14, 1.5);
+    const exit = makeThemeButton(this, 30, y, 38, 38, '', () => {
       if (this.over) return;
-      if (!this.career) {
-        if (!armed) {
-          armed = true;
-          exit.text.setText('SURE?');
-          exit.text.setColor('#c62828');
-          this.time.delayedCall(2500, () => {
-            armed = false;
-            exit.text.setText(label());
-            exit.text.setColor(NAVY_CSS);
-          });
-          return;
-        }
-        this.leaveTo('TitleScene');
-      } else if (!this.started) {
+      if (this.career && !this.started) {
         // Nothing has happened yet: back to the tournament, with the boost of this match given back.
         if (this.inventoryBefore) {
           const inv = this.inventoryBefore;
           updateSave((d) => ({ ...d, profile: { ...d.profile, inventory: inv } }));
         }
         this.leaveTo('BracketScene');
-      } else {
-        this.scene.pause();
-        this.scene.launch('ConfirmScene', {
+        return;
+      }
+      this.scene.pause();
+      this.scene.launch('ConfirmScene', this.career
+        ? {
           under: this.scene.key,
           title: 'RETIRE FROM THE MATCH?',
           text: 'You stop playing and your opponents win the match by retirement. This counts as a loss in the tournament.',
           yes: 'YES, RETIRE',
           no: 'KEEP PLAYING',
           event: 'retire-confirmed',
+        }
+        : {
+          under: this.scene.key,
+          title: this.practice ? 'LEAVE THE PRACTICE?' : 'LEAVE THE MATCH?',
+          text: this.practice ? 'Back to the main menu.' : 'A quick match changes nothing in your career. You can start a new one any time.',
+          yes: 'GO TO MAIN MENU',
+          no: 'KEEP PLAYING',
+          event: 'leave-confirmed',
+          titleColor: TC.navy,
         });
-      }
-    }, 'secondary', 9);
-    exit.text.setAlign('center').setLineSpacing(-2);
+    }, 'dark', 9);
     this.exitButton = exit;
-    for (const part of exit.parts) (part as Phaser.GameObjects.GameObject & { setDepth: (d: number) => unknown }).setDepth(10002);
-    this.refreshExitLabel = (): void => {
-      exit.text.setText(label());
-    };
+    exit.parts.push(icon);
+    for (const part of exit.parts) (part as Phaser.GameObjects.GameObject & { setDepth: (d: number) => unknown }).setDepth(part === icon ? 10003 : 10002);
   }
-
-  private refreshExitLabel: () => void = () => undefined;
 
   /** Leaves the match with a quick fade to light (the menus are light screens), not a hard cut. */
   private leaveTo(scene: string, data?: object): void {
     this.over = true;
-    this.cameras.main.fadeOut(380, 234, 241, 250);
+    this.ui.fadeOut(380, 10, 34, 48);
+    this.cameras.main.fadeOut(380, 10, 34, 48);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(scene, data));
   }
 
-  /** END THE GAME confirmed: the hero retires and the match is lost by retirement. */
+  /** Retiring confirmed: the hero retires and the match is lost by retirement. */
   private retire(): void {
     if (this.over) return;
     this.endMatch(1, true);
@@ -504,7 +522,8 @@ export class MatchScene extends Phaser.Scene {
     ensureCoinTexture(this, 'H');
     ensureCoinTexture(this, 'T');
     this.setActive(null);
-    this.say('COIN TOSS: call it!');
+    this.say(`${T('TOSS A COIN')}: ${T('the winner serves first')}`);
+    if (!this.career) this.dockExtra = 32;
     this.time.delayedCall(350, () => showTip(this, 'toss'));
     this.showButtons('Coin toss', [
       { label: 'HEADS', tone: 'normal', onPick: () => this.flipCoinAnimation('heads') },
@@ -513,24 +532,13 @@ export class MatchScene extends Phaser.Scene {
     if (!this.career) {
       // A quick match: the side can still be changed here (a tournament match has it on the screen before; the boost of a match must not be used twice).
       const prof = getSave().profile;
-      const label = themeText(this, 70, 582, 'I PLAY ON THE', { size: 11, color: TC.white, font: 'display', origin: [0, 0.5] }).setDepth(9996);
+      const label = themeText(this, 40, this.L.bottom - 12, 'I PLAY ON THE', { size: 11, color: TC.white, font: 'display', origin: [0, 0.5] }).setDepth(9996);
       this.menu.push(label);
-      for (const b of makeSideSwitch(this, 258, 582, prof.heroSide, (side) => {
+      for (const b of makeSideSwitch(this, 258, this.L.bottom - 12, prof.heroSide, (side) => {
         updateSave((d) => ({ ...d, profile: { ...d.profile, heroSide: side } }));
         this.scene.restart({ practice: this.practice, career: this.career });
       }, 62, 24)) for (const o of b.parts as Phaser.GameObjects.GameObject[]) this.menu.push((o as Phaser.GameObjects.Graphics).setDepth(9996));
     }
-    const hint = this.add
-      .text(WIDTH / 2, 205, 'TOSS A COIN', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '34px', color: '#ffe066' })
-      .setOrigin(0.5)
-      .setStroke(NAVY_CSS, 8)
-      .setDepth(9995);
-    const sub = this.add
-      .text(WIDTH / 2, 240, 'the winner serves first', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '14px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setStroke(NAVY_CSS, 5)
-      .setDepth(9995);
-    this.menu.push(hint, sub);
     void loadCoinToss();
     void loadGameCues();
     void loadPreMatchCues();
@@ -539,10 +547,9 @@ export class MatchScene extends Phaser.Scene {
   private flipCoinAnimation(call: CoinFace): void {
     this.clearMenu();
     this.started = true;
-    this.refreshExitLabel();
     const result = flipCoin(Math.random);
     const winner = tossWinner(call, result, HUMAN_SIDE);
-    const baseY = 330;
+    const baseY = Math.round(this.L.h * 0.56);
     const coin = this.add.image(WIDTH / 2, baseY, ensureCoinTexture(this, 'H')).setDepth(9996).setDisplaySize(60, 60);
     const coinKeys = { H: ensureCoinTexture(this, 'H'), T: ensureCoinTexture(this, 'T') };
     const shadow = this.add.image(WIDTH / 2, baseY + 36, SHADOW_KEY).setDisplaySize(40, 10).setAlpha(0.5).setDepth(9994);
@@ -570,7 +577,7 @@ export class MatchScene extends Phaser.Scene {
         const word = result.toUpperCase();
         const you = winner === HUMAN_SIDE;
         this.say(`${word}! ${you ? 'You win the toss' : `${SIDE_NAME[winner]} wins the toss`} and serve${you ? '' : 's'} first.`);
-        this.announce(you ? 'YOU SERVE FIRST!' : `${SIDE_NAME[winner]} SERVES FIRST`, you ? '#7dff9a' : '#ffb36a', `${word}: ${you ? 'you called it' : 'wrong call'}`, 205, 28);
+        this.announce(you ? 'YOU SERVE FIRST!' : `${SIDE_NAME[winner]} SERVES FIRST`, you ? '#7dff9a' : '#ffb36a', `${word}: ${you ? 'you called it' : 'wrong call'}`, 28);
         this.time.delayedCall(1900, () => {
           coin.destroy();
           shadow.destroy();
@@ -587,20 +594,20 @@ export class MatchScene extends Phaser.Scene {
   private drawArenaHd(): void {
     const themeId = themeIdOfCity(this.career?.city);
     const { netY, backKey } = ensureArenaTextures(this, themeId);
-    this.add.image(0, 0, backKey).setOrigin(0, 0).setDisplaySize(WIDTH, HEIGHT).setDepth(-10);
+    this.add.image(ARENA_X, 0, backKey).setOrigin(0, 0).setDisplaySize(ARENA_W, this.L.h).setDepth(-10);
     // The cheering crowd, in groups (each one another render of the stands), made one by one after the match has started so they do
     // not delay the opening.
     this.cheer = [];
     for (let k = 0; k < CHEER_GROUPS; k++) {
       this.time.delayedCall(600 + k * 400, () => {
         if (!this.scene.isActive()) return;
-        this.cheer.push(this.add.image(0, 0, ensureCheerTexture(this, themeId, k)).setOrigin(0, 0).setDisplaySize(WIDTH, CHEER_STRIP_H).setDepth(-9).setAlpha(0));
+        this.cheer.push(this.add.image(ARENA_X, 0, ensureCheerTexture(this, themeId, k)).setOrigin(0, 0).setDisplaySize(ARENA_W, cheerStripH()).setDepth(-9).setAlpha(0));
       });
     }
     this.paintLetterbox(backKey);
     // The net is its own strip, sorted with the players: far players stand behind it, near players in front.
-    const net = this.add.image(0, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
-    net.setDisplaySize(WIDTH, net.height / HD_SCALE);
+    const net = this.add.image(ARENA_X, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
+    net.setDisplaySize(ARENA_W, net.height / HD_SCALE);
   }
 
   /**
@@ -616,7 +623,7 @@ export class MatchScene extends Phaser.Scene {
       let r = 0, gr = 0, b = 0, n = 0;
       for (let i = 0; i < row.length; i += 4) { r += row[i]; gr += row[i + 1]; b += row[i + 2]; n++; }
       const top = `rgb(${Math.round(r / n)},${Math.round(gr / n)},${Math.round(b / n)})`;
-      document.body.style.background = `linear-gradient(to bottom, ${top} 50%, #0b2a5b 50%)`;
+      document.body.style.background = `linear-gradient(to bottom, ${top} 50%, #0a0812 50%)`;
     } catch {
       /* the plain page colour stays */
     }
@@ -637,11 +644,11 @@ export class MatchScene extends Phaser.Scene {
         const sprite = this.add.image(0, 0, texKey);
         const label = this.add
           .text(0, 0, '', { fontFamily: BODY, resolution: HD_SCALE, fontSize: '10px', fontStyle: '800', color: '#ffffff', align: 'center' })
-          .setOrigin(0.5, side === 0 ? 0 : 1)
+          .setOrigin(0.5, 0)
           .setStroke(NAVY_CSS, 4)
-          .setDepth(9000);
+          .setDepth(7900);
         const baked = bakedShape(this, 0, 0, GUTS_BAR_W, GUTS_BAR_H, () => undefined, 3);
-        const bar = baked.rt.setDepth(9000);
+        const bar = baked.rt.setDepth(7900);
         this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, busyUntil: 0, rig: new Rig(), canvas, unit, drawn: '', trail: [], reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
         this.showSprite(player.id);
         this.placeView(player.id);
@@ -659,10 +666,46 @@ export class MatchScene extends Phaser.Scene {
     placeToonSprite(v.sprite, p.x, p.y - v.lift - bob, spriteHeight);
     v.sprite.setScale(v.sprite.scaleX * v.look.scaleX, v.sprite.scaleY * v.look.scaleY).setRotation(v.look.rotation);
     v.sprite.setDepth(p.y);
-    // Hero: name below the feet, bar under the name. Opponents: bar right over the head, name above it.
-    const top = p.y - spriteHeight - 2 - v.lift;
-    v.label.setPosition(p.x, v.side === 0 ? p.y + 6 : top - GUTS_BAR_H - 3);
-    this.drawGutsBar(v, p.x, v.side === 0 ? p.y + 6 + 18 : top - GUTS_BAR_H);
+  }
+
+  /**
+   * The names and guts bars, every frame: below the feet of your pair (over the head when a player stands deep, near the dock), over the
+   * heads of the opponents. Two names never cover each other (they move apart), and a name that would slide under the scoreboard, the dock
+   * or a banner is not shown.
+   */
+  private placeLabels(): void {
+    const cam = this.cameras.main;
+    const z = cam.zoom / HD_SCALE;
+    const boxes = Object.values(this.views).map((v) => {
+      const pos = this.pos[v.player.id];
+      const p = project(pos.x, pos.z);
+      const below = v.side === 0 && pos.z < 17.4;
+      const w = Math.max(v.label.width, GUTS_BAR_W + 4) + 6;
+      return { v, x: p.x, y: below ? p.y + 5 : p.y - p.scale * VISUAL_HEIGHT_M - v.lift - 25, w, h: 24 };
+    });
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i], b = boxes[j];
+          const ox = (a.w + b.w) / 2 - Math.abs(a.x - b.x);
+          if (ox <= 0 || Math.abs(a.y - b.y) >= a.h) continue;
+          const s = a.x <= b.x ? -1 : 1;
+          a.x += (s * ox) / 2;
+          b.x -= (s * ox) / 2;
+        }
+      }
+    }
+    const top = this.dock.y;
+    const bannerOn = this.banner.length > 0;
+    for (const b of boxes) {
+      // where the box is on the screen
+      const y0 = (b.y - cam.midPoint.y) * z + this.L.h / 2;
+      const y1 = y0 + b.h * z;
+      const hidden = y1 > top - 2 || y0 < this.L.hudBottom + (bannerOn ? 84 : 20) || (this.quiet > 0 && y1 > this.L.bottom - 112);
+      b.v.label.setPosition(b.x, b.y).setVisible(!hidden);
+      b.v.bar.setVisible(!hidden);
+      this.drawGutsBar(b.v, b.x, b.y + 17);
+    }
   }
 
   /** A rounded bar: the fill shrinks with the guts and changes colour from green to red. It is drawn around its own origin and only re-drawn when the guts change; moving it is just a position. */
@@ -673,14 +716,13 @@ export class MatchScene extends Phaser.Scene {
     if (v.barShown === shown) return;
     v.barShown = shown;
     v.barRepaint((g) => {
-      g.fillStyle(TC.navy, 0.92).fillRoundedRect(-1.5, -1.5, GUTS_BAR_W + 3, GUTS_BAR_H + 3, (GUTS_BAR_H + 3) / 2);
+      g.fillStyle(INK, 0.85).fillRoundedRect(-1.5, -1.5, GUTS_BAR_W + 3, GUTS_BAR_H + 3, (GUTS_BAR_H + 3) / 2);
       if (ratio > 0) {
         const w = Math.max(GUTS_BAR_H, Math.round(GUTS_BAR_W * ratio));
         g.fillStyle(gutsBarColor(ratio), 1).fillRoundedRect(0, 0, w, GUTS_BAR_H, GUTS_BAR_H / 2);
         g.fillStyle(0xffffff, 0.35).fillRoundedRect(2, 1, Math.max(2, w - 4), 2, 1);
       }
-      g.lineStyle(1.2, 0xffffff, 0.9).strokeRoundedRect(-1.5, -1.5, GUTS_BAR_W + 3, GUTS_BAR_H + 3, (GUTS_BAR_H + 3) / 2);
-    });
+          });
   }
 
   /** Shadows under players and ball, and the ring under the player who has to act. */
@@ -692,7 +734,7 @@ export class MatchScene extends Phaser.Scene {
       sh.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.1, p.scale * 0.4);
     }
     const b = project(this.ballFloor.x, this.ballFloor.z);
-    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(Math.max(5, b.scale * 0.35), Math.max(2, b.scale * 0.12)).setVisible(true);
+    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(Math.max(7, b.scale * 0.4), Math.max(3, b.scale * 0.14)).setVisible(true);
     if (this.activeId) {
       const p = project(this.pos[this.activeId].x, this.pos[this.activeId].z);
       this.ring.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.5 + 4, p.scale * 0.6 + 4).setVisible(true);
@@ -720,7 +762,7 @@ export class MatchScene extends Phaser.Scene {
     const p = project(x, z, h);
     const prev = this.ballFloor;
     this.ballFloor = { x, z };
-    const d = Math.max(6, p.scale * 0.3);
+    const d = Math.max(9, p.scale * 0.34);
     const now = this.time.now;
     if (trail) {
       const dt = Math.min(0.05, Math.max(0, (now - this.ballTurnedAt) / 1000));
@@ -754,18 +796,17 @@ export class MatchScene extends Phaser.Scene {
     this.redrawOverlay();
   }
 
+  /** The ball's path of the last moments: a light band that narrows and fades towards its end. */
   private drawTrail(): void {
+    const g = this.ribbon.clear();
     const n = this.trail.length;
-    this.trailDots.forEach((img, i) => {
-      const t = this.trail[i];
-      if (!t) {
-        img.setVisible(false);
-        return;
-      }
-      const k = (i + 1) / n;
-      const d = t.d * (0.35 + 0.65 * k);
-      img.setPosition(t.x, t.y).setDisplaySize(d, d).setAlpha(0.3 * k).setVisible(true);
-    });
+    for (let i = 1; i < n; i++) {
+      const u = i / n;
+      const a = this.trail[i - 1], c = this.trail[i];
+      if (Math.hypot(a.x - c.x, a.y - c.y) > 110) continue;
+      g.lineStyle(c.d * (0.25 + 0.85 * u), 0xffa53d, 0.42 * u * u).lineBetween(a.x, a.y, c.x, c.y);
+      g.lineStyle(c.d * 0.4 * u, 0xf6ffb0, 0.7 * u * u).lineBetween(a.x, a.y, c.x, c.y);
+    }
   }
 
   /** The sound of a ball event (bounce, glass, fence, net): the material and how hard the ball arrives decide it. */
@@ -816,51 +857,63 @@ export class MatchScene extends Phaser.Scene {
   private powerImpact(p: { x: number; y: number; scale: number }, style: 'x4' | 'x3'): void {
     const big = style === 'x4';
     const k = big ? 1 : 0.7;
-    const core = this.add.circle(p.x, p.y, Math.max(5, p.scale * 0.3) * k, 0xffffff, 0.95).setDepth(9990);
+    const core = this.add.circle(p.x, p.y, Math.max(5, p.scale * 0.3) * k, 0xffffff, 0.95).setDepth(7990);
     this.tweens.add({ targets: core, scale: 3.2, alpha: 0, duration: 190, ease: 'Quad.easeOut', onComplete: () => core.destroy() });
-    const glow = this.add.ellipse(p.x, p.y, Math.max(10, p.scale * 0.7) * k, Math.max(5, p.scale * 0.3) * k, 0xffb347, 0.75).setDepth(9989);
+    const glow = this.add.ellipse(p.x, p.y, Math.max(10, p.scale * 0.7) * k, Math.max(5, p.scale * 0.3) * k, 0xffb347, 0.75).setDepth(7989);
     this.tweens.add({ targets: glow, scaleX: 4.2, scaleY: 3, alpha: 0, duration: 380, ease: 'Quad.easeOut', onComplete: () => glow.destroy() });
     for (let i = 0; i < (big ? 3 : 2); i++) {
-      const ring = this.add.ellipse(p.x, p.y, 16 * k, 7 * k, 0xffffff, 0).setStrokeStyle(big ? 3 : 2, i === 0 ? 0xffe066 : 0xffffff, 1).setDepth(9988);
+      const ring = this.add.ellipse(p.x, p.y, 16 * k, 7 * k, 0xffffff, 0).setStrokeStyle(big ? 3 : 2, i === 0 ? 0xffe066 : 0xffffff, 1).setDepth(7988);
       this.tweens.add({ targets: ring, scaleX: 3 + i * 1.6, scaleY: 3 + i * 1.6, alpha: 0, delay: i * 70, duration: 460, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
     }
     const n = big ? 10 : 6;
     for (let i = 0; i < n; i++) {
       const ang = (i / n) * Math.PI * 2 + (i % 2) * 0.2;
       const len = (big ? 34 : 22) * (0.7 + 0.6 * ((i * 7) % 5) / 4);
-      const spark = this.add.rectangle(p.x, p.y, 8 * k, 2.5 * k, i % 2 === 0 ? 0xffe066 : 0xffffff, 1).setDepth(9991).setRotation(ang);
+      const spark = this.add.rectangle(p.x, p.y, 8 * k, 2.5 * k, i % 2 === 0 ? 0xffe066 : 0xffffff, 1).setDepth(7991).setRotation(ang);
       this.tweens.add({ targets: spark, x: p.x + Math.cos(ang) * len, y: p.y + Math.sin(ang) * len * 0.45, alpha: 0, scaleX: 0.3, duration: 330, ease: 'Quad.easeOut', onComplete: () => spark.destroy() });
     }
     const scuff = this.add.ellipse(p.x, p.y, 14 * k, 6 * k, 0x000000, 0.28).setDepth(p.y - 1);
     this.tweens.add({ targets: scuff, alpha: 0, delay: 700, duration: 900, onComplete: () => scuff.destroy() });
-    this.cameras.main.shake(big ? 110 : 70, big ? 0.0035 : 0.002);
+    this.shake(big ? 110 : 70, big ? 0.0035 : 0.002);
   }
 
   /** A big, short-lived banner such as ACE! in the middle of the court, with the shot that won it underneath. */
-  private announce(text: string, color: string, sub?: string, y = 205, size = 34): void {
+  private announce(text: string, color: string, sub?: string, size = 32): void {
+    this.clearBanner();
+    const fit = (t: Phaser.GameObjects.Text, max: number): number => Math.min(1, max / Math.max(1, t.width));
     const t = this.add
-      .text(WIDTH / 2, y, T(text), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: `${size}px`, color })
+      .text(WIDTH / 2, this.L.banner, T(text), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: `${size}px`, color })
       .setOrigin(0.5)
       .setStroke(NAVY_CSS, 8)
-      .setShadow(0, 4, NAVY_CSS, 0, true, true)
       .setDepth(9995)
-      .setAlpha(0)
-      .setScale(0.6);
-    this.tweens.add({ targets: t, alpha: 1, scale: 1, duration: 170, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: t, alpha: 0, delay: 1470, duration: 260, onComplete: () => t.destroy() });
+      .setAlpha(0);
+    const k = fit(t, 336);
+    t.setScale(0.6 * k);
+    this.banner.push(t);
+    this.tweens.add({ targets: t, alpha: 1, scale: k, duration: 170, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: t, alpha: 0, delay: 1470, duration: 260, onComplete: () => { if (this.banner.includes(t)) this.clearBanner(); } });
     if (!sub) return;
-    const chip = this.add.container(WIDTH / 2, y + 40).setDepth(9995).setAlpha(0).setScale(0.4);
+    const chip = this.add.container(WIDTH / 2, this.L.bannerSub).setDepth(9995).setAlpha(0).setScale(0.4);
     const label = this.add
-      .text(0, 0, sub, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '17px', color: NAVY_CSS })
+      .text(0, 0, sub, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '15px', color: NAVY_CSS })
       .setOrigin(0.5);
+    const c = fit(label, 310);
     const bg = this.add.graphics();
-    bg.fillStyle(0xffb800, 1);
-    bg.fillRoundedRect(-label.width / 2 - 12, -label.height / 2 - 4, label.width + 24, label.height + 8, 12);
-    bg.lineStyle(3, 0x0b2a5b, 1);
-    bg.strokeRoundedRect(-label.width / 2 - 12, -label.height / 2 - 4, label.width + 24, label.height + 8, 12);
+    bg.fillStyle(0xffc21f, 1);
+    bg.fillRoundedRect(-label.width / 2 - 12, -label.height / 2 - 1, label.width + 24, label.height + 2, 11);
     chip.add([bg, label]);
-    this.tweens.add({ targets: chip, alpha: 1, scale: 1, delay: 120, duration: 220, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: chip, alpha: 0, delay: 1530, duration: 260, onComplete: () => chip.destroy() });
+    this.banner.push(chip);
+    this.tweens.add({ targets: chip, alpha: 1, scale: c, delay: 120, duration: 220, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: chip, alpha: 0, delay: 1450, duration: 260 });
+  }
+
+  /** One banner at a time: a new one (or a special shot's cut-in) takes the place of the last. */
+  private clearBanner(): void {
+    for (const o of this.banner) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
+    this.banner = [];
   }
 
   /**
@@ -875,6 +928,8 @@ export class MatchScene extends Phaser.Scene {
     const x = p.x + (v.sprite.flipX ? -1 : 1) * h * 0.22;
     const y = p.y - v.lift - h * (this.stance[id] === 'smash' ? 1.05 : 0.55);
     const r = Math.max(3, h * (0.06 + 0.08 * power));
+    this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
+    if (id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
     const flash = this.add.circle(x, y, r, 0xffffff, 0.9).setDepth(p.y + 1);
     this.tweens.add({ targets: flash, scale: 2.2 + power * 1.5, alpha: 0, duration: 140 + 120 * power, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
     if (power < 0.6) return;
@@ -889,9 +944,10 @@ export class MatchScene extends Phaser.Scene {
 
   private powerSmashFx(): void {
     powerSmashSound();
+    buzz('heavy');
     this.cameras.main.flash(150, 255, 150, 60);
-    this.cameras.main.shake(220, 0.006);
-    const y = 150;
+    this.shake(220, 0.006);
+    const y = this.L.banner;
     const rays = this.add.graphics().setDepth(9993);
     const draw = (k: number): void => {
       rays.clear();
@@ -913,7 +969,7 @@ export class MatchScene extends Phaser.Scene {
       onUpdate: (tw: Phaser.Tweens.Tween) => draw(tw.getValue() ?? 0),
       onComplete: () => rays.destroy(),
     });
-    this.announce('POWERFUL SMASH!', '#ff7a3d', undefined, y, 30);
+    this.announce('POWERFUL SMASH!', '#ff7a3d', undefined, 30);
   }
 
   /** A flash of light and a shock ring where the ball is when a point is won. */
@@ -921,7 +977,7 @@ export class MatchScene extends Phaser.Scene {
     this.cameras.main.flash(170, 255, 246, 170);
     const p = project(this.ballFloor.x, this.ballFloor.z);
     for (let i = 0; i < 2; i++) {
-      const ring = this.add.circle(p.x, p.y, 10, 0xffffff, 0).setStrokeStyle(3, 0xffe066, 1).setDepth(9994).setScale(0.3);
+      const ring = this.add.circle(p.x, p.y, 10, 0xffffff, 0).setStrokeStyle(3, 0xffe066, 1).setDepth(7994).setScale(0.3);
       this.tweens.add({ targets: ring, scale: 4 + i * 2, alpha: 0, delay: i * 120, duration: 520, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
     }
   }
@@ -1197,6 +1253,11 @@ export class MatchScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.stepBodies(time / 1000, delta / 1000);
     this.stepRigs(this.time.now, delta);
+    this.stepCamera(delta);
+    this.placeLabels();
+    this.placeCommentary();
+    // the two cameras: the court moves, the screen (scoreboard, dock, banners) does not
+    for (const o of this.children.list as Array<Phaser.GameObjects.GameObject & { depth: number }>) o.cameraFilter = o.depth >= UI_DEPTH ? this.cameras.main.id : this.ui.id;
   }
 
   /** Weight and momentum: every player's picture leans, squashes, bobs and breathes with the way his feet move (bodyDynamics.ts). */
@@ -1270,7 +1331,7 @@ export class MatchScene extends Phaser.Scene {
       const air = 330;
       v.rig.play(this.time.now, smashSteps(air));
       this.jump(id, 24, air);
-      this.cameras.main.shake(90, 0.0035);
+      this.shake(90, 0.0035);
     } else {
       v.rig.play(this.time.now, strokeSteps(stance as 'fh' | 'bh' | 'ov' | 'fhv' | 'bhv', stance === 'ov' ? undefined : height, legs));
     }
@@ -1405,6 +1466,7 @@ export class MatchScene extends Phaser.Scene {
             : `PRACTICE · ${situation(c.sit).label}\nWINNERS ${c.winners}  IN PLAY ${c.inPlay}  ERRORS ${c.errors}`,
       );
       sb.note.setText('');
+      sb.title.setScale(1).setScale(Math.min(1, 182 / Math.max(1, sb.title.width), 38 / Math.max(1, sb.title.height)));
       return;
     }
     if (practice) {
@@ -1423,14 +1485,54 @@ export class MatchScene extends Phaser.Scene {
     sb.note.setText(deuce);
     // The server wears an orange dot.
     const bx = WIDTH / 2 - 100;
-    const dy = this.server === 0 ? 38 : 18;
-    sb.dot.fillStyle(0xff6a1a, 1).fillCircle(bx + 12, dy, 4.5);
-    sb.dot.lineStyle(1.5, 0xffffff, 1).strokeCircle(bx + 12, dy, 4.5);
+    const dy = this.L.hud + (this.server === 0 ? 30.5 : 11.5);
+    sb.dot.fillStyle(0xff6a1a, 1).fillCircle(bx + 15, dy, 4);
   }
 
   private say(msg: string): void {
     this.lastSaid = msg;
-    this.logText.setText(msg);
+    this.placeCommentary();
+  }
+
+  /** The commentary: the last line on top of the open dock, otherwise all of it at the foot of the screen. */
+  private placeCommentary(): void {
+    const open = this.menu.length > 0;
+    const text = open ? this.lastSaid.split('\n').pop()! : this.lastSaid;
+    if (this.logSource !== text) {
+      this.logSource = text;
+      this.logText.setFontSize(12).setText(text);
+      if (this.logText.getWrappedText().length > 3) this.logText.setFontSize(10.5);
+    }
+    this.logText.setVisible(this.quiet === 0).setOrigin(0.5, open ? 0 : 1).setY(open ? this.dockTop + 7 : this.L.bottom);
+    for (const t of [this.heightText, this.heightSub]) t.setAlpha(open ? 1 : 0);
+  }
+  /** What the commentary shows, before translation. */
+  private logSource = '';
+
+  // ---------- camera ----------
+
+  /**
+   * The living camera. It brings the ball (or the player whose turn it is) towards the middle, so play along the side glass is seen whole;
+   * while a dock is open the court moves up; in a rally it leans in a little and punches on a hit (not with Settings > CAMERA: CALM).
+   * While the player aims it stands still.
+   */
+  private stepCamera(dt: number): void {
+    const c = this.cam;
+    const calm = getSave().settings.camera === 'calm';
+    const open = this.menu.length > 0;
+    const who = open && this.activeId ? this.pos[this.activeId] : this.ballFloor;
+    const p = project(who.x, who.z);
+    const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
+    const pan = this.ball.visible || open ? panFor(p.x) : 0;
+    c.pan = ease(c.pan, this.aiming ? Math.max(-26, Math.min(26, pan)) : pan, 0.0045);
+    c.rise = ease(c.rise, open ? courtShift(cameraView(), this.L, this.dockTop) : 0, 0.009);
+    c.zoom = ease(c.zoom, calm || open || !this.ball.visible ? 1 : 1.07, 0.004);
+    c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
+    const z = c.zoom + c.punch;
+    const slack = (this.L.h / 2) * (1 - 1 / z);
+    c.y = ease(c.y, Math.max(-1, Math.min(1, (p.y - this.L.h * 0.6) / 190)) * slack, 0.0045);
+    c.y = Math.max(-slack, Math.min(slack, c.y));
+    this.cameras.main.setZoom(HD_SCALE * z).centerOn(WIDTH / 2 + c.pan, this.L.h / 2 + c.y + c.rise);
   }
 
   // ---------- menu ----------
@@ -1438,83 +1540,108 @@ export class MatchScene extends Phaser.Scene {
   private clearMenu(): void {
     for (const o of this.menu) o.destroy();
     this.menu = [];
+    this.aiming = false;
+    this.moveDock(false);
   }
 
+  /** Shakes the court (never the scoreboard and the buttons); not with the calm camera. */
+  private shake(ms: number, amount: number): void {
+    if (getSave().settings.camera !== 'calm') this.cameras.main.shake(ms, amount);
+  }
+
+  private moveDock(open: boolean): void {
+    this.tweens.killTweensOf(this.dock);
+    this.tweens.add({ targets: this.dock, y: open ? this.dockTop : this.L.h + 4, duration: open ? 190 : 150, ease: open ? 'Cubic.easeOut' : 'Quad.easeIn' });
+  }
+
+  /**
+   * The choices of the moment, on the dock. From top to bottom: the commentary, one more row (`dockRow2`, the height of the ball or the
+   * speed of a serve), the buttons, an extra row (`dockExtra`). The dock is only as high as all this needs.
+   */
   private showButtons(title: string, items: ButtonSpec[], layout?: 'directions' | 'columns'): void {
     this.clearMenu();
-    // No caption above the buttons (the owner does not want the "who: shot (ball ...)" line); `title` stays for the callers.
     void title;
-    // Up to 6 buttons: 2 big columns; more: 3 compact columns.
-    const compact = items.length > 6;
-    const cols = compact ? 3 : 2;
-    // Direction menu: left / middle / right side by side as the ball goes on the screen, BACK alone below.
-    const dirs = layout === 'directions';
-    const colsLayout = layout === 'columns';
-    // Columns by intent: defence | neutral | attack, each shot keeps its order; the specials in a row of their own (a fixed slot each).
-    const place = new Map<ButtonSpec, { x: number; y: number; w: number; h: number }>();
-    if (colsLayout) {
-      const count = { d: 0, n: 0, a: 0 };
-      const hasSp = items.some((it) => it.fam === 's');
-      for (const it of items) if (it.fam && it.fam !== 's') count[it.fam]++;
-      const rows = Math.max(1, Math.max(count.d, count.n, count.a)) + (hasSp ? 1 : 0);
-      const gap = Math.min(48, Math.floor(180 / rows));
-      const bh = Math.max(24, gap - 4);
-      const idx = { d: 0, n: 0, a: 0 };
-      for (const it of [...items].sort((p, q) => (p.slot ?? 0) - (q.slot ?? 0))) {
-        if (it.fam === 's') place.set(it, { x: 48 + (it.slot ?? 0) * 88, y: 454 + gap / 2, w: 84, h: bh });
-        else if (it.fam) {
-          const col = it.fam === 'd' ? 0 : it.fam === 'n' ? 1 : 2;
-          place.set(it, { x: 63 + col * 120, y: 454 + gap * ((hasSp ? 1 : 0) + idx[it.fam]++ + 0.5), w: 114, h: bh });
-        }
-      }
-    }
-    // four rows of compact buttons (10-12: the specials on top of a long list) are a little flatter, to stay on the screen
-    const tight = items.length > 9;
-    // Corner menu (two corners + BACK): LEFT on the left, RIGHT on the right (wide, for muscle memory), BACK alone below.
-    const corner = dirs && items.length === 3 && items[2].label === 'BACK';
-    const baseW = corner ? 156 : dirs ? 108 : compact ? 112 : 160;
-    const baseH = dirs ? 56 : tight ? 40 : compact ? 44 : 48;
-    const gapY = tight ? 46 : compact ? 52 : 58;
-    const y0 = dirs ? 490 : tight ? 470 : compact ? 478 : 485;
+    const n = items.length;
+    const solo = n === 1;
+    const grid = dockGrid(n, layout === 'directions');
+    const { cols, rows, h } = grid;
+    const w = solo ? 104 : grid.w;
+    // measure the commentary first (one line of it, wrapped)
+    this.logSource = '';
+    const src = this.lastSaid.split('\n').pop()!;
+    this.logText.setFontSize(12).setText(src);
+    if (this.logText.getWrappedText().length > 3) this.logText.setFontSize(10.5);
+    this.logSource = src;
+    if (this.heightText.visible) this.dockRow2 = Math.max(this.dockRow2, 26);
+    const said = src === '' ? 0 : this.logText.height;
+    const head = said + this.dockRow2 + 6;
+    this.dockTop = Math.round(this.L.bottom - dockHeight(rows, h, head) - this.dockExtra);
+    const row2Y = this.dockTop + 8 + said + this.dockRow2 / 2;
+    const both = this.heightText.width + (this.heightSub.visible ? this.heightSub.width + 8 : 0);
+    this.heightText.setPosition(WIDTH / 2 - both / 2, row2Y);
+    this.heightSub.setPosition(WIDTH / 2 - both / 2 + this.heightText.width + 8, row2Y + 1.5);
+    this.row2Y = row2Y;
+    const y0 = this.dockTop + 8 + head;
+    this.dockRow2 = 0;
+    this.dockExtra = 0;
     items.forEach((item, i) => {
-      const pl = place.get(item);
-      const w = pl ? pl.w : baseW;
-      const h = pl ? pl.h : baseH;
-      const x = pl ? pl.x : corner ? (i === 0 ? 98 : i === 1 ? 262 : WIDTH / 2) : dirs ? (i < 3 ? 66 + i * 114 : WIDTH / 2) : compact ? 62 + (i % cols) * 118 : 95 + (i % cols) * 170;
-      const y = pl ? pl.y : corner ? (i < 2 ? y0 : y0 + 66) : dirs ? (i < 3 ? y0 : y0 + 66) : y0 + Math.floor(i / cols) * gapY;
-      const paint = (hover: boolean, pressed: boolean) => (g: Phaser.GameObjects.Graphics): void =>
-        drawCard(g, w, h, { fill: item.fam ? FAM_FILL[item.fam] : TONE_FILL[item.tone], stroke: item.fam && (item.tone === 'normal' || item.tone === 'special') ? FAM_STROKE[item.fam] : TONE_STROKE[item.tone], radius: 12, shadow: hover ? 2 : 3, pressed });
+      const row = Math.floor(i / cols);
+      const inRow = Math.min(cols, n - row * cols);
+      const x = solo ? 62 : WIDTH / 2 + ((i % cols) - (inRow - 1) / 2) * (w + DOCK_GAP);
+      const y = y0 + h / 2 + row * (h + DOCK_GAP);
+      const quietOne = item.label === 'BACK' || item.label === 'EXIT' || item.label === 'CHANGE' || item.label === 'DONE';
+      const edge = TONE_EDGE[quietOne ? 'normal' : item.tone];
+      const marked = !quietOne && item.tone !== 'normal';
+      const paint = (hover: boolean, pressed: boolean) => (g: Phaser.GameObjects.Graphics): void => {
+        g.clear().fillStyle(quietOne ? INK : item.tone === 'special' ? KEY_SPECIAL : KEY, 1).fillRoundedRect(0, pressed ? 1.5 : 0, w, h, 10);
+        if (pressed) g.fillStyle(0xffffff, 0.14).fillRoundedRect(0, 1.5, w, h, 10);
+        if (!quietOne) g.fillStyle(edge, 1).fillRoundedRect(3, 8, 4, h - 16, 2);
+        g.lineStyle(1.5, marked ? edge : 0xffffff, hover ? 0.9 : marked ? 0.75 : 0.22).strokeRoundedRect(0.75, 0.75, w - 1.5, h - 1.5, 10);
+      };
       const baked = bakedShape(this, x - w / 2, y - h / 2, w, h, paint(false, false));
-      const gfx = baked.rt.setDepth(9100);
-      const redraw = (hover: boolean, pressed = false): void => baked.repaint(paint(hover, pressed));
       const bg = this.add.zone(x, y, w, h).setDepth(9101);
+      // "Name\n[cost] RISKY": the cost becomes dots under the name
+      const m = /^([\s\S]*?)\s*(?:\nSPECIAL )?\s*\[(\d+)\](.*)$/.exec(item.label);
+      const cost = m ? Number(m[2]) : 0;
+      const risky = m !== null && /RISKY|!/.test(m[3]);
       const text = this.add
-        .text(x, y, item.label, {
-          fontFamily: DISPLAY, resolution: HD_SCALE,
-          fontSize: pl ? (item.fam === 's' ? '10px' : h >= 34 ? '13px' : '11px') : dirs ? '15px' : compact ? '12px' : '14px',
-          color: TONE_TEXT[item.tone],
-          align: 'center',
+        .text(x + (quietOne ? 0 : 2), y - (cost > 0 || risky ? 5 : 0), m ? m[1] : item.label, {
+          fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '14px', align: 'center',
+          color: item.tone === 'special' ? '#ffe08a' : quietOne ? '#b9c3da' : '#ffffff',
         })
         .setOrigin(0.5)
         .setLineSpacing(-3)
         .setDepth(9102);
-      if (!item.disabled) {
-        bg.setInteractive({ useHandCursor: true });
-        bg.on('pointerover', () => redraw(true));
-        bg.on('pointerout', () => redraw(false));
-        bg.on('pointerdown', () => {
-          if (this.busy) return;
-          redraw(false, true);
-          this.busy = true;
-          sfx('select');
-          this.clearMenu();
-          item.onPick();
-        });
+      text.setScale(Math.min(1, (w - 20) / text.width, (h - (cost > 0 || risky ? 13 : 4)) / text.height));
+      this.menu.push(baked.rt.setDepth(9100), bg, text);
+      if (cost > 0 || risky) {
+        const g = this.add.graphics().setDepth(9102);
+        const yy = y + h / 2 - 9;
+        const word = risky ? this.add.text(0, yy, 'RISKY', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#ff8a8a' }).setOrigin(0, 0.5).setDepth(9102) : null;
+        const total = cost * 8 - 2 + (word ? word.width + 6 : 0);
+        for (let j = 0; j < cost; j++) g.fillStyle(risky ? 0xff5a5a : 0xffc21f, 1).fillRoundedRect(x - total / 2 + j * 8, yy - 2, 6, 4, 2);
+        word?.setX(x - total / 2 + cost * 8 + 4);
+        this.menu.push(g);
+        if (word) this.menu.push(word);
       }
-      this.menu.push(gfx, bg, text);
+      if (item.disabled) return;
+      bg.setInteractive({ useHandCursor: true });
+      bg.on('pointerover', () => baked.repaint(paint(true, false)));
+      bg.on('pointerout', () => baked.repaint(paint(false, false)));
+      bg.on('pointerdown', () => {
+        if (this.busy) return;
+        baked.repaint(paint(false, true));
+        this.busy = true;
+        sfx('select');
+        this.clearMenu();
+        item.onPick();
+      });
     });
+    this.moveDock(true);
     this.busy = false;
   }
+  /** Centre line of the dock's second row (for the read of a serve). */
+  private row2Y = 0;
 
   /** The gold button of a special shot (red-edged RISKY when the guts are short). */
   private specialButton(sp: ShotDef, hitter: PlayerDef): ButtonSpec {
@@ -1656,7 +1783,7 @@ export class MatchScene extends Phaser.Scene {
       const hero = TEAMS[HUMAN_SIDE][HUMAN_IDX];
       for (const sp of specialsFor({ ...hero, specials: SPECIALS.map((s) => s.id) }, st)) items.unshift(this.specialButton(sp, hero));
     }
-    // (the way out is the GO TO MAIN MENU button at the top)
+    // (the way out is the pause button at the top)
     items.push({ label: 'CHANGE', tone: 'normal', onPick: () => { this.court.sit = null; this.practiceMenu(); } });
     this.say(kind === 'return' ? 'Your return: pick the shot.' : sit.desc);
     this.showHeight(st.ball.height, st.ball.glass ? ', off the glass' : st.ball.lob === 'weak' ? ', weak lob' : '');
@@ -2119,38 +2246,43 @@ export class MatchScene extends Phaser.Scene {
           }
           this.performServe(shot, receive, { seed, from: progress, startH });
         };
+        this.hideHeight();
+        this.dockRow2 = 34;
         this.showButtons(`${receiver.name}: take it...`, [
           { label: 'AFTER BOUNCE\nfast, clean', tone: 'normal', onPick: () => choose('bounce') },
           { label: 'WAIT FOR THE GLASS\nmore time', tone: 'normal', onPick: () => choose('wall') },
         ]);
         const title = this.add
-          .text(WIDTH / 2, 190, `${kmh} km/h`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '36px', color: kmh >= 95 ? '#ffb36a' : '#ffe066' })
-          .setOrigin(0.5)
-          .setStroke(NAVY_CSS, 8)
+          .text(14, this.row2Y, `${kmh} km/h`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '20px', color: kmh >= 95 ? '#ffb36a' : '#ffe066' })
+          .setOrigin(0, 0.5)
           .setDepth(9995);
-        const barBg = this.add.rectangle(WIDTH / 2, 252, 184, 10, 0x0b2a5b, 0.9).setStrokeStyle(2, 0xffffff).setDepth(9995);
-        const bar = this.add.rectangle(WIDTH / 2 - 90, 252, 180, 6, 0xffb800).setOrigin(0, 0.5).setDepth(9996);
+        // the time to decide runs out along the top edge of the dock
+        const barBg = this.add.rectangle(20, this.dockTop - 5, WIDTH - 40, 6, INK, 0.9).setOrigin(0, 0.5).setDepth(9995);
+        const bar = this.add.rectangle(20, this.dockTop - 5, WIDTH - 40, 6, 0xffc21f).setOrigin(0, 0.5).setDepth(9996);
         // Two quick-read chips: how fast and how much spin (green = easy, yellow = medium, red = hard).
         const spinAmount = Math.hypot(shot.flight.spin, shot.flight.side ?? 0) * spinMul(server.stats.spin);
         const speedLvl = kmh >= 95 ? 2 : kmh >= 78 ? 1 : 0;
         const spinLvl = spinAmount >= 1.2 ? 2 : spinAmount >= 0.6 ? 1 : 0;
-        const chipColors = ['#0e8f5c', '#b47a00', '#c62828'];
+        const chipColors = ['#7df0b2', '#ffd36a', '#ff9a9a'];
+        // speed on the left, spin on the right, as wide as the room next to the km/h allows
+        const left = 14 + title.width + 10;
+        const room = (WIDTH - 10 - left - 6) / 2;
         const chip = (x: number, text: string, lvl: number): Phaser.GameObjects.Container => {
-          const label = this.add.text(0, 0, T(text), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '13px', color: chipColors[lvl] }).setOrigin(0.5);
+          const label = this.add.text(0, 0, T(text), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: chipColors[lvl] }).setOrigin(0.5);
+          label.setScale(Math.min(1, (room - 12) / label.width));
           const pill = this.add.graphics();
-          pill.fillStyle(0xffffff, 1).fillRoundedRect(-label.width / 2 - 10, -12, label.width + 20, 24, 12);
-          pill.lineStyle(2.5, 0x0b2a5b, 1).strokeRoundedRect(-label.width / 2 - 10, -12, label.width + 20, 24, 12);
-          return this.add.container(x, 224, [pill, label]).setDepth(9995);
+          pill.fillStyle(KEY, 1).fillRoundedRect(-room / 2, -12, room, 24, 12);
+          return this.add.container(x, this.row2Y, [pill, label]).setDepth(9995);
         };
-        const speedChip = chip(WIDTH / 2 - 62, `SPEED: ${['SLOW', 'MEDIUM', 'FAST'][speedLvl]}`, speedLvl);
-        const spinChip = chip(WIDTH / 2 + 62, `SPIN: ${['LOW', 'MEDIUM', 'HIGH'][spinLvl]}`, spinLvl);
+        const speedChip = chip(left + room / 2, `SPEED: ${['SLOW', 'MEDIUM', 'FAST'][speedLvl]}`, speedLvl);
+        const spinChip = chip(left + room * 1.5 + 6, `SPIN: ${['LOW', 'MEDIUM', 'HIGH'][spinLvl]}`, spinLvl);
         this.menu.push(title, speedChip, spinChip, barBg, bar);
         // Where the ball will land and where it will hit the glass.
         const marks: Array<{ x: number; z: number; h: number; color: number }> = [{ x: bounce.x, z: bounce.z, h: 0, color: 0xffe066 }];
         if (glassHit) marks.push({ x: glassHit.x, z: glassHit.z, h: glassHit.h, color: 0x9fd8ff });
         for (const m of marks) {
           const pr = project(m.x, m.z, m.h);
-          const ring = this.add.ellipse(pr.x, pr.y, 22, m.h > 0 ? 22 : 10, 0xffffff, 0).setStrokeStyle(2, m.color, 1).setDepth(9990);
+          const ring = this.add.ellipse(pr.x, pr.y, 22, m.h > 0 ? 22 : 10, 0xffffff, 0).setStrokeStyle(2, m.color, 1).setDepth(7990);
           this.tweens.add({ targets: ring, scale: 1.6, alpha: 0.2, duration: 520, yoyo: true, repeat: -1 });
           this.menu.push(ring);
         }
@@ -2191,9 +2323,8 @@ export class MatchScene extends Phaser.Scene {
 
   /** The height of the ball to play, big and in colour: high = green, mid = blue, low = yellow. */
   private showHeight(height: Height, context: string): void {
-    const color: Record<Height, string> = { high: '#4dff88', mid: '#5db4ff', low: '#ffe14d' };
-    this.heightText.setText(`${height.toUpperCase()} BALL`).setColor(color[height]).setVisible(true).setScale(1.3);
-    this.tweens.add({ targets: this.heightText, scale: 1, duration: 200, ease: 'Back.easeOut' });
+    const color: Record<Height, string> = { high: '#4dff88', mid: '#7cc4ff', low: '#ffe14d' };
+    this.heightText.setText(`${height.toUpperCase()} BALL`).setColor(color[height]).setVisible(true);
     this.heightSub.setText(context.replace(/^, /, '')).setVisible(context !== '');
   }
 
@@ -2297,15 +2428,16 @@ export class MatchScene extends Phaser.Scene {
     const st = this.point;
     const hitter = TEAMS[0][st.hitterIdx];
     this.showButtons(`${hitter.name}: ${shot.name}\nTOUCH WHERE THE BALL SHOULD LAND`, [{ label: 'BACK', tone: 'normal', onPick: () => this.showShotMenu() }], 'directions');
+    this.aiming = true;
     this.drawReach(shot, aim, false);
     const hint = this.add
-      .text(WIDTH * 0.68, 490, 'TOUCH THE COURT\nWHERE THE BALL\nSHOULD LAND', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '13px', color: '#ffe066', align: 'center' })
+      .text(234, this.L.bottom - DOCK_GAP - 23, 'TOUCH THE COURT\nWHERE THE BALL\nSHOULD LAND', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '13px', color: '#ffe066', align: 'center' })
       .setOrigin(0.5)
       .setDepth(9996);
     this.menu.push(hint);
     const far = project(0, 0.2).y;
     const net = project(0, NET_Z - 0.6).y;
-    const marker = this.add.graphics().setDepth(9993);
+    const marker = this.add.graphics().setDepth(7993);
     this.menu.push(marker);
     // the real spread of this hit (accuracy, tiredness, the ball's pressure, the shot): the ellipse shows where the ball may fall
     const spread = targetSpreadFor(hitter, { ...st, guts: this.guts }, shot);
@@ -2333,7 +2465,7 @@ export class MatchScene extends Phaser.Scene {
       marker.fillStyle(0xffffff, 1).fillCircle(p.x, p.y, 2.5);
     };
     let current: { x: number; depth: number } | null = null;
-    const zone = this.add.zone(0, far - 24, WIDTH, net - far + 40).setOrigin(0, 0).setDepth(9992).setInteractive();
+    const zone = this.add.zone(ARENA_X, far - 24, ARENA_W, net - far + 40).setOrigin(0, 0).setDepth(7992).setInteractive();
     this.menu.push(zone);
     zone.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
       current = target(ptr.worldX, ptr.worldY);
@@ -2405,7 +2537,7 @@ export class MatchScene extends Phaser.Scene {
     };
     const at = this.reachPositions();
     const step = 0.34;
-    const heat = bakedShape(this, 0, 0, WIDTH, 392, (g) => {
+    const heat = bakedShape(this, 0, 0, WIDTH, Math.ceil(project(0, NET_Z).y) + 8, (g) => {
       for (let x = -5; x < 5 - 1e-6; x += step) {
         for (let d = 0.2; d < 9.8; d += step) {
           const f = reachAgainst(defenders, 1, formation, shot, x + step / 2, d + step / 2, at);
@@ -2498,19 +2630,20 @@ export class MatchScene extends Phaser.Scene {
    * the shot, about a second, then the shot is played. A touch skips it.
    */
   private specialCutIn(player: PlayerDef, shot: ShotDef, done: () => void): void {
+    this.clearBanner();
     const v = this.views[player.id];
     // he winds up for it (the cut-in shows his live picture): the racket over the head for an overhead, back for a drop shot
     const overhead = ['smash_x4', 'smash_x3', 'vibora', 'bandeja'].includes(baseId(shot));
     this.setPose(player.id, overhead ? 'smashPrep' : 'fhPrep');
     const objs: Phaser.GameObjects.GameObject[] = [];
-    const dim = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.55).setOrigin(0, 0).setDepth(9800).setAlpha(0);
+    const dim = this.add.rectangle(0, 0, WIDTH, this.L.h, 0x050b1a, 0.55).setOrigin(0, 0).setDepth(9800).setAlpha(0);
     objs.push(dim);
     const mine = player.id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id || TEAMS[HUMAN_SIDE].some((p) => p.id === player.id);
     const c1 = mine ? 0xffc83d : 0xff6b4a;
     const c2 = mine ? 0xff8a1a : 0xc0265a;
     const band = this.add.graphics().setDepth(9801);
     objs.push(band);
-    const y0 = 150;
+    const y0 = Math.round(this.L.hudBottom + 62);
     const h = 170;
     band.fillStyle(c2, 1).fillPoints([new Phaser.Math.Vector2(-40, y0 + 18), new Phaser.Math.Vector2(WIDTH + 40, y0 - 12), new Phaser.Math.Vector2(WIDTH + 40, y0 + h - 12), new Phaser.Math.Vector2(-40, y0 + h + 18)], true);
     band.fillStyle(c1, 1).fillPoints([new Phaser.Math.Vector2(-40, y0 + 26), new Phaser.Math.Vector2(WIDTH + 40, y0 - 4), new Phaser.Math.Vector2(WIDTH + 40, y0 + h - 20), new Phaser.Math.Vector2(-40, y0 + h + 10)], true);
@@ -2551,7 +2684,7 @@ export class MatchScene extends Phaser.Scene {
       .setDepth(9804)
       .setAlpha(0);
     objs.push(tag);
-    const skip = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(9805).setInteractive();
+    const skip = this.add.zone(0, 0, WIDTH, this.L.h).setOrigin(0, 0).setDepth(9805).setInteractive();
     objs.push(skip);
     specialSound();
     this.tweens.add({ targets: dim, alpha: 1, duration: 160 });
@@ -2604,13 +2737,14 @@ export class MatchScene extends Phaser.Scene {
     // he loads the shot while it comes: the racket back over the head (an overhead) or low behind him (the serve)
     if (kind === 'high') this.setPose(hitter.id, 'smashPrep');
     else if (kind === 'out') this.setPose(hitter.id, 'fhPrep');
-    const ring = this.add.graphics().setDepth(9990);
+    const ring = this.add.graphics().setDepth(7990);
     const hint = this.add
-      .text(WIDTH / 2, 470, kind === 'serve' ? 'TOUCH WHEN THE RING\nCLOSES ON THE BALL' : 'TOUCH WHEN THE RING\nCLOSES ON THE BALL', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '15px', color: '#ffe066', align: 'center' })
+      .text(WIDTH / 2, this.L.bottom - 26, kind === 'serve' ? 'TOUCH WHEN THE RING\nCLOSES ON THE BALL' : 'TOUCH WHEN THE RING\nCLOSES ON THE BALL', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '15px', color: '#ffe066', align: 'center' })
       .setOrigin(0.5)
       .setDepth(9996)
       .setStroke('#0b2a5b', 5);
-    const tap = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(9995).setInteractive();
+    this.quiet++;
+    const tap = this.add.zone(0, 0, WIDTH, this.L.h).setOrigin(0, 0).setDepth(9995).setInteractive();
     const t0 = this.time.now;
     this.ringDueAt = t0 + due;
     this.ball.setVisible(true);
@@ -2618,6 +2752,7 @@ export class MatchScene extends Phaser.Scene {
     const finish = (offMs: number | null): void => {
       if (finished) return;
       finished = true;
+      this.quiet--;
       tick.remove();
       tap.destroy();
       hint.destroy();
@@ -2627,14 +2762,15 @@ export class MatchScene extends Phaser.Scene {
       const q1 = pathAt ? pathAt(ms1) : { x: at.x, z: at.z, h: ballAt(ms1) };
       this.ballH = Math.max(0.3, q1.h);
       this.setBall(q1.x, q1.z, this.ballH, false);
-      const p = project(q1.x, q1.z, this.ballH);
       const grade = q >= 0.95 ? 'PERFECT!' : q >= 0.6 ? 'GOOD' : q > 0 ? 'LATE' : 'MISTIMED';
       const t = this.add
-        .text(p.x, p.y - 26, grade, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: q >= 0.95 ? '20px' : '16px', color: q >= 0.95 ? '#4ade80' : q >= 0.6 ? '#ffe066' : '#ff9a6a' })
+        .text(WIDTH / 2, this.L.bottom - 58, grade, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: q >= 0.95 ? '26px' : '20px', color: q >= 0.95 ? '#4ade80' : q >= 0.6 ? '#ffe066' : '#ff9a6a' })
         .setOrigin(0.5)
         .setDepth(9997)
         .setStroke('#0b2a5b', 5);
-      this.tweens.add({ targets: t, y: p.y - 50, alpha: 0, delay: 350, duration: 450, onComplete: () => t.destroy() });
+      if (q >= 0.95) buzz('medium');
+      this.tweens.add({ targets: t, scale: { from: 1.35, to: 1 }, duration: 160, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: t, alpha: 0, delay: 450, duration: 450, onComplete: () => t.destroy() });
       done(q);
     };
     const tick = this.time.addEvent({
@@ -3207,7 +3343,8 @@ export class MatchScene extends Phaser.Scene {
     }
     this.clearMenu();
     const bx = WIDTH / 2;
-    const by = 500;
+    const by = this.L.bottom - 42;
+    this.quiet++;
     const base = this.add.graphics().setDepth(9990);
     base.fillStyle(0xff8a1a, 1).fillRoundedRect(bx - 120, by - 34, 240, 68, 18);
     base.lineStyle(4, 0x0b2a5b, 1).strokeRoundedRect(bx - 120, by - 34, 240, 68, 18);
@@ -3221,13 +3358,14 @@ export class MatchScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(9991);
     const bar = this.add.graphics().setDepth(9991);
-    const halo = this.add.graphics().setDepth(9989);
+    const halo = this.add.graphics().setDepth(7989);
     const hit = this.add.zone(bx - 130, by - 44, 260, 88).setOrigin(0, 0).setDepth(9992).setInteractive({ useHandCursor: true });
     this.tweens.add({ targets: [base, label, sub2], scale: { from: 0.7, to: 1 }, duration: 200, ease: 'Back.easeOut' });
     const t0 = this.time.now;
     const window = 2600;
     let decided = false;
     const close = (): void => {
+      this.quiet--;
       tick.remove();
       for (const o of [base, label, sub2, bar, halo, hit]) o.destroy();
     };
@@ -3275,11 +3413,13 @@ export class MatchScene extends Phaser.Scene {
    */
   private runOutChoice(door: DoorShot, done: (m: RunOutMode) => void, bag: Phaser.GameObjects.GameObject[]): void {
     const CHOICE_MS = 3500;
-    const y = 500;
+    const y = this.L.bottom - 42;
+    this.quiet++;
     let finished = false;
     const finish = (m: RunOutMode): void => {
       if (finished) return;
       finished = true;
+      this.quiet--;
       timer.remove();
       tick.remove();
       done(m);
@@ -3342,7 +3482,7 @@ export class MatchScene extends Phaser.Scene {
       if (step.pointWinner === 0 && step.side === 0 && (step.outcome === 'ace' || step.outcome === 'winner')) this.countDailyWin(step);
       this.reactToPoint(step, coastMs);
       if (step.outcome === 'ace' || step.outcome === 'winner') {
-        this.cameras.main.shake(140, 0.004);
+        this.shake(140, 0.004);
         this.winFlash();
       }
       // The crowd normally reacts earlier, at the moment of the deciding bounce / wall hit (see the flight); this is the fallback for a ball whose deciding hit comes after the flight (the wall or fence in the roll-out).

@@ -33,7 +33,7 @@ export class ConfirmScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, TC.navyDark, 0.78);
     const d = this.data0;
     const veil = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.78).setInteractive();
     veil.on('pointerdown', () => undefined); // taps do not reach the scene underneath

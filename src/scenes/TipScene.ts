@@ -52,7 +52,7 @@ export class TipScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, TC.navyDark, 0.82);
     this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.82).setInteractive().on('pointerdown', () => undefined);
     this.markSeen();
     this.render();

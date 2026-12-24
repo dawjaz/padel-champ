@@ -92,7 +92,7 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   create(data: { occasion: CutOccasion; variant: string; short: boolean; cast: CutCast; under: string }): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, 0x000000);
     // a new start: the fade-out that ended the last cutscene must not carry over
     this.cameras.main.resetFX();
     this.cameras.main.setAlpha(1);

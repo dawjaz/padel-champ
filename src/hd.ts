@@ -1,9 +1,17 @@
 import Phaser from 'phaser';
 import { HD_SCALE, HEIGHT, WIDTH } from './config';
 
-/** Call first in every scene's create(): shows the 360x640 logical screen on the HD_SCALE-times bigger canvas. */
-export function applyHd(scene: Phaser.Scene): void {
-  scene.cameras.main.setZoom(HD_SCALE).centerOn(WIDTH / 2, HEIGHT / 2);
+/**
+ * Call first in every scene's create(): shows the 360x640 logical screen on the HD_SCALE-times bigger canvas. The match passes its own,
+ * taller height; a scene shown over a tall match stays 360x640 in the middle, and `cover` (a colour) closes the strips above and below it.
+ */
+export function applyHd(scene: Phaser.Scene, height = HEIGHT, cover?: number, alpha = 1): void {
+  scene.cameras.main.setZoom(HD_SCALE).centerOn(WIDTH / 2, height / 2);
+  if (cover === undefined) return;
+  const extra = (scene.scale.gameSize.height / HD_SCALE - height) / 2;
+  if (extra <= 0) return;
+  scene.add.rectangle(0, -extra, WIDTH, extra, cover, alpha).setOrigin(0, 0).setDepth(1e6);
+  scene.add.rectangle(0, height, WIDTH, extra + 1, cover, alpha).setOrigin(0, 0).setDepth(1e6);
 }
 
 /**

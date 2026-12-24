@@ -27,15 +27,24 @@ export interface CourtTheme {
   spot: string;
 }
 
-const WARM = ['#ff9f6e', '#ffd36e', '#6ec8ff', '#b58cff', '#ff6e9a', '#8affc1'];
+/**
+ * One rule for every theme (v0.246), so that the eye goes to the ball first: the court is a deep, clear colour (lightness about 35 to 50),
+ * everything around it is darker, warmer and greyer, and lime belongs to the ball alone. The ball keeps a contrast of at least 3.5:1
+ * against every court (tested).
+ */
+const CROWD = ['#b08a6a', '#a0786a', '#8a7f9c', '#7d8590', '#c09a70', '#806a78'];
+const theme = (id: string, top: string, bottom: string, slab: [string, string, string, string], ad: [string, string, string]): CourtTheme => ({
+  id, top, bottom, slabTop: slab[0], slabBottom: slab[1], slabLeft: slab[2], slabRight: slab[3], crowd: CROWD,
+  skyTop: '#150f1f', skyBottom: '#2c2030', groundTop: '#1d1724', groundBottom: '#0f0c16', adTop: ad[0], adMid: ad[1], adBottom: ad[2], spot: '255,214,170',
+});
 
 export const COURT_THEMES: Record<string, CourtTheme> = {
-  blue: { id: 'blue', top: '#6aaaf8', bottom: '#3a78dc', slabTop: '#1d4f9a', slabBottom: '#0d2757', slabLeft: '#163f7e', slabRight: '#112f63', crowd: WARM, skyTop: '#1c2f5c', skyBottom: '#3b5a94', groundTop: '#2c4676', groundBottom: '#1b2f58', adTop: '#1f55c4', adMid: '#173f98', adBottom: '#0b2160', spot: '255,244,214' },
-  teal: { id: 'teal', top: '#62c2c0', bottom: '#2f8f9a', slabTop: '#1d6a76', slabBottom: '#0d3a47', slabLeft: '#175a66', slabRight: '#124a56', crowd: ['#8affc1', '#6ec8ff', '#ffd36e', '#b58cff', '#ff9f6e', '#6effe0'], skyTop: '#16345a', skyBottom: '#336a8f', groundTop: '#244a6e', groundBottom: '#163350', adTop: '#1b6a8c', adMid: '#145678', adBottom: '#0a2f4a', spot: '235,250,255' },
-  green: { id: 'green', top: '#74c492', bottom: '#3f9868', slabTop: '#1f6b49', slabBottom: '#0d3a28', slabLeft: '#185a3c', slabRight: '#134a31', crowd: ['#ffd36e', '#8affc1', '#ff9f6e', '#6ec8ff', '#ffe98a', '#ff6e9a'], skyTop: '#173a4c', skyBottom: '#3a7088', groundTop: '#264a62', groundBottom: '#17323f', adTop: '#1f7a5c', adMid: '#17624a', adBottom: '#0a3326', spot: '255,248,210' },
-  navy: { id: 'navy', top: '#3d5ca4', bottom: '#22397a', slabTop: '#15295c', slabBottom: '#08142e', slabLeft: '#10224c', slabRight: '#0c1b3c', crowd: ['#6ec8ff', '#ffd36e', '#b58cff', '#ff9f6e', '#8affc1', '#dfe8ff'], skyTop: '#182850', skyBottom: '#34508a', groundTop: '#243e6c', groundBottom: '#15264a', adTop: '#2a4486', adMid: '#1f3570', adBottom: '#0c1a46', spot: '240,246,255' },
-  plum: { id: 'plum', top: '#9d8ae0', bottom: '#6c58b8', slabTop: '#4a3a8a', slabBottom: '#251b4f', slabLeft: '#3f3178', slabRight: '#33275f', crowd: ['#b58cff', '#ff6e9a', '#6ec8ff', '#ffd36e', '#ffb0e0', '#8affc1'], skyTop: '#272556', skyBottom: '#4e4c90', groundTop: '#35386e', groundBottom: '#222550', adTop: '#5a46b8', adMid: '#44349a', adBottom: '#221a5a', spot: '240,226,255' },
-  steel: { id: 'steel', top: '#92a9c6', bottom: '#627ea2', slabTop: '#3d567a', slabBottom: '#1d2d47', slabLeft: '#344a6b', slabRight: '#2b3d58', crowd: ['#6ec8ff', '#dfe8ff', '#ffd36e', '#b58cff', '#ff9f6e', '#8affc1'], skyTop: '#1e2d46', skyBottom: '#43597e', groundTop: '#2c4262', groundBottom: '#1b2c47', adTop: '#46608a', adMid: '#364c72', adBottom: '#1a2840', spot: '230,238,255' },
+  blue: theme('blue', '#1f8a96', '#0f5a70', ['#0c4050', '#061c26', '#0b3644', '#092c38'], ['#3a2430', '#2a1a26', '#140c14']),
+  teal: theme('teal', '#2f73d0', '#1a4da8', ['#123a7c', '#081a3c', '#0f3068', '#0c2856'], ['#33283e', '#251d30', '#120e1a']),
+  green: theme('green', '#2f8a66', '#1a5c46', ['#124334', '#081f18', '#0f392c', '#0c3025'], ['#3a2a2a', '#2a1e20', '#140e10']),
+  navy: theme('navy', '#3a56a4', '#213674', ['#182a5a', '#0a132c', '#14234c', '#101d40'], ['#3a2630', '#2a1b25', '#140d13']),
+  plum: theme('plum', '#7a5fc0', '#4e3a92', ['#372a6c', '#1a1336', '#2e235c', '#261d4d'], ['#3c2430', '#2c1a25', '#150c13']),
+  steel: theme('steel', '#587a9c', '#385270', ['#263a52', '#111c2a', '#203246', '#1a2a3b'], ['#382a30', '#281e25', '#130e13']),
 };
 
 export const DEFAULT_THEME_ID = 'blue';

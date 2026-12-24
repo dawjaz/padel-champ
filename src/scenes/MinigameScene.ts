@@ -3,12 +3,13 @@ import { T } from '../i18n';
 import playersData from '../data/players.json';
 import { openLessons, showTip } from '../tutorial/tips';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
-import { project, unproject } from '../art/camera';
+import { project, setCameraView, unproject } from '../art/camera';
+import { campView } from '../view';
 import { ballPoint, buildFlight, flightDuration, type Flight } from '../art/ballPath';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { serveBallH } from '../art/serveDrop';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
-import { ARENA_NET_KEY, BALL_KEY, ensureArenaTextures, ensureBallTextures, ensureFlatTextures, SHADOW_KEY } from '../art/hdTextures';
+import { ARENA_NET_KEY, ARENA_W, ARENA_X, BALL_KEY, ensureArenaTextures, ensureBallTextures, ensureFlatTextures, SHADOW_KEY } from '../art/hdTextures';
 import {
   campGame, markTrained, TRAINING_ROUNDS, isServeRound, SMASH_INPUT_LAG, type ServeKind, kickedFrom, SERVE_SPIN, serveKindOfSpot, landShot, openSpotOf, receiverX, returnResult, returnShotsFor, rollOn, returnRound, returnWindow, serveOutcome, serveSpotAt, SERVE_SPOTS, SMASH_SHOT, tossQuality, tossWindow, smashCore, smashResult, smashRound, targetZone, timingPoints, timingRound, zoneAt, zonePoints,
   type CampGameId, type ReturnRound, type ReturnShot, type ServeSpot, type SmashKind, type SmashRound, type TimingRound, type Zone,
@@ -25,7 +26,7 @@ import { impactSound, sfx } from '../audio';
 import { DISPLAY, makeThemeButton, TC, themeText } from '../theme';
 import { eventStamp, touchTime } from '../touchTime';
 
-const NAVY_CSS = '#0b2a5b';
+const NAVY_CSS = '#0c1226';
 
 const shot = (id: string): ShotDef => SHOTS.find((s) => s.id === id)!;
 const TARGET_SHOT = 'bounce_shot';
@@ -97,15 +98,16 @@ export class MinigameScene extends Phaser.Scene {
     applyHd(this);
     const p = getSave().profile;
     this.hero = heroFrom((playersData.you as unknown as PlayerDef[])[0], p);
+    setCameraView(campView());
     const { netY, backKey } = ensureArenaTextures(this, themeIdOfCity(null));
-    this.add.image(0, 0, backKey).setOrigin(0, 0).setDisplaySize(WIDTH, HEIGHT).setDepth(-10);
-    const net = this.add.image(0, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
-    net.setDisplaySize(WIDTH, net.height / HD_SCALE);
+    this.add.image(ARENA_X, 0, backKey).setOrigin(0, 0).setDisplaySize(ARENA_W, HEIGHT).setDepth(-10);
+    const net = this.add.image(ARENA_X, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
+    net.setDisplaySize(ARENA_W, net.height / HD_SCALE);
     this.redrawBall = ensureBallTextures(this).redrawBall;
     ensureFlatTextures(this);
     // bottom panel and HUD
     const panel = this.add.graphics().setDepth(9000);
-    panel.fillStyle(TC.navy, 1).fillRoundedRect(0, 392, WIDTH, HEIGHT - 392, 16);
+    panel.fillStyle(0x0a0812, 1).fillRoundedRect(0, 392, WIDTH, HEIGHT - 392 + 16, 16);
     this.hud = themeText(this, WIDTH / 2, 18, '', { size: 14, color: TC.white, font: 'display' }).setDepth(9500).setStroke(NAVY_CSS, 5);
     const quit = makeThemeButton(this, 44, 618, 72, 30, 'QUIT', () => this.finish(), 'secondary', 12);
     for (const o of quit.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9300);
@@ -234,7 +236,7 @@ export class MinigameScene extends Phaser.Scene {
     const parts: Phaser.GameObjects.GameObject[] = [];
     // The card sits on the court, clear of the bottom panel (y 392): same navy as the panel, so it must not touch it.
     const card = this.add.graphics().setDepth(9400);
-    card.fillStyle(TC.navy, 0.94).fillRoundedRect(24, 112, WIDTH - 48, 252, 18);
+    card.fillStyle(0x0a0812, 0.94).fillRoundedRect(24, 112, WIDTH - 48, 252, 18);
     card.lineStyle(2, TC.white, 0.18).strokeRoundedRect(24, 112, WIDTH - 48, 252, 18);
     parts.push(card);
     parts.push(themeText(this, WIDTH / 2, 146, 'TRAINING DONE', { size: 22, color: TC.white, font: 'display' }).setDepth(9500));

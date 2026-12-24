@@ -3,6 +3,7 @@ import { isNative, openUrl } from '../native';
 import { privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
 import { HEIGHT, WIDTH } from '../config';
 import { DEBUG } from '../debug';
+import { buzz } from '../haptics';
 import { getSave, resetSave, updateSave } from '../save';
 import { setTipsOff } from '../tutorial/lessons';
 import { applyLightScreen, makeThemeButton, screenHeader, TC, themeText } from '../theme';
@@ -47,7 +48,22 @@ export class SettingsScene extends Phaser.Scene {
       } else y += BTN + GAP;
     };
 
-    row(() => pair('SOUND', getSave().settings.sound ? 'ON' : 'OFF'), () => updateSave((d) => ({ ...d, settings: { ...d.settings, sound: !d.settings.sound } })));
+    /** Two switches side by side. */
+    const half = (i: 0 | 1, label: () => string, toggle: () => void): void => {
+      const b = makeThemeButton(this, WIDTH / 2 + (i === 0 ? -66 : 66), y, 128, BTN, label(), () => {
+        toggle();
+        b.text.setText(label());
+        fit();
+      }, 'blue', 14);
+      const fit = (): void => void b.text.setScale(1).setScale(Math.min(1, 116 / b.text.width));
+      fit();
+    };
+    half(0, () => pair('SOUND', getSave().settings.sound ? 'ON' : 'OFF'), () => updateSave((d) => ({ ...d, settings: { ...d.settings, sound: !d.settings.sound } })));
+    half(1, () => pair('VIBRATION', getSave().settings.vibration ? 'ON' : 'OFF'), () => {
+      updateSave((d) => ({ ...d, settings: { ...d.settings, vibration: !d.settings.vibration } }));
+      buzz('medium');
+    });
+    y += BTN + GAP;
 
     if (DEBUG) {
       row(
@@ -68,11 +84,10 @@ export class SettingsScene extends Phaser.Scene {
     }
 
     const cutNames = { full: 'FULL', short: 'SHORT', off: 'OFF' } as const;
-    row(
-      () => pair('CUTSCENES', cutNames[getSave().settings.cutscenes]),
-      () => updateSave((d) => ({ ...d, settings: { ...d.settings, cutscenes: d.settings.cutscenes === 'full' ? 'short' : d.settings.cutscenes === 'short' ? 'off' : 'full' } })),
-      'The scenes between events (a game, a match,\na tournament). A touch always skips them.',
-    );
+    half(0, () => pair('CUTSCENES', cutNames[getSave().settings.cutscenes]), () => updateSave((d) => ({ ...d, settings: { ...d.settings, cutscenes: d.settings.cutscenes === 'full' ? 'short' : d.settings.cutscenes === 'short' ? 'off' : 'full' } })));
+    half(1, () => pair('CAMERA', getSave().settings.camera === 'calm' ? 'CALM' : 'LIVE'), () => updateSave((d) => ({ ...d, settings: { ...d.settings, camera: d.settings.camera === 'calm' ? 'live' : 'calm' } })));
+    themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Cutscenes: the scenes between events.\nCamera, calm: no zoom and no shaking.', { size: 10, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+    y += gapAfter(2) + BTN / 2;
 
     // HOW TO PLAY (the list of lessons) and the switch for the tips that pop up during play, side by side
     makeThemeButton(this, WIDTH / 2 - 66, y, 128, BTN, 'HOW TO PLAY', () => this.scene.start('TutorialScene', { next: 'SettingsScene' }), 'blue', 12);

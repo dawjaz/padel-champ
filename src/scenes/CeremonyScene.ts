@@ -94,7 +94,7 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   create(data: CeremonyData): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, 0x03060f);
     // a new start: no fade or shake carried over
     this.cameras.main.resetFX();
     this.cameras.main.setAlpha(1).setRotation(0);
