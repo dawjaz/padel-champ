@@ -22,7 +22,7 @@ export interface SaveData {
    */
   /** timing: 'ring' = key shots (smashes, vibora, bandeja, serves) are hit with the timing ring; 'auto' = no ring, neutral. */
   /** cutscenes: the scenes between events in full, in their short cut, or none (see art/cutscenes.ts). */
-  settings: { sound: boolean; tutorialSeen: boolean; /** The language of the texts (see i18n.ts). */ language: Lang; aim: 'directions' | 'point'; aimPicked?: boolean; timing: 'ring' | 'auto'; cutscenes: CutMode; /** The shot menu: columns by intent (defence / neutral / attack) or the plain list. */ shotMenu: 'columns' | 'list'; /** The phone's motor on hits. */ vibration: boolean; /** 'live': the match camera breathes with the ball; 'calm': it only travels sideways when it has to. */ camera: 'live' | 'calm' };
+  settings: { sound: boolean; tutorialSeen: boolean; /** The language of the texts (see i18n.ts). */ language: Lang; aim: 'directions' | 'point'; aimPicked?: boolean; timing: 'ring' | 'auto'; cutscenes: CutMode; /** The shot menu: columns by intent (defence / neutral / attack) or the plain list. */ shotMenu: 'columns' | 'list'; /** The phone's motor on hits. */ vibration: boolean; };
   stats: { played: number; won: number; lost: number };
   profile: Profile;
   /** Unlocked achievement ids and the records behind them (see career/achievements.ts). */
@@ -56,7 +56,7 @@ export interface KeyValueStore {
 const KEY = 'padel-champ-26:save';
 
 export function defaultSave(): SaveData {
-  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list', vibration: true, camera: 'live' }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases(), adPacing: newAdPacing(), seasonIntro: 0 };
+  return { version: 2, settings: { sound: true, tutorialSeen: false, language: 'en', aim: 'point', timing: 'ring', cutscenes: 'full', shotMenu: 'list', vibration: true }, stats: { played: 0, won: 0, lost: 0 }, profile: newProfile(), achievements: [], records: emptyRecords(), daily: newDaily(), weekly: newWeekly(), campGoals: newCampGoals(), cuts: {}, tips: newTips(), purchases: newPurchases(), adPacing: newAdPacing(), seasonIntro: 0 };
 }
 
 function count(v: unknown): number {
@@ -81,7 +81,6 @@ export function parseSave(raw: string | null): SaveData {
         // the columns layout was tried in v0.145 and put back by the owner: the list is the default (an old `menu` value is ignored)
         shotMenu: p?.settings?.shotMenu === 'columns' ? 'columns' : 'list',
         vibration: p?.settings?.vibration !== false,
-        camera: p?.settings?.camera === 'calm' ? 'calm' : 'live',
         cutscenes: p?.settings?.cutscenes === 'short' || p?.settings?.cutscenes === 'off' ? p.settings.cutscenes : 'full',
       },
       stats: { played: count(p?.stats?.played), won: count(p?.stats?.won), lost: count(p?.stats?.lost) },

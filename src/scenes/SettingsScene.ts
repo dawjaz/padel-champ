@@ -81,10 +81,11 @@ export class SettingsScene extends Phaser.Scene {
     }
 
     const cutNames = { full: 'FULL', short: 'SHORT', off: 'OFF' } as const;
-    half(0, () => pair('CUTSCENES', cutNames[getSave().settings.cutscenes]), () => updateSave((d) => ({ ...d, settings: { ...d.settings, cutscenes: d.settings.cutscenes === 'full' ? 'short' : d.settings.cutscenes === 'short' ? 'off' : 'full' } })));
-    half(1, () => pair('CAMERA', getSave().settings.camera === 'calm' ? 'CALM' : 'LIVE'), () => updateSave((d) => ({ ...d, settings: { ...d.settings, camera: d.settings.camera === 'calm' ? 'live' : 'calm' } })));
-    themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Cutscenes: the scenes between events.\nCamera, calm: no zoom and no shaking.', { size: 10, color: TC.onBgSub, align: 'center' }).setOrigin(0.5, 0);
-    y += gapAfter(2) + BTN / 2;
+    row(
+      () => pair('CUTSCENES', cutNames[getSave().settings.cutscenes]),
+      () => updateSave((d) => ({ ...d, settings: { ...d.settings, cutscenes: d.settings.cutscenes === 'full' ? 'short' : d.settings.cutscenes === 'short' ? 'off' : 'full' } })),
+      'The scenes between games and matches.',
+    );
 
     // HOW TO PLAY (the list of lessons) and the switch for the tips that pop up during play, side by side
     makeThemeButton(this, WIDTH / 2 - 66, y, 128, BTN, 'HOW TO PLAY', () => this.scene.start('TutorialScene', { next: 'SettingsScene' }), 'blue', 12);

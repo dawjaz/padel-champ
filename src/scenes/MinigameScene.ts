@@ -5,7 +5,7 @@ import { openLessons, showTip } from '../tutorial/tips';
 import { HD_SCALE, WIDTH } from '../config';
 import { project, setCameraView, unproject } from '../art/camera';
 import { campPanel, campView, panFor } from '../view';
-import { fillScreen, resetScreen, safeInsets } from '../screen';
+import { fillScreen, resetScreen, safeInsets, wantsLessMotion } from '../screen';
 import { buzz } from '../haptics';
 import { hitKind } from '../sfxKind';
 import { HIT_STOP } from '../art/rig';
@@ -93,6 +93,7 @@ export class MinigameScene extends Phaser.Scene {
   private ui!: Phaser.Cameras.Scene2D.Camera;
   private cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
   private ballZ = 0;
+  private calm = false;
   private trail: Array<{ x: number; y: number; d: number }> = [];
   private ribbon!: Phaser.GameObjects.Graphics;
   private nearWall!: NearWall;
@@ -118,6 +119,7 @@ export class MinigameScene extends Phaser.Scene {
     this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, this.H / 2);
     this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
     this.trail = [];
+    this.calm = wantsLessMotion();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => resetScreen(this));
     const p = getSave().profile;
     this.hero = heroFrom((playersData.you as unknown as PlayerDef[])[0], p);
@@ -193,15 +195,14 @@ export class MinigameScene extends Phaser.Scene {
     return Math.round(y + (this.H - 640) * 0.45);
   }
 
-  /** The camera of the match: it follows the ball sideways, leans in while it flies and punches on a hit (not with CAMERA: CALM). */
+  /** The camera of the match: it follows the ball sideways, leans in while it flies and punches on a hit (not for players who want less motion). */
   private stepCamera(dt: number): void {
     const c = this.cam;
-    const calm = getSave().settings.camera === 'calm';
     const on = this.ball.visible;
     const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
     c.pan = ease(c.pan, on ? panFor(this.ballShadow.x) : 0, 0.0045);
-    c.zoom = ease(c.zoom, calm || !on ? 1 : 1.07, 0.004);
-    c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
+    c.zoom = ease(c.zoom, this.calm || !on ? 1 : 1.07, 0.004);
+    c.punch = this.calm ? 0 : c.punch * Math.exp(-dt * 0.011);
     const z = c.zoom + c.punch;
     const slack = (this.H / 2) * (1 - 1 / z);
     // the near player stays clear of the panel: the picture only moves within what the zoom hides
@@ -631,7 +632,7 @@ export class MinigameScene extends Phaser.Scene {
       }
       const s = shot(SMASH_SHOT[kind]);
       this.strike(this.heroView, from, s.id, s.flight.speed);
-      if ((res.outcome === 'out' || res.outcome === 'winner') && getSave().settings.camera !== 'calm') this.cameras.main.shake(140, 0.006);
+      if ((res.outcome === 'out' || res.outcome === 'winner') && !this.calm) this.cameras.main.shake(140, 0.006);
       const side = Math.random() < 0.5 ? -1 : 1;
       this.spin(kind === 'vibora' ? -0.4 : kind === 'x4' ? 1.6 : 1.2, kind === 'vibora' ? side * 2 : 0, { x: from.x, z: from.z }, { x: side * 1.5, z: 4 });
       const flight = buildFlight({
