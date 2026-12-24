@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import levels from '../data/levels.json';
 import { STAT_KEYS } from '../game/attributes';
 import type { Appearance, PlayerDef } from '../game/types';
-import { SET_BONUS, addBoost, applyLook, boostOf, canEquip, consumeQueued, type Inventory, CONSUMABLES, equip, GEAR, gearBonus, gearById, hasNewIn, hasNewInBrand, isNewItem, markItemSeen, BRANDS, ownedOfBrand, setBonusOf, itemsOfBrand, itemsOfSlot, legacyRefund, markSeen, MAX_BOOSTS, MAX_QUEUED, newInventory, sanitizeInventory, SLOTS, syncUnlocks, toggleQueued, unequip, unlockedBetween } from './gear';
+import { bareInventory, SET_BONUS, addBoost, applyLook, boostOf, canEquip, consumeQueued, type Inventory, CONSUMABLES, equip, GEAR, gearBonus, gearById, hasNewIn, hasNewInBrand, isNewItem, markItemSeen, BRANDS, ownedOfBrand, setBonusOf, itemsOfBrand, itemsOfSlot, legacyRefund, markSeen, MAX_BOOSTS, MAX_QUEUED, newInventory, sanitizeInventory, SLOTS, syncUnlocks, toggleQueued, unequip, unlockedBetween } from './gear';
 import { award, heroFrom, heroPoints, newProfile, spend, statValue, xpToReach } from './profile';
 
 const look: Appearance = { gender: 'male', skin: '#c68642', hairStyle: 'short', hairColor: '#111111', shirt: '#e8554e', bottom: '#2b2b5e', bottomStyle: 'shorts', shoes: '#ffffff', racket: '#f2a33a' };
@@ -33,6 +33,14 @@ describe('gear data', () => {
 });
 
 describe('inventory', () => {
+  it('a new hero wears the whole basic set; a save that wears nothing stays as it is', () => {
+    const inv = newInventory();
+    for (const s of SLOTS) expect(inv.equipped[s]).toBe(`adaro_${s}_1`);
+    expect(Object.values(gearBonus(inv)).reduce((a, b) => a + b, 0)).toBe(9);
+    expect(sanitizeInventory(JSON.parse(JSON.stringify({ ...inv, equipped: {} })), 1).equipped).toEqual({});
+    expect(sanitizeInventory(JSON.parse(JSON.stringify(inv)), 1)).toEqual(inv);
+  });
+
   it('a new hero owns the five basic items of the all-round brand only; the rest comes from packs', () => {
     const inv = newInventory();
     expect([...inv.owned].sort()).toEqual(SLOTS.map((s) => `adaro_${s}_1`).sort());
@@ -42,7 +50,7 @@ describe('inventory', () => {
   });
 
   it('equip needs ownership and the level, replaces the slot, and unequip clears it', () => {
-    let inv = newInventory();
+    let inv = bareInventory();
     expect(canEquip(inv, 'toropad_shoes_2', 1)).toBe(false);
     expect(equip(inv, 'toropad_shoes_2', 1)).toBe(inv);
     inv = own(inv, 'toropad_shoes_2');
@@ -55,15 +63,15 @@ describe('inventory', () => {
   });
 
   it('colours and the racket shape of equipped items go into the look, the rest stays', () => {
-    let inv = own(newInventory(), 'toropad_racket_4', 'noctra_shoes_3');
+    let inv = own(bareInventory(), 'toropad_racket_4', 'noctra_shoes_3');
     inv = equip(equip(inv, 'toropad_racket_4', 20), 'noctra_shoes_3', 20);
     const a = applyLook(look, inv);
     expect(a.racket).toBe(gearById('toropad_racket_4')!.color);
     expect(a.racketShape).toBe('diamond');
     expect(a.shoes).toBe(gearById('noctra_shoes_3')!.color);
     expect(a.shirt).toBe(look.shirt);
-    expect(applyLook(look, newInventory())).toEqual({ ...look, racketShape: 'teardrop' });
-    expect(applyLook({ ...look, racketShape: 'diamond' }, newInventory()).racketShape).toBe('diamond');
+    expect(applyLook(look, bareInventory())).toEqual({ ...look, racketShape: 'teardrop' });
+    expect(applyLook({ ...look, racketShape: 'diamond' }, bareInventory()).racketShape).toBe('diamond');
   });
 
   it('old gear (first release) is gone and pays coins back by rarity; free starters pay nothing', () => {
@@ -110,7 +118,7 @@ describe('the hero with gear and boosts', () => {
   });
 
   it('the chosen boost lifts one match and is used up', () => {
-    let inv = addBoost(addBoost(newInventory(), 'grip_tape'), 'gel');
+    let inv = addBoost(addBoost(bareInventory(), 'grip_tape'), 'gel');
     inv = toggleQueued(inv, 'grip_tape');
     const boost = boostOf(inv);
     expect(boost.stats.technique).toBe(4);
@@ -180,7 +188,7 @@ describe('storage safety', () => {
 
 describe('brand set bonus', () => {
   const wear = (brand: string, slots: readonly string[]): Inventory => {
-    let inv = newInventory();
+    let inv = bareInventory();
     for (const s of slots) {
       inv = own(inv, `${brand}_${s}_1`);
       inv = equip(inv, `${brand}_${s}_1`, 1);

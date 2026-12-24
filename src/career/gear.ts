@@ -97,9 +97,16 @@ export const SLOT_LABEL: Record<Slot, string> = {
   bag: 'BAG',
 };
 
-export function newInventory(): Inventory {
+/** The starting gear in the wardrobe, nothing worn. */
+export function bareInventory(): Inventory {
   const inv = syncUnlocks({ owned: [], equipped: {}, packs: {}, pity: {}, boosts: [], queued: [], seen: [] }, 1);
   return { ...inv, seen: [...inv.owned] }; // the starting gear is not news
+}
+
+/** A new player starts dressed in the free basic set (owner, 2026-12-25: nothing told him to put it on, and it is worth 9 points). */
+export function newInventory(): Inventory {
+  const inv = bareInventory();
+  return inv.owned.reduce((v, id) => equip(v, id, 1), inv);
 }
 
 /** Adds the items that unlock at or below this level. */
@@ -286,7 +293,7 @@ export function consumeQueued(inv: Inventory): Inventory {
 /** Makes a stored inventory safe: known items only, equipped items must be owned, at most `MAX_BOOSTS` known boosts, the pick must be in the bag. */
 export function sanitizeInventory(raw: unknown, level: number): Inventory {
   const o = (raw ?? null) as Partial<Record<string, unknown>> | null;
-  if (!o) return newInventory();
+  if (!o) return newInventory(); // no inventory at all: a new player (one that is there keeps what it wears, also nothing)
   const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
   const owned = syncUnlocks({ owned: [...new Set(ids(o.owned).filter((id) => gearById(id)))], equipped: {}, packs: {}, pity: {}, boosts: [], queued: [], seen: [] }, level).owned;
   const equipped: Partial<Record<Slot, string>> = {};

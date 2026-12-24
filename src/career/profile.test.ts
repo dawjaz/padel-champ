@@ -1,3 +1,4 @@
+import { bareInventory } from './gear';
 import playersData from '../data/players.json';
 import { describe, expect, it } from 'vitest';
 import levels from '../data/levels.json';
@@ -170,7 +171,7 @@ describe('storage safety', () => {
 
   it('the hero gets the profile attributes and matching guts', () => {
     const base = { id: 'toro', name: 'Toro', stats: {}, maxGuts: 1, appearance: {} } as unknown as PlayerDef;
-    const p = spend(spend(award(newProfile(), { xp: xpToReach(6), coins: 0 }), 'stamina'), 'stamina');
+    const p = spend(spend(award({ ...newProfile(), inventory: bareInventory() }, { xp: xpToReach(6), coins: 0 }), 'stamina'), 'stamina');
     const hero = heroFrom(base, p);
     expect(hero.stats.stamina).toBe((levels.startStat + 2) / 2);
     expect(hero.stats.power).toBe(levels.startStat / 2);
