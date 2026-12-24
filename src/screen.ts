@@ -34,3 +34,15 @@ export function safeInsets(): { top: number; bottom: number } {
     return { top: 0, bottom: 0 };
   }
 }
+
+/**
+ * The player asked the phone for less motion (iOS: Reduce Motion, Android: Remove animations): the camera then neither zooms, punches nor
+ * shakes; it only travels sideways when it has to. No switch in the game (owner, 2026-12-25). Read when a scene starts.
+ */
+export function wantsLessMotion(): boolean {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}

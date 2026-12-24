@@ -4,7 +4,7 @@ import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
 import { cameraView, project, setCameraView, unproject } from '../art/camera';
 import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, servePanFor, type MatchLayout } from '../view';
-import { fillScreen, resetScreen, safeInsets } from '../screen';
+import { fillScreen, resetScreen, safeInsets, wantsLessMotion } from '../screen';
 import { buzz } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
@@ -297,6 +297,7 @@ export class MatchScene extends Phaser.Scene {
   private banner: Phaser.GameObjects.GameObject[] = [];
   /** Where the camera stands for a serve of the near team, from the walk to the spots until the ball is struck. */
   private servePan: number | null = null;
+  private calm = false;
   private cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
   private aiming = false;
   /** A special shot's cut-in is on the screen. */
@@ -344,6 +345,7 @@ export class MatchScene extends Phaser.Scene {
     applyHd(this, vh);
     this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, vh / 2);
     this.servePan = null;
+    this.calm = wantsLessMotion();
     this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
     this.dockTop = vh;
     this.dockRow2 = 0;
@@ -1552,15 +1554,14 @@ export class MatchScene extends Phaser.Scene {
    */
   private stepCamera(dt: number): void {
     const c = this.cam;
-    const calm = getSave().settings.camera === 'calm';
     const p = project(this.ballFloor.x, this.ballFloor.z);
     // While you choose, the court stands still (it does not even finish its last move), unless the player to act is at the very edge.
     const actor = this.activeId ? this.pos[this.activeId] : null;
     const hold = this.menu.length > 0 && (!actor || Math.abs(project(actor.x, actor.z).x - c.pan - WIDTH / 2) < 150);
     const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
     if (!hold) c.pan = this.servePan !== null ? ease(c.pan, this.servePan, 0.009) : ease(c.pan, this.ball.visible ? panFor(p.x) : 0, 0.0045);
-    if (!hold) c.zoom = ease(c.zoom, calm || !this.ball.visible ? 1 : 1.07, 0.004);
-    c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
+    if (!hold) c.zoom = ease(c.zoom, this.calm || !this.ball.visible ? 1 : 1.07, 0.004);
+    c.punch = this.calm ? 0 : c.punch * Math.exp(-dt * 0.011);
     const z = c.zoom + c.punch;
     const slack = (this.L.h / 2) * (1 - 1 / z);
     if (!hold) c.y = ease(c.y, 0.4 * Math.max(-1, Math.min(1, (p.y - (cameraView().y0 + cameraView().y1) / 2) / 190)) * slack, 0.0045);
@@ -1577,9 +1578,9 @@ export class MatchScene extends Phaser.Scene {
     this.moveDock(false);
   }
 
-  /** Shakes the court (never the scoreboard and the buttons); not with the calm camera. */
+  /** Shakes the court (never the scoreboard and the buttons); not for players who want less motion. */
   private shake(ms: number, amount: number): void {
-    if (getSave().settings.camera !== 'calm') this.cameras.main.shake(ms, amount);
+    if (!this.calm) this.cameras.main.shake(ms, amount);
   }
 
   private moveDock(open: boolean): void {
