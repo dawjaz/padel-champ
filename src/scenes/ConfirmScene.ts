@@ -40,7 +40,7 @@ export class ConfirmScene extends Phaser.Scene {
     const g = this.add.graphics().setPosition(24, 190);
     drawCard(g, WIDTH - 48, 256, { radius: 20, shadow: 5 });
     themeText(this, WIDTH / 2, 226, d.title, { size: 22, font: 'display', color: d.titleColor ?? 0xc62828 });
-    themeText(this, WIDTH / 2, 282, d.text, { size: 14, color: TC.navy, align: 'center' }).setWordWrapWidth(WIDTH - 90).setLineSpacing(4);
+    themeText(this, WIDTH / 2, 282, d.text, { size: 14, color: TC.navy, align: 'center', wrap: WIDTH - 90 }).setLineSpacing(4);
     const close = (): void => {
       this.scene.stop();
       this.scene.resume(d.under);

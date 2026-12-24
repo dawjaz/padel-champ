@@ -4,7 +4,7 @@ import playersData from '../data/players.json';
 import { openLessons, showTip } from '../tutorial/tips';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import { project, setCameraView, unproject } from '../art/camera';
-import { campView } from '../view';
+import { CAMP_PANEL, campView } from '../view';
 import { ballPoint, buildFlight, flightDuration, type Flight } from '../art/ballPath';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { serveBallH } from '../art/serveDrop';
@@ -107,7 +107,7 @@ export class MinigameScene extends Phaser.Scene {
     ensureFlatTextures(this);
     // bottom panel and HUD
     const panel = this.add.graphics().setDepth(9000);
-    panel.fillStyle(0x0a0812, 1).fillRoundedRect(0, 392, WIDTH, HEIGHT - 392 + 16, 16);
+    panel.fillStyle(0x0a0812, 1).fillRoundedRect(0, CAMP_PANEL, WIDTH, HEIGHT - CAMP_PANEL + 16, 16);
     this.hud = themeText(this, WIDTH / 2, 18, '', { size: 14, color: TC.white, font: 'display' }).setDepth(9500).setStroke(NAVY_CSS, 5);
     const quit = makeThemeButton(this, 44, 618, 72, 30, 'QUIT', () => this.finish(), 'secondary', 12);
     for (const o of quit.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9300);
@@ -132,8 +132,8 @@ export class MinigameScene extends Phaser.Scene {
   private startPanel(done: () => void): void {
     this.busy = true;
     const parts: Phaser.GameObjects.GameObject[] = [];
-    parts.push(themeText(this, WIDTH / 2, 440, campGame(this.gameId).desc, { size: 13, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
-    if (this.training) parts.push(themeText(this, WIDTH / 2, 500, 'TRAINING ROUND: NO TRY IS USED,\nNO REWARD', { size: 12, color: 0x4ade80, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
+    parts.push(themeText(this, WIDTH / 2, 506, campGame(this.gameId).desc, { size: 13, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
+    if (this.training) parts.push(themeText(this, WIDTH / 2, 566, 'TRAINING ROUND: NO TRY IS USED,\nNO REWARD', { size: 12, color: 0x4ade80, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
     let started = false;
     const start = makeThemeButton(this, WIDTH / 2, 232, 220, 70, 'START', () => {
       if (started) return;
@@ -150,6 +150,7 @@ export class MinigameScene extends Phaser.Scene {
       this.tweens.add({ targets: go, scale: 0.7, alpha: 0, delay: 360, duration: 160, onComplete: () => go.destroy() });
       sfx('pointCrowd');
       this.time.delayedCall(560, () => {
+        go.destroy();
         this.busy = false;
         done();
       });
@@ -234,7 +235,7 @@ export class MinigameScene extends Phaser.Scene {
     this.busy = true;
     sfx('win');
     const parts: Phaser.GameObjects.GameObject[] = [];
-    // The card sits on the court, clear of the bottom panel (y 392): same navy as the panel, so it must not touch it.
+    // The card sits on the court, clear of the bottom panel: same navy as the panel, so it must not touch it.
     const card = this.add.graphics().setDepth(9400);
     card.fillStyle(0x0a0812, 0.94).fillRoundedRect(24, 112, WIDTH - 48, 252, 18);
     card.lineStyle(2, TC.white, 0.18).strokeRoundedRect(24, 112, WIDTH - 48, 252, 18);
@@ -250,7 +251,7 @@ export class MinigameScene extends Phaser.Scene {
   }
 
   private hint(text: string): void {
-    this.layer.push(themeText(this, WIDTH / 2, 420, text, { size: 13, color: TC.white, font: 'display', align: 'center' }).setDepth(9100));
+    this.layer.push(themeText(this, WIDTH / 2, 494, text, { size: 13, color: TC.white, font: 'display', align: 'center' }).setDepth(9100));
   }
 
   private popup(x: number, y: number, text: string, good: boolean): void {
@@ -502,14 +503,14 @@ export class MinigameScene extends Phaser.Scene {
     const parts: Phaser.GameObjects.GameObject[] = [];
     opts.forEach(([kind, label, tag], i) => {
       const x = 64 + i * 116;
-      const b = makeThemeButton(this, x, 486, 108, 44, label, () => {
+      const b = makeThemeButton(this, x, 546, 108, 44, label, () => {
         if (this.busy) return;
         this.busy = true;
         for (const o of parts) o.destroy();
         this.smashLob(r, kind);
       }, kind === 'x4' ? 'primary' : 'secondary', 13);
       for (const o of b.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9300);
-      const t = themeText(this, x, 518, tag, { size: 11, color: tag === 'GOOD' || tag === 'SAFE' ? TC.white : TC.orange, font: 'display' }).setDepth(9300);
+      const t = themeText(this, x, 578, tag, { size: 11, color: tag === 'GOOD' || tag === 'SAFE' ? TC.white : TC.orange, font: 'display' }).setDepth(9300);
       parts.push(...(b.parts as Phaser.GameObjects.GameObject[]), t);
     });
     this.layer.push(...parts);
@@ -711,7 +712,7 @@ export class MinigameScene extends Phaser.Scene {
       });
       this.layer.push(z);
     }
-    const tip = themeText(this, WIDTH / 2, 470, 'TOUCH A SPOT IN HIS BOX', { size: 12, color: TC.white, font: 'display' }).setDepth(9300);
+    const tip = themeText(this, WIDTH / 2, 534, 'TOUCH A SPOT IN HIS BOX', { size: 12, color: TC.white, font: 'display' }).setDepth(9300);
     this.layer.push(tip);
   }
 
@@ -876,12 +877,12 @@ export class MinigameScene extends Phaser.Scene {
     // does it keep going into the side glass before it reaches him?
     const toGlass = rollOn(from, land, 18.3).wall !== null;
     const name = r.kind === 'kick' ? 'HIGH KICK' : r.kind === 'slice' ? 'LOW SLICE' : 'FAST & FLAT';
-    const big = themeText(this, WIDTH / 2, 432, toGlass ? T('{0} · TO THE GLASS', name) : T('{0} · AT YOU', name), { size: 18, color: 0xffe066, font: 'display' }).setDepth(9300);
+    const big = themeText(this, WIDTH / 2, 494, toGlass ? T('{0} · TO THE GLASS', name) : T('{0} · AT YOU', name), { size: 18, color: 0xffe066, font: 'display' }).setDepth(9300);
     this.layer.push(big);
     const parts: Phaser.GameObjects.GameObject[] = [];
     const labels: Record<ReturnShot, string> = { lob: 'LOB', chiquita: 'CHIQUITA', drive: 'DRIVE', glass: 'OFF GLASS' };
     returnShotsFor(toGlass).forEach((k, i) => {
-      const b = makeThemeButton(this, 64 + i * 116, 490, 108, 44, labels[k], () => {
+      const b = makeThemeButton(this, 64 + i * 116, 548, 108, 44, labels[k], () => {
         if (this.busy) return;
         this.busy = true;
         for (const o of parts) o.destroy();

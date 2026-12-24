@@ -100,7 +100,7 @@ export class CharacterScene extends Phaser.Scene {
     drawXp(xpIcon, 106, 123, 8);
     this.dyn.push(xpIcon);
     const xb = this.add.graphics();
-    drawBar(xb, 120, 116, 130, 14, levelProgress(p.xp), TC.orange);
+    drawBar(xb, 120, 116, 94, 14, levelProgress(p.xp), TC.orange);
     this.dyn.push(xb);
     this.text(332, 123, level >= levels.maxLevel ? 'MAX' : `${p.xp.toLocaleString('en-US')} / ${xpToReach(level + 1).toLocaleString('en-US')}`, 11, TC.navy, 1);
 
@@ -174,12 +174,12 @@ export class CharacterScene extends Phaser.Scene {
       this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
     });
     // The three rows at the bottom share one grid (columns centred on 64, 180 and 296, 108 px wide).
-    const sideLabel = this.text(14, 573, 'I PLAY ON THE', 11, TC.navy, 0, true);
+    const sideLabel = this.text(14, 573, 'I PLAY ON THE', 11, TC.onBg, 0, true);
     if (sideLabel.width > 108) sideLabel.setFontSize(10);
     for (const b of makeSideSwitch(this, 238, 573, p.heroSide, (side) => {
       updateSave((d) => ({ ...d, profile: { ...d.profile, heroSide: side } }));
       this.redraw();
     }, 108, 24)) this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
-    this.text(WIDTH / 2, 551, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR ADDS UP TO +{1}', nextCapLevel(level), levels.gearMax) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.sub);
+    this.text(WIDTH / 2, 551, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR ADDS UP TO +{1}', nextCapLevel(level), levels.gearMax) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.onBgSub);
   }
 }

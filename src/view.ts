@@ -22,7 +22,9 @@ export const ARENA_MARGIN = 76;
 /** The logical height of a match on a screen of this size (CSS px): 9:16 and wider screens keep 640, taller ones get more court. */
 export const matchHeight = (w: number, h: number): number => (w > 0 && h > 0 ? Math.max(MIN_H, Math.min(MAX_H, 2 * Math.round((360 * h) / w / 2))) : MIN_H);
 
-export const campView = (): CameraView => ({ id: 'camp', h: 640, near: 35, dist: 15.5, y0: 126, y1: 384 });
+/** Top edge of the camp's instruction panel. */
+export const CAMP_PANEL = 466;
+export const campView = (): CameraView => ({ id: 'camp', h: 640, near: 35, dist: 15.5, y0: 146, y1: 456 });
 
 export const matchView = (h: number): CameraView => ({ id: `match${h}`, h, near: 43, dist: 13.5, y0: Math.round(h * 0.336), y1: h - 86 });
 

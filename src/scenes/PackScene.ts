@@ -10,7 +10,7 @@ import { applyLightScreen, makeThemeButton, TC, themeText } from '../theme';
 import { packClip, playBurst, type BurstName } from '../fxVideo';
 import { playCue } from '../celebrationAudio';
 
-const RARITY_COLOR: Record<string, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
+const RARITY_COLOR: Record<string, number> = { common: 0x66768a, rare: 0x2f7fe0, epic: 0x9b3df0, legendary: 0xf2a900 };
 const SHORT: Record<string, string> = { power: 'POW', spin: 'SPIN', technique: 'TECH', accuracy: 'ACC', stamina: 'STA', speed: 'SPD', defense: 'DEF' };
 
 interface PackData {
@@ -34,7 +34,7 @@ export class PackScene extends Phaser.Scene {
 
   create(): void {
     applyLightScreen(this);
-    themeText(this, WIDTH / 2, 44, this.opened.packName.toUpperCase(), { size: 28, color: TC.navy, font: 'display' });
+    themeText(this, WIDTH / 2, 44, this.opened.packName.toUpperCase(), { size: 28, color: TC.onBg, font: 'display' });
     const cardH = 84;
     const top = 90;
     const step = cardH + 10;

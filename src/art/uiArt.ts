@@ -4,7 +4,7 @@
 
 import type Phaser from 'phaser';
 
-const NAVY = 0x0b2a5b;
+const NAVY = 0x0f2a3d;
 const GOLD = 0xffc21f;
 const GOLD_DARK = 0xb47a00;
 const BALL = 0xd6e63a;

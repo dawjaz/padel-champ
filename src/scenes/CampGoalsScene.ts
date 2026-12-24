@@ -23,8 +23,8 @@ export class CampGoalsScene extends Phaser.Scene {
     screenHeader(this, 'Camp Goals', { onBack: () => this.scene.start('CampScene'), coins: s.profile.coins });
     let y = 84;
     for (const period of ['day', 'week'] as Period[]) {
-      themeText(this, 18, y + 8, period === 'day' ? 'TODAY' : 'THIS WEEK', { size: 14, color: TC.navy, font: 'display', origin: [0, 0.5] });
-      themeText(this, WIDTH - 18, y + 8, period === 'day' ? 'NEW GOALS TOMORROW' : 'NEW GOALS ON MONDAY', { size: 9, color: TC.sub, origin: [1, 0.5] });
+      themeText(this, 18, y + 8, period === 'day' ? 'TODAY' : 'THIS WEEK', { size: 14, color: TC.onBg, font: 'display', origin: [0, 0.5] });
+      themeText(this, WIDTH - 18, y + 8, period === 'day' ? 'NEW GOALS TOMORROW' : 'NEW GOALS ON MONDAY', { size: 9, color: TC.onBgSub, origin: [1, 0.5] });
       y += 22;
       for (const v of goalViews(s.campGoals, period, day, week)) {
         const card = this.add.graphics().setPosition(12, y);
@@ -44,7 +44,7 @@ export class CampGoalsScene extends Phaser.Scene {
       }
       y += 8;
     }
-    themeText(this, WIDTH / 2, 612, 'Goals count camp trials played from now on. Rewards: coins.', { size: 10, color: TC.sub });
+    themeText(this, WIDTH / 2, 612, 'Goals count camp trials played from now on. Rewards: coins.', { size: 10, color: TC.onBgSub });
   }
 
   private claim(period: Period, id: string): void {

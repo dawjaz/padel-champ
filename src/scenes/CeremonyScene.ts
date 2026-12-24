@@ -423,7 +423,7 @@ export class CeremonyScene extends Phaser.Scene {
     this.tweens.add({ targets: c, y: c.y - 12, delay: 800, duration: 300, yoyo: true, repeat: 5 });
   }
 
-  card(y: number, h: number, fill = 0xffffff, edge = 0x0b2a5b): Phaser.GameObjects.Graphics {
+  card(y: number, h: number, fill = 0xffffff, edge = 0x0f2a3d): Phaser.GameObjects.Graphics {
     const g = this.add.graphics().setDepth(45);
     g.fillStyle(fill, 1).fillRoundedRect(18, y, WIDTH - 36, h, 16);
     g.lineStyle(3, edge, 1).strokeRoundedRect(18, y, WIDTH - 36, h, 16);
@@ -432,7 +432,7 @@ export class CeremonyScene extends Phaser.Scene {
 
   reward(y: number, name: string, how: string, delay = 600): void {
     const g = this.card(y, 82, 0xffe9a8, 0xc98a00).setAlpha(0);
-    const parts = [this.text(WIDTH / 2, y + 17, T('REWARD UNLOCKED'), 11, '#d9570a'), this.text(WIDTH / 2, y + 40, name, 20, '#0b2a5b'), this.text(WIDTH / 2, y + 64, how, 10, '#0b2a5b')];
+    const parts = [this.text(WIDTH / 2, y + 17, T('REWARD UNLOCKED'), 11, '#d9570a'), this.text(WIDTH / 2, y + 40, name, 20, '#0f2a3d'), this.text(WIDTH / 2, y + 64, how, 10, '#0f2a3d')];
     parts.forEach((p) => p.setAlpha(0));
     this.tweens.add({ targets: [g, ...parts], alpha: 1, delay, duration: 300 });
     this.later(delay, () => playCue('reward'));
@@ -468,7 +468,7 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   bubble(x: number, y: number, s: string, delay: number): void {
-    const t = this.add.text(x, y, s, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '17px', color: '#0b2a5b', align: 'center', wordWrap: { width: 260 } }).setOrigin(0.5).setDepth(60).setAlpha(0);
+    const t = this.add.text(x, y, s, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '17px', color: '#0f2a3d', align: 'center', wordWrap: { width: 260 } }).setOrigin(0.5).setDepth(60).setAlpha(0);
     const b = t.getBounds();
     const g = this.add.graphics().setDepth(55).fillStyle(0xffffff, 1).fillRoundedRect(b.x - 14, b.y - 10, b.width + 28, b.height + 20, 14);
     g.fillTriangle(x - 12, b.bottom + 8, x + 12, b.bottom + 8, x, b.bottom + 28).setAlpha(0);
@@ -477,7 +477,7 @@ export class CeremonyScene extends Phaser.Scene {
 
   count(y: number, label: string, to: number, delay: number): void {
     const g = this.card(y, 62).setAlpha(0);
-    const l = this.text(40, y + 31, label, 15, '#0b2a5b').setOrigin(0, 0.5).setAlpha(0);
+    const l = this.text(40, y + 31, label, 15, '#0f2a3d').setOrigin(0, 0.5).setAlpha(0);
     const v = this.text(320, y + 31, '0', 30, '#d9570a').setOrigin(1, 0.5).setAlpha(0);
     this.tweens.add({ targets: [g, l, v], alpha: 1, delay, duration: 220 });
     this.tweens.addCounter({ from: 0, to, delay: delay + 100, duration: 900, ease: 'Cubic.easeOut', onUpdate: (tw) => v.setText(Math.round(tw.getValue() ?? 0).toLocaleString('en-US')) });

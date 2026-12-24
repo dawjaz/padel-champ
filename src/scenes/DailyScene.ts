@@ -66,8 +66,8 @@ export class DailyScene extends Phaser.Scene {
     }
 
     // Tasks of the day (only career matches count).
-    themeText(this, 16, 262, 'TODAY\'S TASKS', { size: 16, font: 'display', origin: [0, 0.5] });
-    themeText(this, WIDTH - 16, 262, 'CAREER MATCHES ONLY', { size: 10, color: TC.sub, font: 'display', origin: [1, 0.5] });
+    themeText(this, 16, 262, 'TODAY\'S TASKS', { color: TC.onBg, size: 16, font: 'display', origin: [0, 0.5] });
+    themeText(this, WIDTH - 16, 262, 'CAREER MATCHES ONLY', { size: 10, color: TC.onBgSub, font: 'display', origin: [1, 0.5] });
     taskViews(daily, today).forEach((v, i) => {
       const y = 280 + i * 76;
       const card = this.add.graphics().setPosition(12, y);

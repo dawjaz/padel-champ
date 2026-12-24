@@ -37,7 +37,7 @@ export class NameEditScene extends Phaser.Scene {
     screenHeader(this, 'Name', { onBack: () => this.scene.start(this.back) });
     this.texts = {} as Record<Field, Phaser.GameObjects.Text>;
     this.frames = {} as Record<Field, Phaser.GameObjects.Graphics>;
-    const fields: [Field, string, number][] = [['name', 'NAME', 76], ['nick', 'NICKNAME', 140]];
+    const fields: [Field, string, number][] = [['name', 'NAME', 72], ['nick', 'NICKNAME', 140]];
     for (const [f, label, y] of fields) {
       this.frames[f] = this.add.graphics().setPosition(30, y);
       themeText(this, 44, y + 12, label, { size: 11, color: TC.sub, origin: [0, 0.5] });
@@ -103,7 +103,7 @@ export class NameEditScene extends Phaser.Scene {
       const g = this.frames[f];
       g.clear();
       drawCard(g, 300, 60, { radius: 14, shadow: 3, stroke: on ? TC.orange : TC.navy });
-      this.texts[f].setText(this.values[f].toUpperCase() + (on && this.cursorOn && !this.fresh[f] ? '|' : ' ')).setColor(on && this.fresh[f] ? '#d93f00' : '#0b2a5b');
+      this.texts[f].setText(this.values[f].toUpperCase() + (on && this.cursorOn && !this.fresh[f] ? '|' : ' ')).setColor(on && this.fresh[f] ? '#d93f00' : '#0f2a3d');
     }
   }
 

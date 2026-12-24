@@ -27,7 +27,7 @@ export class CampScene extends Phaser.Scene {
     const c = campNow(p);
     screenHeader(this, 'Training Camp', { onBack: () => this.scene.start('CalendarScene'), coins: p.coins });
     const open = campOpen(p);
-    themeText(this, WIDTH / 2, 78, open ? T('WEEK {0}  ·  TRIES LEFT: {1}', p.career.week, c.triesLeft) : 'CLOSED WHILE A TOURNAMENT IS ON', { size: 13, color: open ? TC.navy : TC.sub, font: 'display' });
+    themeText(this, WIDTH / 2, 78, open ? T('WEEK {0}  ·  TRIES LEFT: {1}', p.career.week, c.triesLeft) : 'CLOSED WHILE A TOURNAMENT IS ON', { size: 13, color: open ? TC.onBg : TC.onBgSub, font: 'display' });
     // fragments towards a Gear Pack, total stars
     const g = this.add.graphics().setPosition(12, 92);
     drawCard(g, WIDTH - 130, 52, { radius: 12 });
@@ -67,7 +67,7 @@ export class CampScene extends Phaser.Scene {
       }, more ? 'blue' : 'secondary', 13);
       if (!more) b.text.setAlpha(0.6);
     }
-    themeText(this, WIDTH / 2, 612, 'Rewards: coins, basic boosts and Gear Pack fragments.', { size: 10, color: TC.sub });
+    themeText(this, WIDTH / 2, 612, 'Rewards: coins, basic boosts and Gear Pack fragments.', { size: 10, color: TC.onBgSub });
     this.time.delayedCall(250, () => showTip(this, 'camp'));
   }
 

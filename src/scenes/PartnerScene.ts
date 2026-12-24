@@ -151,14 +151,14 @@ export class PartnerScene extends Phaser.Scene {
 
     // Footer: page arrows and the action for the selected partner.
     const foot = add(this.add.graphics());
-    foot.fillStyle(TC.white, 1);
+    foot.fillStyle(TC.bgDeep, 1);
     foot.fillRect(0, 572, WIDTH, 68);
-    foot.fillStyle(TC.navy, 1);
-    foot.fillRect(0, 570, WIDTH, 3);
+    foot.fillStyle(TC.onBg, 0.16);
+    foot.fillRect(0, 570, WIDTH, 2);
     const prev = makeArrowButton(this, 30, 606, 'left', () => { this.page = (this.page + pages - 1) % pages; this.redraw(); });
     const next = makeArrowButton(this, 116, 606, 'right', () => { this.page = (this.page + 1) % pages; this.redraw(); });
     this.dyn.push(...prev.parts, ...next.parts);
-    text(73, 606, `${this.page + 1} / ${pages}`, 12, TC.navy);
+    text(73, 606, `${this.page + 1} / ${pages}`, 12, TC.onBg);
     const def = PARTNERS.find((d) => d.id === this.sel) ?? PARTNERS[0];
     const owned = p.career.partners.includes(def.id);
     const chosen = p.career.partnerId === def.id;

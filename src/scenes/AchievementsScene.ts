@@ -29,7 +29,7 @@ export class AchievementsScene extends Phaser.Scene {
     const save = getSave();
     const prog = progressOf(save.stats, save.records, save.profile);
     screenHeader(this, 'Achievements', { onBack: () => this.scene.start('CupsScene', { from: this.from }), coins: save.profile.coins });
-    themeText(this, WIDTH / 2, 78, `${save.achievements.length} / ${ACHIEVEMENTS.length} UNLOCKED`, { size: 12, color: TC.sub, font: 'display' });
+    themeText(this, WIDTH / 2, 78, `${save.achievements.length} / ${ACHIEVEMENTS.length} UNLOCKED`, { size: 12, color: TC.onBgSub, font: 'display' });
     const pages = Math.ceil(ACHIEVEMENTS.length / PER_PAGE);
     ACHIEVEMENTS.slice(this.page * PER_PAGE, (this.page + 1) * PER_PAGE).forEach((a, i) => {
       const y = 96 + i * 66;
@@ -61,7 +61,7 @@ export class AchievementsScene extends Phaser.Scene {
       themeText(this, WIDTH - 24, y + 38, `+${a.coins} COINS`, { size: 10, color: TC.orange, origin: [1, 0.5] });
     });
     makeArrowButton(this, 40, 610, 'left', () => { this.page = (this.page + pages - 1) % pages; this.render(); });
-    themeText(this, 90, 610, `${this.page + 1}/${pages}`, { size: 13, color: TC.navy, font: 'display' });
+    themeText(this, 90, 610, `${this.page + 1}/${pages}`, { size: 13, color: TC.onBg, font: 'display' });
     makeArrowButton(this, 140, 610, 'right', () => { this.page = (this.page + 1) % pages; this.render(); });
   }
 }

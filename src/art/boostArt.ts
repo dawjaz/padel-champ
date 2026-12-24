@@ -5,7 +5,7 @@ import type Phaser from 'phaser';
  * a bottle of isotonic drink, an energy gel sachet, a roll of grip tape, a tube of fresh balls.
  */
 export function drawBoostIcon(g: Phaser.GameObjects.Graphics, id: string, cx: number, cy: number): void {
-  const navy = 0x0b2a5b;
+  const navy = 0x0f2a3d;
   switch (id) {
     case 'isotonic': {
       g.fillStyle(0x2f9bff, 1).fillRoundedRect(cx - 6, cy - 6, 12, 16, 3);

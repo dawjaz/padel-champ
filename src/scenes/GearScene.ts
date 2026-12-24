@@ -14,7 +14,7 @@ import { tournamentActive } from '../career/careerFlow';
 import { getSave, updateSave } from '../save';
 import { applyLightScreen, drawCard, drawStage, screenHeader, TC, themeText } from '../theme';
 
-const RARITY_COLOR: Record<string, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
+const RARITY_COLOR: Record<string, number> = { common: 0x66768a, rare: 0x2f7fe0, epic: 0x9b3df0, legendary: 0xf2a900 };
 const SHORT: Record<string, string> = { power: 'POW', spin: 'SPIN', technique: 'TECH', accuracy: 'ACC', stamina: 'STA', speed: 'SPD', defense: 'DEF' };
 
 const bonusText = (b: Partial<Record<string, number>>): string =>
@@ -101,8 +101,8 @@ export class GearScene extends Phaser.Scene {
     STAT_KEYS.forEach((k, i) => {
       const y = 186 + i * 17;
       const delta = after[k] - now[k];
-      this.label(88, y, SHORT[k], 11, TC.sub, 0);
-      this.label(150, y, String(after[k]), 12, delta > 0 ? TC.green : delta < 0 ? TC.orange : TC.navy, 1, true);
+      this.label(88, y, SHORT[k], 11, TC.onBgSub, 0);
+      this.label(150, y, String(after[k]), 12, delta > 0 ? TC.onBgGreen : delta < 0 ? TC.onBgOrange : TC.onBg, 1, true);
       if (preview) {
         this.label(160, y, delta === 0 ? '' : `${delta > 0 ? '+' : ''}${delta}`, 11, delta > 0 ? TC.green : TC.orange, 0);
       } else if (after[k] > statValue(p, k)) {
@@ -119,7 +119,7 @@ export class GearScene extends Phaser.Scene {
     const set = setBonusOf(shown);
     if (preview && selItem) this.label(WIDTH / 2, 308, T('TRYING ON: {0}', selItem.name.toUpperCase()), 10, TC.blue).setWordWrapWidth(210).setAlign('center');
     else if (set && set.stats.length > 0) this.label(WIDTH / 2, 308, T('{0} SET {1}/5 (INCLUDED)', set.brand.name.toUpperCase(), set.pieces), 10, TC.blue);
-    else if (!Object.values(inv.equipped).some(Boolean)) this.label(WIDTH / 2, 308, 'NOTHING EQUIPPED', 10, TC.sub);
+    else if (!Object.values(inv.equipped).some(Boolean)) this.label(WIDTH / 2, 308, 'NOTHING EQUIPPED', 10, TC.onBgSub);
     SLOTS.forEach((s, i) => {
       const left = i < 3;
       const x = left ? 10 : WIDTH - 76;

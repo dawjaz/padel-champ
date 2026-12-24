@@ -39,7 +39,7 @@ export class RewardsScene extends Phaser.Scene {
     drawStage(this, WIDTH / 2, 150, 84);
     addToon(this, WIDTH / 2, 226, 156, heroLook(p), 'front');
 
-    const section = (y: number, title: string): void => void themeText(this, 16, y, title, { size: 13, font: 'display', color: TC.navy, origin: [0, 0.5] });
+    const section = (y: number, title: string): void => void themeText(this, 16, y, title, { size: 13, font: 'display', color: TC.onBg, origin: [0, 0.5] });
     const row = (y: number, name: string, how: string, open: boolean, on: boolean, pick: () => void): void => {
       const g = this.add.graphics().setPosition(12, y);
       drawCard(g, WIDTH - 24, 44, { radius: 12, stroke: on ? TC.orange : TC.navy, fill: on ? 0xfff3d6 : TC.white, shadow: 2 });
@@ -72,7 +72,7 @@ export class RewardsScene extends Phaser.Scene {
       themeText(this, x, 490, open ? name : done(`${name} ?`), { size: 10, color: open ? TC.navy : TC.sub });
       if (open) this.add.zone(x, 475, 60, 62).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.wear({ headband: id }));
     });
-    themeText(this, WIDTH / 2, 520, 'A headband for the first title of PT Rise, Bronze, Silver and Gold', { size: 10, color: TC.sub });
+    themeText(this, WIDTH / 2, 520, 'A headband for the first title of PT Rise, Bronze, Silver and Gold', { size: 10, color: TC.onBgSub });
 
     section(548, 'CELEBRATION');
     const g = this.add.graphics().setPosition(12, 562);

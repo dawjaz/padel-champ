@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARENA_MARGIN, campView, courtShift, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
+import { ARENA_MARGIN, CAMP_PANEL, campView, courtShift, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
 import { project, setCameraView } from './art/camera';
 import { COURT_THEMES } from './art/hd/courtThemes';
 
@@ -43,7 +43,7 @@ describe('match view', () => {
 
   it('keeps the camp court over its panel', () => {
     setCameraView(campView());
-    expect(project(0, 20).y).toBeLessThan(392);
+    expect(project(0, 20).y).toBeLessThan(CAMP_PANEL);
     expect(project(5, 20).x).toBeLessThanOrEqual(360);
   });
 });

@@ -56,13 +56,13 @@ export class CupsScene extends Phaser.Scene {
     const shelf = save.profile.cups;
     screenHeader(this, 'Trophies', { onBack: () => this.scene.start(this.from), coins: save.profile.coins });
     const silvers = CUPS.filter((c) => (shelf[c.id]?.silver ?? 0) > 0 && !(shelf[c.id]?.gold > 0)).length;
-    themeText(this, WIDTH / 2, 76, T('{0} / {1} GOLD   ·   {2} SILVER', goldCount(shelf), CUPS.length, silvers), { size: 12, color: TC.sub, font: 'display' });
+    themeText(this, WIDTH / 2, 76, T('{0} / {1} GOLD   ·   {2} SILVER', goldCount(shelf), CUPS.length, silvers), { size: 12, color: TC.onBgSub, font: 'display' });
     if (this.mode === 'cups') this.renderCups();
     else if (this.mode === 'seasons') this.renderSeasons();
     else this.renderSets();
     const pages = this.pageCount();
     makeArrowButton(this, 36, 614, 'left', () => { this.page = (this.page + pages - 1) % pages; this.selected = null; this.render(); });
-    themeText(this, 76, 614, `${this.page + 1}/${pages}`, { size: 12, color: TC.navy, font: 'display' });
+    themeText(this, 76, 614, `${this.page + 1}/${pages}`, { size: 12, color: TC.onBg, font: 'display' });
     makeArrowButton(this, 116, 614, 'right', () => { this.page = (this.page + 1) % pages; this.selected = null; this.render(); });
     makeThemeButton(this, 202, 614, 84, 36, MODE_LABEL[this.mode], () => { this.mode = NEXT_MODE[this.mode]; this.page = 0; this.selected = null; this.render(); }, 'blue', 13);
     makeThemeButton(this, 300, 614, 96, 36, 'ACHIEVEMENTS', () => this.scene.start('AchievementsScene', { from: this.from }), 'secondary', 9);
@@ -118,8 +118,8 @@ export class CupsScene extends Phaser.Scene {
         g.lineStyle(2, 0xffffff, metal ? 0.6 : 0.2).strokeCircle(cx, 36, 22);
         drawIcon(g, 'trophy', cx, 36, 28, metal ? TC.navy : TC.sub);
       });
-      themeText(this, x + CELL_W / 2, y + 76, T('SEASON {0}', n), { size: 10, color: rec ? TC.navy : TC.sub, font: 'display' });
-      themeText(this, x + CELL_W / 2, y + 88, rec ? T('#{0} IN THE WORLD', rec.place) : n === current ? 'IN PROGRESS' : 'TO PLAY', { size: 8, color: rec ? TC.orange : TC.sub });
+      themeText(this, x + CELL_W / 2, y + 73, T('SEASON {0}', n), { size: 10, color: rec ? TC.navy : TC.sub, font: 'display' });
+      themeText(this, x + CELL_W / 2, y + 84, rec ? T('#{0} IN THE WORLD', rec.place) : n === current ? 'IN PROGRESS' : 'TO PLAY', { size: 8, color: rec ? TC.orange : TC.sub });
       this.add.zone(x + 3, y, CELL_W - 6, CELL_H - 6).setOrigin(0, 0).setInteractive({ useHandCursor: true }).on('pointerup', () => {
         this.selectedSeason = this.selectedSeason === n ? null : n;
         this.render();
@@ -127,7 +127,7 @@ export class CupsScene extends Phaser.Scene {
     }
     const rec = done.find((s) => s.season === this.selectedSeason);
     const g = this.add.graphics().setPosition(12, 500);
-    drawCard(g, WIDTH - 24, 96, { radius: 14 });
+    drawCard(g, WIDTH - 24, 90, { radius: 14 });
     if (!rec) {
       themeText(this, WIDTH / 2, 548, done.length ? 'TAP A TROPHY FOR DETAILS' : 'FINISH A SEASON (24 WEEKS) TO WIN THE FIRST ONE', { size: 12, color: TC.sub, font: 'display', wrap: WIDTH - 48 });
       return;
@@ -140,7 +140,7 @@ export class CupsScene extends Phaser.Scene {
   private renderInfo(cup: Cup | undefined): void {
     const rec = cup ? getSave().profile.cups[cup.id] : undefined;
     const g = this.add.graphics().setPosition(12, 500);
-    drawCard(g, WIDTH - 24, 96, { radius: 14 });
+    drawCard(g, WIDTH - 24, 90, { radius: 14 });
     if (!cup) {
       themeText(this, WIDTH / 2, 524, 'TAP A CUP FOR DETAILS', { size: 12, color: TC.sub, font: 'display' });
       makeThemeButton(this, WIDTH / 2, 566, 220, 38, 'TITLE REWARDS', () => this.scene.start('RewardsScene', { from: this.from }), 'primary', 15);

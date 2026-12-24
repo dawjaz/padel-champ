@@ -59,7 +59,7 @@ export class RankingScene extends Phaser.Scene {
         this.tab = t.id;
         this.redraw();
       }, this.tab === t.id ? 'primary' : 'blue', 11);
-      if (locked) b.text.setAlpha(0.6);
+      if (locked) b.text.setAlpha(0.8);
       this.dyn.push(...b.parts);
     });
 
@@ -75,19 +75,19 @@ export class RankingScene extends Phaser.Scene {
     const partner = partnerById(c.partnerId);
     const me = `${save.profile.name.toUpperCase()} / ${(partner?.name ?? 'PARTNER').toUpperCase()}`;
     const all = worldRanking(c, me);
-    add(themeText(this, 16, 134, T('SEASON {0}   WEEK {1}/{2}', c.season, c.week, WEEKS), { size: 13, font: 'display', origin: [0, 0.5] }));
-    add(themeText(this, WIDTH - 16, 134, T('YOUR PLACE  #{0}', positionOf(c)), { size: 13, color: TC.orange, font: 'display', origin: [1, 0.5] }));
+    add(themeText(this, 16, 134, T('SEASON {0}   WEEK {1}/{2}', c.season, c.week, WEEKS), { color: TC.onBg, size: 13, font: 'display', origin: [0, 0.5] }));
+    add(themeText(this, WIDTH - 16, 134, T('YOUR PLACE  #{0}', positionOf(c)), { size: 13, color: TC.onBgOrange, font: 'display', origin: [1, 0.5] }));
     let y = 152;
     for (const r of visibleRows(all, 8)) {
       if (r === null) {
-        add(themeText(this, WIDTH / 2, y + 10, '. . .', { size: 14, color: TC.sub, font: 'display' }));
+        add(themeText(this, WIDTH / 2, y + 10, '. . .', { size: 14, color: TC.onBgSub, font: 'display' }));
         y += 24;
         continue;
       }
       this.row(add, y, r);
       y += 40;
     }
-    add(themeText(this, WIDTH / 2, 612, T('{0} PAIRS. HALF OF THE POINTS CARRY OVER TO THE NEXT SEASON.', all.length), { size: 10, color: TC.sub, font: 'display' }));
+    add(themeText(this, WIDTH / 2, 612, T('{0} PAIRS. HALF OF THE POINTS CARRY OVER TO THE NEXT SEASON.', all.length), { size: 10, color: TC.onBgSub, font: 'display' }));
   }
 
   private row(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T, y: number, r: RankRow): void {
@@ -110,15 +110,15 @@ export class RankingScene extends Phaser.Scene {
       add(themeText(this, WIDTH - 24, y + 16, r.value, { size: 14, font: 'display', origin: [1, 0.5] }));
       y += 36;
     }
-    add(themeText(this, WIDTH / 2, 624, 'CAREER MATCHES ONLY. SPARRING DOES NOT COUNT.', { size: 10, color: TC.sub, font: 'display' }));
+    add(themeText(this, WIDTH / 2, 624, 'CAREER MATCHES ONLY. SPARRING DOES NOT COUNT.', { size: 10, color: TC.onBgSub, font: 'display' }));
   }
 
   /** The finished seasons: the final place in the world, the points and what he won. */
   private seasons(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
     const list = [...getSave().profile.career.seasons].reverse();
     if (list.length === 0) {
-      add(themeText(this, WIDTH / 2, 260, 'NO SEASON FINISHED YET', { size: 16, color: TC.orange, font: 'display' }));
-      add(themeText(this, WIDTH / 2, 310, 'A season is 24 weeks. When it ends you get\nyour final place in the world and a reward.', { size: 12, color: TC.sub, align: 'center' }).setLineSpacing(4));
+      add(themeText(this, WIDTH / 2, 260, 'NO SEASON FINISHED YET', { size: 16, color: TC.onBgOrange, font: 'display' }));
+      add(themeText(this, WIDTH / 2, 310, 'A season is 24 weeks. When it ends you get\nyour final place in the world and a reward.', { size: 12, color: TC.onBgSub, align: 'center' }).setLineSpacing(4));
       return;
     }
     list.slice(0, 8).forEach((s, i) => {

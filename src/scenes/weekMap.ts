@@ -4,9 +4,9 @@ import { cityPosition, EUROPE_VIEW, landFor, placeLabels, projectLonLat, viewFor
 import { EVENTS, type CalendarEvent } from '../career/season';
 import { drawCard, TC, themeText } from '../theme';
 
-const OCEAN = 0xdcebfb;
-const LAND_FILL = 0xb9d2ee;
-const LAND_LINE = 0x8fb0d8;
+const OCEAN = 0xd3e9ee;
+const LAND_FILL = 0x8fbfca;
+const LAND_LINE = 0x5f9aa8;
 export const hexOf = (css: string): number => parseInt(css.slice(1), 16);
 /** The colour of a tournament's court (its dot on the map and its swatch in lists). */
 export const courtColour = (city: string): number => hexOf(COURT_THEMES[themeIdOfCity(city)].top);

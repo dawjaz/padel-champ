@@ -287,6 +287,8 @@ export class MatchScene extends Phaser.Scene {
   private banner: Phaser.GameObjects.GameObject[] = [];
   private cam = { zoom: 1, pan: 0, y: 0, rise: 0, punch: 0 };
   private aiming = false;
+  /** A special shot's cut-in is on the screen. */
+  private cutIn = false;
   private ribbon!: Phaser.GameObjects.Graphics;
 
   /**
@@ -336,6 +338,7 @@ export class MatchScene extends Phaser.Scene {
     this.quiet = 0;
     this.banner = [];
     this.aiming = false;
+    this.cutIn = false;
     this.headSpots = null;
     const profile = getSave().profile;
     // The boost chosen before a tournament match boosts that match only and is used up when it starts.
@@ -695,13 +698,13 @@ export class MatchScene extends Phaser.Scene {
         }
       }
     }
-    const top = this.dock.y;
+    const top = this.menu.length > 0 ? Math.min(this.dock.y, this.dockTop) : this.dock.y;
     const bannerOn = this.banner.length > 0;
     for (const b of boxes) {
       // where the box is on the screen
       const y0 = (b.y - cam.midPoint.y) * z + this.L.h / 2;
       const y1 = y0 + b.h * z;
-      const hidden = y1 > top - 2 || y0 < this.L.hudBottom + (bannerOn ? 84 : 20) || (this.quiet > 0 && y1 > this.L.bottom - 112);
+      const hidden = this.cutIn || (this.quiet > 0 && b.v.player.id === this.activeId) || y1 > top - 2 || y0 < this.L.hudBottom + (bannerOn ? 84 : 20) || (this.quiet > 0 && y1 > this.L.bottom - 112);
       b.v.label.setPosition(b.x, b.y).setVisible(!hidden);
       b.v.bar.setVisible(!hidden);
       this.drawGutsBar(b.v, b.x, b.y + 17);
@@ -1551,6 +1554,8 @@ export class MatchScene extends Phaser.Scene {
 
   private moveDock(open: boolean): void {
     this.tweens.killTweensOf(this.dock);
+    // it comes up the last bit only, so that the buttons never stand on the bare court
+    if (open) this.dock.setY(Math.min(this.dock.y, this.dockTop + 26));
     this.tweens.add({ targets: this.dock, y: open ? this.dockTop : this.L.h + 4, duration: open ? 190 : 150, ease: open ? 'Cubic.easeOut' : 'Quad.easeIn' });
   }
 
@@ -2631,6 +2636,7 @@ export class MatchScene extends Phaser.Scene {
    */
   private specialCutIn(player: PlayerDef, shot: ShotDef, done: () => void): void {
     this.clearBanner();
+    this.cutIn = true;
     const v = this.views[player.id];
     // he winds up for it (the cut-in shows his live picture): the racket over the head for an overhead, back for a drop shot
     const overhead = ['smash_x4', 'smash_x3', 'vibora', 'bandeja'].includes(baseId(shot));
@@ -2667,19 +2673,19 @@ export class MatchScene extends Phaser.Scene {
       .text(WIDTH - 18, y0 + 46, player.name.toUpperCase(), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '16px', color: '#ffffff' })
       .setOrigin(1, 0.5)
       .setDepth(9804)
-      .setStroke('#0b2a5b', 5)
+      .setStroke('#0f2a3d', 5)
       .setAlpha(0);
     const name = this.add
       .text(WIDTH - 14, y0 + 92, `${shot.name.toUpperCase()}!`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '34px', color: '#ffffff', align: 'right' })
       .setOrigin(1, 0.5)
       .setDepth(9804)
-      .setStroke('#0b2a5b', 8)
+      .setStroke('#0f2a3d', 8)
       .setScale(1.6)
       .setAlpha(0);
     if (name.width * 1 > WIDTH - 150) name.setFontSize(26);
     objs.push(who, name);
     const tag = this.add
-      .text(WIDTH - 18, y0 + 130, 'SPECIAL SHOT', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: '#0b2a5b' })
+      .text(WIDTH - 18, y0 + 130, 'SPECIAL SHOT', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: '#0f2a3d' })
       .setOrigin(1, 0.5)
       .setDepth(9804)
       .setAlpha(0);
@@ -2705,6 +2711,7 @@ export class MatchScene extends Phaser.Scene {
         duration: 140,
         onComplete: () => {
           for (const o of objs) o.destroy();
+          this.cutIn = false;
           done();
         },
       });
@@ -2742,7 +2749,7 @@ export class MatchScene extends Phaser.Scene {
       .text(WIDTH / 2, this.L.bottom - 26, kind === 'serve' ? 'TOUCH WHEN THE RING\nCLOSES ON THE BALL' : 'TOUCH WHEN THE RING\nCLOSES ON THE BALL', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '15px', color: '#ffe066', align: 'center' })
       .setOrigin(0.5)
       .setDepth(9996)
-      .setStroke('#0b2a5b', 5);
+      .setStroke('#0f2a3d', 5);
     this.quiet++;
     const tap = this.add.zone(0, 0, WIDTH, this.L.h).setOrigin(0, 0).setDepth(9995).setInteractive();
     const t0 = this.time.now;
@@ -2767,7 +2774,7 @@ export class MatchScene extends Phaser.Scene {
         .text(WIDTH / 2, this.L.bottom - 58, grade, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: q >= 0.95 ? '26px' : '20px', color: q >= 0.95 ? '#4ade80' : q >= 0.6 ? '#ffe066' : '#ff9a6a' })
         .setOrigin(0.5)
         .setDepth(9997)
-        .setStroke('#0b2a5b', 5);
+        .setStroke('#0f2a3d', 5);
       if (q >= 0.95) buzz('medium');
       this.tweens.add({ targets: t, scale: { from: 1.35, to: 1 }, duration: 160, ease: 'Back.easeOut' });
       this.tweens.add({ targets: t, alpha: 0, delay: 450, duration: 450, onComplete: () => t.destroy() });
@@ -3347,14 +3354,14 @@ export class MatchScene extends Phaser.Scene {
     this.quiet++;
     const base = this.add.graphics().setDepth(9990);
     base.fillStyle(0xff8a1a, 1).fillRoundedRect(bx - 120, by - 34, 240, 68, 18);
-    base.lineStyle(4, 0x0b2a5b, 1).strokeRoundedRect(bx - 120, by - 34, 240, 68, 18);
+    base.lineStyle(4, 0x0f2a3d, 1).strokeRoundedRect(bx - 120, by - 34, 240, 68, 18);
     const label = this.add
       .text(bx, by - 6, 'RUN OUT!', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '30px', color: '#ffffff' })
       .setOrigin(0.5)
       .setDepth(9991)
-      .setStroke('#0b2a5b', 5);
+      .setStroke('#0f2a3d', 5);
     const sub2 = this.add
-      .text(bx, by + 22, `chase it outside  [${RUN_OUT_COST} G]`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: '#0b2a5b' })
+      .text(bx, by + 22, `chase it outside  [${RUN_OUT_COST} G]`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '12px', color: '#0f2a3d' })
       .setOrigin(0.5)
       .setDepth(9991);
     const bar = this.add.graphics().setDepth(9991);
@@ -3375,7 +3382,7 @@ export class MatchScene extends Phaser.Scene {
       callback: () => {
         const el = this.time.now - t0;
         const left = 1 - el / window;
-        bar.clear().fillStyle(0x0b2a5b, 0.85).fillRect(bx - 110, by + 38, 220 * Math.max(0, left), 5);
+        bar.clear().fillStyle(0x0f2a3d, 0.85).fillRect(bx - 110, by + 38, 220 * Math.max(0, left), 5);
         // the ball hangs, a ring pulses round it
         const p = project(hangX, hangZ, hangH);
         const k = 0.5 + 0.5 * Math.sin(el / 120);
@@ -3429,14 +3436,14 @@ export class MatchScene extends Phaser.Scene {
       { mode: 'door', x: WIDTH / 2 + 84, title: 'DOOR', sub: `flat · ${door.window >= 0.6 ? 'wide' : 'narrow'} angle`, on: true },
     ];
     bag.push(
-      this.add.text(WIDTH / 2, y - 48, T('HOW DO YOU PLAY IT?'), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '14px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0b2a5b', 4),
+      this.add.text(WIDTH / 2, y - 48, T('HOW DO YOU PLAY IT?'), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '14px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0f2a3d', 4),
     );
     for (const it of items) {
       const g = this.add.graphics().setDepth(9990);
       g.fillStyle(0xff8a1a, 1).fillRoundedRect(it.x - 76, y - 30, 152, 60, 14);
-      g.lineStyle(4, 0x0b2a5b, 1).strokeRoundedRect(it.x - 76, y - 30, 152, 60, 14);
-      const t1 = this.add.text(it.x, y - 8, T(it.title), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '24px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0b2a5b', 5);
-      const t2 = this.add.text(it.x, y + 18, T(it.sub), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#0b2a5b' }).setOrigin(0.5).setDepth(9991);
+      g.lineStyle(4, 0x0f2a3d, 1).strokeRoundedRect(it.x - 76, y - 30, 152, 60, 14);
+      const t1 = this.add.text(it.x, y - 8, T(it.title), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '24px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0f2a3d', 5);
+      const t2 = this.add.text(it.x, y + 18, T(it.sub), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#0f2a3d' }).setOrigin(0.5).setDepth(9991);
       const z = this.add.zone(it.x - 78, y - 32, 156, 64).setOrigin(0, 0).setDepth(9992).setInteractive({ useHandCursor: true });
       z.on('pointerdown', () => {
         sfx('select');
@@ -3450,7 +3457,7 @@ export class MatchScene extends Phaser.Scene {
     const tick = this.time.addEvent({
       delay: 16,
       loop: true,
-      callback: () => bar.clear().fillStyle(0x0b2a5b, 0.85).fillRect(WIDTH / 2 - 110, y + 38, 220 * Math.max(0, 1 - (this.time.now - t0) / CHOICE_MS), 5),
+      callback: () => bar.clear().fillStyle(0x0f2a3d, 0.85).fillRect(WIDTH / 2 - 110, y + 38, 220 * Math.max(0, 1 - (this.time.now - t0) / CHOICE_MS), 5),
     });
     const timer = this.time.delayedCall(CHOICE_MS, () => finish('lob'));
   }

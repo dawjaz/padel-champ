@@ -43,7 +43,7 @@ export class SettingsScene extends Phaser.Scene {
         b.text.setText(label());
       }, 'blue', 19);
       if (note) {
-        themeText(this, WIDTH / 2, y + BTN / 2 + 8, note, { size: 10, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+        themeText(this, WIDTH / 2, y + BTN / 2 + 8, note, { size: 10, color: TC.onBgSub, align: 'center' }).setOrigin(0.5, 0);
         y += gapAfter(note.split('\n').length) + BTN / 2;
       } else y += BTN + GAP;
     };
@@ -53,10 +53,7 @@ export class SettingsScene extends Phaser.Scene {
       const b = makeThemeButton(this, WIDTH / 2 + (i === 0 ? -66 : 66), y, 128, BTN, label(), () => {
         toggle();
         b.text.setText(label());
-        fit();
       }, 'blue', 14);
-      const fit = (): void => void b.text.setScale(1).setScale(Math.min(1, 116 / b.text.width));
-      fit();
     };
     half(0, () => pair('SOUND', getSave().settings.sound ? 'ON' : 'OFF'), () => updateSave((d) => ({ ...d, settings: { ...d.settings, sound: !d.settings.sound } })));
     half(1, () => pair('VIBRATION', getSave().settings.vibration ? 'ON' : 'OFF'), () => {
@@ -86,7 +83,7 @@ export class SettingsScene extends Phaser.Scene {
     const cutNames = { full: 'FULL', short: 'SHORT', off: 'OFF' } as const;
     half(0, () => pair('CUTSCENES', cutNames[getSave().settings.cutscenes]), () => updateSave((d) => ({ ...d, settings: { ...d.settings, cutscenes: d.settings.cutscenes === 'full' ? 'short' : d.settings.cutscenes === 'short' ? 'off' : 'full' } })));
     half(1, () => pair('CAMERA', getSave().settings.camera === 'calm' ? 'CALM' : 'LIVE'), () => updateSave((d) => ({ ...d, settings: { ...d.settings, camera: d.settings.camera === 'calm' ? 'live' : 'calm' } })));
-    themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Cutscenes: the scenes between events.\nCamera, calm: no zoom and no shaking.', { size: 10, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+    themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Cutscenes: the scenes between events.\nCamera, calm: no zoom and no shaking.', { size: 10, color: TC.onBgSub, align: 'center' }).setOrigin(0.5, 0);
     y += gapAfter(2) + BTN / 2;
 
     // HOW TO PLAY (the list of lessons) and the switch for the tips that pop up during play, side by side
@@ -131,15 +128,15 @@ export class SettingsScene extends Phaser.Scene {
       resetSave();
       armed = false;
       reset.text.setText(T('SAVE RESET'));
-      reset.text.setColor('#0b2a5b');
+      reset.text.setColor('#0f2a3d');
     }, 'secondary', 20);
     // (no room for the note under the debug rows)
-    if (!DEBUG) themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Reset clears your progress,\nmatch stats and settings.', { size: 12, color: TC.sub, align: 'center' }).setOrigin(0.5, 0);
+    if (!DEBUG) themeText(this, WIDTH / 2, y + BTN / 2 + 8, 'Reset clears your progress,\nmatch stats and settings.', { size: 12, color: TC.onBgSub, align: 'center' }).setOrigin(0.5, 0);
 
     // Social accounts: a row of brand icons at the bottom; a tap opens the profile in the browser / the platform's app.
     const ICON = 40;
     const iconY = HEIGHT - 34;
-    if (!DEBUG) themeText(this, WIDTH / 2, iconY - ICON / 2 - 8, 'FOLLOW PORTRES', { size: 11, color: TC.sub, align: 'center' }).setOrigin(0.5, 1);
+    if (!DEBUG) themeText(this, WIDTH / 2, iconY - ICON / 2 - 8, 'FOLLOW PORTRES', { size: 11, color: TC.onBgSub, align: 'center' }).setOrigin(0.5, 1);
     SOCIAL_LINKS.forEach((s, i) => {
       const x = WIDTH / 2 + (i - (SOCIAL_LINKS.length - 1) / 2) * (ICON + 18);
       const icon = this.add.image(x, iconY, s.key).setDisplaySize(ICON, ICON);

@@ -52,8 +52,8 @@ export class MapScene extends Phaser.Scene {
     };
     arrow(44, '<', this.week - 1);
     arrow(WIDTH - 44, '>', this.week + 1);
-    add(themeText(this, WIDTH / 2, 298, T('WEEK {0}/{1}', this.week, WEEKS), { size: 17, font: 'display' }));
-    add(themeText(this, WIDTH / 2, 318, this.week === now ? 'THIS WEEK' : this.week < now ? 'ALREADY PLAYED' : T('IN {0} WEEK{1}', this.week - now, this.week - now === 1 ? '' : 'S'), { size: 11, color: this.week === now ? TC.orange : TC.sub, font: 'display' }));
+    add(themeText(this, WIDTH / 2, 298, T('WEEK {0}/{1}', this.week, WEEKS), { color: TC.onBg, size: 17, font: 'display' }));
+    add(themeText(this, WIDTH / 2, 318, this.week === now ? 'THIS WEEK' : this.week < now ? 'ALREADY PLAYED' : T('IN {0} WEEK{1}', this.week - now, this.week - now === 1 ? '' : 'S'), { size: 11, color: this.week === now ? TC.onBgOrange : TC.onBgSub, font: 'display' }));
 
     // The tournaments of the week as a list. Weeks with five or six of them get flatter cards, so the last one stays above the footer.
     const step = Math.min(58, Math.floor(262 / Math.max(1, events.length)));
@@ -82,6 +82,6 @@ export class MapScene extends Phaser.Scene {
       drawCoin(coin, fee.x + fee.width + 11, y + line2, 8);
     });
 
-    add(themeText(this, WIDTH / 2, 618, 'THE DOT COLOUR IS THE COLOUR OF THE COURT THERE', { size: 10, color: TC.sub, font: 'display' }));
+    add(themeText(this, WIDTH / 2, 618, 'THE DOT COLOUR IS THE COLOUR OF THE COURT THERE', { size: 10, color: TC.onBgSub, font: 'display' }));
   }
 }
