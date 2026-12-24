@@ -22,7 +22,7 @@ import { NET_Z } from '../game/court';
 import type { PlayerDef, ShotDef } from '../game/types';
 import { getSave, updateSave } from '../save';
 import { applyHd } from '../hd';
-import { impactSound, sfx } from '../audio';
+import { audioLeadMs, impactSound, sfx } from '../audio';
 import { DISPLAY, makeThemeButton, TC, themeText } from '../theme';
 import { eventStamp, touchTime } from '../touchTime';
 
@@ -609,6 +609,8 @@ export class MinigameScene extends Phaser.Scene {
   private playFlight(f: Flight, onEvent: (kind: string) => void, done: () => void): void {
     const ms = flightDuration(f);
     const seen = new Set<number>();
+    const heard = new Set<number>();
+    const early = ms > 0 ? (audioLeadMs() / ms) * f.duration : 0;   // the glass is started early, so it is heard with the picture
     this.ball.setVisible(true).setAlpha(1);
     this.ballShadow.setVisible(true);
     this.tweens.addCounter({
@@ -621,10 +623,13 @@ export class MinigameScene extends Phaser.Scene {
         this.placeBall(p.x, p.z, p.h);
         const t = u * f.duration;
         f.events.forEach((e, i) => {
+          if (e.kind === 'glass' && e.t <= t + early && !heard.has(i)) {
+            heard.add(i);
+            impactSound('glass', 0.5);
+          }
           if (e.t <= t && !seen.has(i)) {
             seen.add(i);
             onEvent(e.kind);
-            if (e.kind === 'glass') impactSound('glass', 0.5);
           }
         });
       },

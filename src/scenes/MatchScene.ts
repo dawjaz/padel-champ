@@ -246,6 +246,7 @@ export class MatchScene extends Phaser.Scene {
   /** Players who play the next ball after it has come off the back glass: they turn to it and hit side-on. */
   private activeId: string | null = null;
   private nearWall!: NearWall;
+  private serveHeard = false;
   private ballFloor: CourtPos = { x: 0, z: NET_Z };
   /** Height of the ball when it is played next (a lob arrives high, a chiquita low). */
   private ballH = HIT_HEIGHT_M;
@@ -841,6 +842,23 @@ export class MatchScene extends Phaser.Scene {
     else this.time.delayedCall(wait, () => this.impactSoundFor(e, path, meshMin));
   }
 
+  /**
+   * The picture of a racket contact whose sound has just been started: the stroke and the flash wait for the sound to come out of the
+   * device (`audioLeadMs`), so both are together. The stroke needs a moment to reach the ball, so it sets off a little before the flash.
+   */
+  private strike(lead: number, id: string, shot: ShotDef | null, aimDx: number, flash?: () => void): void {
+    const wait = Math.max(0, lead - 30);
+    if (wait < 8) this.swing(id, shot, aimDx);
+    else {
+      this.views[id].busyUntil = this.time.now + wait + 520;
+      this.time.delayedCall(wait, () => this.swing(id, shot, aimDx));
+    }
+    if (flash) {
+      if (lead < 8) flash();
+      else this.time.delayedCall(lead, flash);
+    }
+  }
+
   /** Dust where the ball bounces, a flash where it hits the glass or the net (the sound is scheduled separately, see `scheduleImpactSound`). */
   private impactFx(e: FlightEvent): void {
     const p = project(e.x, e.z, e.h);
@@ -954,7 +972,6 @@ export class MatchScene extends Phaser.Scene {
   }
 
   private powerSmashFx(): void {
-    powerSmashSound();
     buzz('heavy');
     this.cameras.main.flash(150, 255, 150, 60);
     this.shake(220, 0.006);
@@ -2212,7 +2229,7 @@ export class MatchScene extends Phaser.Scene {
     const receiver = TEAMS[other(st.servingSide)][st.receiverIdx];
     // the server drops the ball and strikes it after the bounce, then the receiver reads it
     if (!dropped) {
-      this.serveDrop(() => this.previewServe(shot, true));
+      this.serveDrop(shot, () => this.previewServe(shot, true));
       return;
     }
     const seed = Math.floor(Math.random() * 1e9);
@@ -2239,7 +2256,8 @@ export class MatchScene extends Phaser.Scene {
     const kmh = Math.round(shot.flight.speed * (probe.step.second ? SECOND_SERVE_SPEED : 1) * powerSpeedMul(server.stats.power) * 3.6);
 
     this.say(`${server.name}: ${shot.name}!`);
-    impactSound(hitKind(shot.id, true, shot.flight.speed), Math.max(0.15, Math.min(1, shot.flight.speed / 30)));
+    this.serveSound(shot);
+    this.serveHeard = false;
     this.swing(server.id, null, 0);
     const glassHit = flight.events.find((e) => e.kind === 'glass');
     const decisionMs = receiveDecisionMs(this.guts[receiver.id] ?? receiver.maxGuts, receiver.maxGuts);
@@ -2603,7 +2621,7 @@ export class MatchScene extends Phaser.Scene {
     }
     // every other serve (the opponents', your partner's, yours without the ring) is also dropped and struck after the bounce
     if (opts?.timing === undefined && opts?.from === undefined && opts?.dropped !== true) {
-      this.serveDrop(() => this.performServe(shot, receive, { ...opts, dropped: true }));
+      this.serveDrop(shot, () => this.performServe(shot, receive, { ...opts, dropped: true }));
       return;
     }
     const { state, step } = stepServe(TEAMS, st, shot, opts?.seed !== undefined ? seededRng(opts.seed) : Math.random, receive, false, opts?.timing);
@@ -2612,11 +2630,20 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** The serve without the ring: the ball is dropped, bounces and is struck between the knee and the hip, then `done` plays the shot. */
-  private serveDrop(done: () => void): void {
+  /** The hit of the serve, once per serve. */
+  private serveSound(shot: ShotDef): void {
+    if (this.serveHeard) return;
+    this.serveHeard = true;
+    impactSound(hitKind(shot.id, true, shot.flight.speed), Math.max(0.15, Math.min(1, shot.flight.speed / 30)));
+  }
+
+  private serveDrop(shot: ShotDef, done: () => void): void {
+    this.serveHeard = false;
+    const lead = audioLeadMs();
+    let dropHeard = false;
     const at = { ...this.ballFloor };
     const t0 = this.time.now;
     this.ball.setVisible(true);
-    let bounced = false;
     const tick = this.time.addEvent({
       delay: 16,
       loop: true,
@@ -2624,10 +2651,11 @@ export class MatchScene extends Phaser.Scene {
         const ms = this.time.now - t0;
         const h = serveBallH(Math.min(ms, SERVE_DUE_MS));
         this.setBall(at.x, at.z, h, false);
-        if (!bounced && ms >= DROP_MS) {
-          bounced = true;
+        if (!dropHeard && ms >= DROP_MS - lead) {
+          dropHeard = true;
           impactSound('floor', 0.22);   // the serve: a soft bounce on the turf before the hit
         }
+        if (ms >= SERVE_DUE_MS - lead) this.serveSound(shot);   // started early, heard as the racket meets the ball
         if (ms >= SERVE_DUE_MS) {
           tick.remove();
           this.ballH = Math.max(0.3, h);
@@ -2875,6 +2903,9 @@ export class MatchScene extends Phaser.Scene {
     const { flight, landX } = this.buildStepFlight(step, opts?.seed ?? Math.floor(Math.random() * 1e9), opts?.startH ?? this.ballH);
     const from = opts?.from ?? 0;
     const duration = flightDuration(flight);
+    // How long the sound of this contact takes to come out of the device: the stroke and the flash wait for it
+    // (a serve whose sound was started during the drop needs no wait; your own serve is struck when you touch, so it does)
+    const lead = from === 0 && !(step.kind === 'serve' && this.serveHeard) ? audioLeadMs() : 0;
     // The ball leaves the racket spinning: topspin / backspin about the horizontal axis, side spin about the vertical one.
     {
       const k = Math.min(flight.path.length - 1, 12);
@@ -2897,11 +2928,19 @@ export class MatchScene extends Phaser.Scene {
         if (won) this.showyWinner = true;
       }
       // A Powerful Smash has its own recording (hit, glass and all), played by powerSmashFx below.
-      if (!isPowerfulSmash(step)) impactSound(
-        hitKind(baseId(step.shot), step.kind === 'serve', step.shot.flight.speed),
+      if (step.kind === 'serve') {
+        this.serveSound(step.shot);
+        this.serveHeard = false;
+      } else if (!isPowerfulSmash(step)) impactSound(
+        hitKind(baseId(step.shot), false, step.shot.flight.speed),
         baseId(step.shot).startsWith('smash_') || step.shot.id === 'rulo' ? 1 : Math.max(0.15, Math.min(1, step.shot.flight.speed / 30)),
       );
-      this.swing(attacker.id, step.kind === 'serve' ? null : step.shot, landX - this.pos[attacker.id].x);
+      const power = step.kind === 'serve' ? 0.3 : Math.min(1, step.shot.flight.speed / 34 + (baseId(step.shot).startsWith('smash_') ? 0.4 : 0));
+      if (isPowerfulSmash(step)) powerSmashSound();
+      this.strike(lead, attacker.id, step.kind === 'serve' ? null : step.shot, landX - this.pos[attacker.id].x, () => {
+        if (isPowerfulSmash(step)) this.powerSmashFx();
+        this.hitFlash(attacker.id, power);
+      });
       // Split step: the pair that is about to receive the ball hops a little as the opponent hits it (not during a serve, nobody moves then).
       if (step.kind !== 'serve') {
         for (const q of TEAMS[other(step.side)]) {
@@ -2914,8 +2953,6 @@ export class MatchScene extends Phaser.Scene {
           });
         }
       }
-      if (isPowerfulSmash(step)) this.powerSmashFx();
-      this.hitFlash(attacker.id, step.kind === 'serve' ? 0.3 : Math.min(1, step.shot.flight.speed / 34 + (baseId(step.shot).startsWith('smash_') ? 0.4 : 0)));
     }
     // Por Cuatro (and a strong Por Tres) leave a mark where the ball hits the court.
     this.powerStyle = baseId(step.shot) === 'smash_x4' ? 'x4' : baseId(step.shot) === 'smash_x3' && (step.outcome === 'winner' || step.reboundBack === true) ? 'x3' : null;
@@ -3023,7 +3060,7 @@ export class MatchScene extends Phaser.Scene {
     const remain = duration * (hangU - from);
     this.movePlayers(targets, remain, undefined, endPose, endFacing);
     // Hit-stop: the ball stays on the racket for a moment at contact (not on a serve), so the contact reads.
-    const hold = from === 0 && step.kind !== 'serve' ? HIT_STOP + 60 : 0;
+    const hold = from !== 0 ? 0 : step.kind === 'serve' ? lead : Math.max(HIT_STOP + 60, lead + 70);
     for (const e of flight.events) {
       const at = flight.duration > 0 ? e.t / flight.duration : 0;
       if (at < from || at > hangU + 1e-6) continue;
@@ -3042,6 +3079,16 @@ export class MatchScene extends Phaser.Scene {
       }
     }
 
+    // What the ball touches right after the end of the flight comes too soon to start its sound early from there, so it is scheduled now.
+    const isOver = ['winner', 'ace', 'error', 'double-fault', 'fault'].includes(step.outcome);
+    // (not when the ball hangs at the wall first: the runner decides how long that takes)
+    const soonMs = isOver && !exit && hangU >= 1 ? audioLeadMs() : 0;
+    if (soonMs > 0) {
+      const c = buildCoast(flight, step.shot.flight.spin);
+      const cms = Math.min(3400, c.duration * TIME_SCALE * 1000);
+      if (c.duration > 0) for (const e of c.events) if ((e.t / c.duration) * cms < soonMs) this.scheduleImpactSound(hold + remain + (e.t / c.duration) * cms, e, c.path);
+    }
+
     /** The end of the flight: the ball falls, bounces and rolls on, and what happens next (the point goes on, or is over). */
     const settle = (): void => {
       this.powerStyle = null;
@@ -3049,8 +3096,7 @@ export class MatchScene extends Phaser.Scene {
       this.drawTrail();
       this.ballH = flight.hitH;
       // When the point is over the ball is not stopped: it falls, bounces and rolls on.
-      const over = ['winner', 'ace', 'error', 'double-fault', 'fault'].includes(step.outcome);
-      const coast = over ? this.playCoast(flight, step.shot.flight.spin) : { ms: 0, end: null };
+      const coast = isOver ? this.playCoast(flight, step.shot.flight.spin, soonMs) : { ms: 0, end: null };
       // A defender who has lost the point still runs after the ball until it has stopped.
       if (coast.end && !step.reboundBack && (step.outcome === 'winner' || step.outcome === 'ace')) this.chaseBall(defender.id, other(step.side), coast.end, coast.ms);
       this.afterStep(step, next, headline, coast.ms);
@@ -3094,13 +3140,14 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Lets the ball carry on freely after the flight: bounces, rolls, glass, outside the court. Returns its length in ms. */
-  private playCoast(flight: Flight, spin: number): { ms: number; end: CourtPos | null } {
+  /** `heardMs`: the sounds of the first so many ms have been scheduled already (see `playStep`). */
+  private playCoast(flight: Flight, spin: number, heardMs = 0): { ms: number; end: CourtPos | null } {
     const coast = buildCoast(flight, spin);
     if (coast.duration <= 0) return { ms: 0, end: null };
     const ms = Math.min(3400, coast.duration * TIME_SCALE * 1000);
     this.coastRunning = true;
     for (const e of coast.events) {
-      this.scheduleImpactSound((e.t / coast.duration) * ms, e, coast.path);
+      if ((e.t / coast.duration) * ms >= heardMs) this.scheduleImpactSound((e.t / coast.duration) * ms, e, coast.path);
       this.time.delayedCall((e.t / coast.duration) * ms, () => this.impactFx(e));
     }
     const asFlight: Flight = { ...flight, path: coast.path, duration: coast.duration };
@@ -3318,7 +3365,7 @@ export class MatchScene extends Phaser.Scene {
       this.announce('RUN OUT!', '#4ade80', useDoor ? `${runner.name} fires it through the door` : `${runner.name} gets it back`);
       this.say(useDoor ? `${runner.name} plays it flat through the door! The rally goes on, under heavy pressure.` : `${runner.name} gets it back from outside the court! The rally goes on.`);
       impactSound('hit_flat', 0.85);
-      this.swing(id, null);
+      this.strike(audioLeadMs(), id, null, 0);
       const from = { x: this.ballFloor.x, z: this.ballFloor.z, h: this.ballH };
       let state = r.state;
       let ms = 1500;
