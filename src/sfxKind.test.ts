@@ -1,3 +1,4 @@
+import { attackStart, leadMs } from './sfxKind';
 import { describe, expect, it } from 'vitest';
 import { hitKind, racketKind, wallSound } from './sfxKind';
 
@@ -56,5 +57,22 @@ describe('wallSound', () => {
     expect(wallSound('glass', 0.2).sample).toBe('glass_soft');
     expect(wallSound('glass', 0.5).sample).toBe('glass');
     expect(wallSound('glass', 0.7).sample).toBe('glass_hard');
+  });
+});
+
+describe('sound with the picture', () => {
+  it('skips the quiet before the blow, never the blow', () => {
+    const rate = 1000;
+    const d = new Float32Array(300).fill(0.01);
+    for (let i = 90; i < 200; i++) d[i] = 0.8;
+    expect(attackStart(d, rate)).toBeCloseTo(0.088);
+    expect(attackStart(new Float32Array(300).fill(0.5), rate)).toBe(0);
+    expect(attackStart(new Float32Array(300), rate)).toBe(0);
+  });
+  it('knows the delay of the device, or guesses a phone speaker', () => {
+    expect(leadMs(0.06, 0.01)).toBeCloseTo(78);
+    expect(leadMs(undefined, undefined)).toBeCloseTo(38);
+    expect(leadMs(0, 0.01)).toBeCloseTo(48);
+    expect(leadMs(0.6, 0)).toBe(250);
   });
 });

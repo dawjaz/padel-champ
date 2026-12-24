@@ -55,3 +55,23 @@ export function wallSound(kind: WallKind, power: number): WallSound {
   if (p < 0.3) return { sample: 'mesh_soft', volume: 0.25 + p, boost: 1 };
   return { sample: 'mesh', volume: 0.35 + 0.6 * p, boost: 1 };
 }
+
+/**
+ * How early (ms) a sound must be started to be heard with the picture: the device's own delay plus about half a frame of timer rounding.
+ * Some browsers do not report `outputLatency`; a phone's speaker then counts as 30 ms. Bluetooth headphones reach 200 ms and more.
+ */
+export function leadMs(outputLatency?: number, baseLatency?: number): number {
+  const out = outputLatency !== undefined && outputLatency > 0 ? outputLatency * 1000 : 30;
+  return Math.min(250, out + (baseLatency ?? 0) * 1000 + 8);
+}
+
+/** The start (s) of the blow in a recording: just before it first reaches a quarter of its peak (looked for in the first 0.4 s). */
+export function attackStart(data: ArrayLike<number>, rate: number): number {
+  const n = Math.min(data.length, Math.round(rate * 0.4));
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(data[i]));
+  if (peak === 0) return 0;
+  let i = 0;
+  while (Math.abs(data[i]) < peak * 0.25) i++;
+  return Math.max(0, i / rate - 0.002);
+}

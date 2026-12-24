@@ -78,8 +78,7 @@ export function audioContext(): AudioContext | null {
  */
 export function audioLeadMs(): number {
   const c = ctx;
-  const dev = c ? ((c.outputLatency ?? 0) + (c.baseLatency ?? 0)) * 1000 : 0;
-  return Math.max(8, Math.min(150, dev + 8));
+  return leadMs(c?.outputLatency, c?.baseLatency);
 }
 
 /** `pitch` multiplies the frequencies (1 = as written). */
@@ -157,7 +156,7 @@ export function sfx(name: SfxName, pitch = 1): void {
   }
 }
 
-import { wallSound, type HitKind, type RacketKind } from './sfxKind';
+import { attackStart, leadMs, wallSound, type HitKind, type RacketKind } from './sfxKind';
 
 // ---------- padel sounds: racket, floor, glass, mesh, net (synthesised, no audio files) ----------
 
@@ -184,6 +183,9 @@ let glassQuietUntil = 0;
 // Real recordings: the files listed in public/assets/audio/sfx/manifest.json are used when there are any (several per kind are
 // chosen at random); otherwise the synthesised sounds below play. See docs/ASSETS.md.
 const sampleBuffers: Partial<Record<ImpactKind, AudioBuffer[]>> = {};
+/** Where the blow itself begins in a recording of a hit or an impact (s): the quiet before it is skipped, or it would be heard late. */
+const attackAt = new WeakMap<AudioBuffer, number>();
+const NOT_A_BLOW = /^(crowd|jingle|coin|tour|retire|special|ui_)/;
 let samplesRequested = false;
 
 function loadSamples(c: AudioContext): void {
@@ -203,6 +205,7 @@ function loadSamples(c: AudioContext): void {
             try {
               const data = await (await fetch(base + file)).arrayBuffer();
               const buffer = await c.decodeAudioData(data);
+              if (!NOT_A_BLOW.test(kind)) attackAt.set(buffer, attackStart(buffer.getChannelData(0), buffer.sampleRate));
               (sampleBuffers[kind] ??= []).push(buffer);
             } catch {
               // a missing or broken file is skipped
@@ -249,7 +252,7 @@ function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1,
   }
   src.connect(g);
   g.connect(c.destination);
-  src.start(t0, offset);
+  src.start(t0, offset || (attackAt.get(src.buffer) ?? 0));
   if (stopAt) src.stop(stopAt);
   lastGain = g;
   lastSeconds = Math.max(0, ((src.buffer?.duration ?? 0) - offset) / speed);
