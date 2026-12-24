@@ -18,6 +18,7 @@ import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { NearWall } from './nearWall';
+import { drawRibbon, hitFlashFx, impactPicture } from './courtFx';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
 import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
@@ -84,6 +85,10 @@ const RIG_UNIT_NEAR = 0.55;
 const RIG_UNIT_FAR = 0.42;
 /** Milliseconds of picture drawing per frame; a player whose pose changed waits a frame when it is used up. */
 const RIG_BUDGET_MS = 6;
+/** At most so many players are drawn again in one frame (each is a picture painted and sent to the graphics chip); they take turns. */
+const RIGS_PER_FRAME = 2;
+/** The longest a stroke waits for its sound (ms). More would be felt as a slow answer to your touch, so on a slow device the sound is late instead. */
+const MAX_STRIKE_WAIT = 40;
 /** Run and side-step cycles: metres per cycle (two steps). */
 const RUN_CYCLE_M = 1.7;
 const SHUFFLE_CYCLE_M = 0.9;
@@ -247,6 +252,8 @@ export class MatchScene extends Phaser.Scene {
   private activeId: string | null = null;
   private nearWall!: NearWall;
   private serveHeard = false;
+  /** So many ms ago the sound of the coming hit was started (0: not yet). */
+  private hitHeardMs = 0;
   private ballFloor: CourtPos = { x: 0, z: NET_Z };
   /** Height of the ball when it is played next (a lob arrives high, a chiquita low). */
   private ballH = HIT_HEIGHT_M;
@@ -279,7 +286,7 @@ export class MatchScene extends Phaser.Scene {
   /** The second camera: scoreboard, dock and banners, always still. */
   private ui!: Phaser.Cameras.Scene2D.Camera;
   /** The sheet with the buttons: it comes up when there is something to choose and leaves the court free otherwise. */
-  private dock!: Phaser.GameObjects.Graphics;
+  private dock!: Phaser.GameObjects.RenderTexture;
   private dockTop = HEIGHT;
   /** Second text row and extra row that the next menu needs in the dock (px), used up by `showButtons`. */
   private dockRow2 = 0;
@@ -402,9 +409,11 @@ export class MatchScene extends Phaser.Scene {
     this.nearWall = new NearWall(this);
 
     // The dock: empty and out of sight until there is a choice to make.
-    this.dock = this.add.graphics().setDepth(UI_DEPTH).setY(vh + 4);
-    this.dock.fillStyle(INK, 0.95).fillRoundedRect(0, 0, WIDTH, 420, { tl: 16, tr: 16, bl: 0, br: 0 });
-    this.dock.lineStyle(1.5, 0xffffff, 0.16).beginPath().arc(16, 16, 15.2, Math.PI, Math.PI * 1.5).lineTo(WIDTH - 16, 0.8).arc(WIDTH - 16, 16, 15.2, Math.PI * 1.5, Math.PI * 2).strokePath();
+    // (baked: a Graphics with round corners is worked out again on every frame)
+    this.dock = bakedShape(this, 0, vh + 4, WIDTH, 420, (g) => {
+      g.fillStyle(INK, 0.95).fillRoundedRect(0, 0, WIDTH, 420, { tl: 16, tr: 16, bl: 0, br: 0 });
+      g.lineStyle(1.5, 0xffffff, 0.16).beginPath().arc(16, 16, 15.2, Math.PI, Math.PI * 1.5).lineTo(WIDTH - 16, 0.8).arc(WIDTH - 16, 16, 15.2, Math.PI * 1.5, Math.PI * 2).strokePath();
+    }, 0).rt.setDepth(UI_DEPTH);
 
     // Scoreboard: a row per side, games in a pale box, points in gold, an orange dot by the server.
     const bx = WIDTH / 2 - 100;
@@ -477,7 +486,7 @@ export class MatchScene extends Phaser.Scene {
   private makeExitButton(): void {
     const y = this.L.hud + 21;
     const icon = this.add.graphics().setDepth(10003);
-    icon.fillStyle(0xffffff, 1).fillRoundedRect(30 - 7, y - 7, 5, 14, 1.5).fillRoundedRect(30 + 2, y - 7, 5, 14, 1.5);
+    icon.fillStyle(0xffffff, 1).fillRect(30 - 7, y - 7, 5, 14).fillRect(30 + 2, y - 7, 5, 14);
     const exit = makeThemeButton(this, 30, y, 38, 38, '', () => {
       if (this.over) return;
       if (this.career && !this.started) {
@@ -810,15 +819,7 @@ export class MatchScene extends Phaser.Scene {
 
   /** The ball's path of the last moments: a light band that narrows and fades towards its end. */
   private drawTrail(): void {
-    const g = this.ribbon.clear();
-    const n = this.trail.length;
-    for (let i = 1; i < n; i++) {
-      const u = i / n;
-      const a = this.trail[i - 1], c = this.trail[i];
-      if (Math.hypot(a.x - c.x, a.y - c.y) > 110) continue;
-      g.lineStyle(c.d * (0.25 + 0.85 * u), 0xffa53d, 0.42 * u * u).lineBetween(a.x, a.y, c.x, c.y);
-      g.lineStyle(c.d * 0.4 * u, 0xf6ffb0, 0.7 * u * u).lineBetween(a.x, a.y, c.x, c.y);
-    }
+    drawRibbon(this.ribbon, this.trail);
   }
 
   /** The sound of a ball event (bounce, glass, fence, net): the material and how hard the ball arrives decide it. */
@@ -866,17 +867,7 @@ export class MatchScene extends Phaser.Scene {
       this.powerImpact(p, this.powerStyle);
       this.powerStyle = null;
     }
-    if (e.kind === 'bounce') {
-      const puff = this.add.ellipse(p.x, p.y, Math.max(4, p.scale * 0.22), Math.max(2, p.scale * 0.09), 0xffffff, 0.55).setDepth(p.y);
-      this.tweens.add({ targets: puff, scaleX: 3.4, scaleY: 2, alpha: 0, duration: 340, ease: 'Quad.easeOut', onComplete: () => puff.destroy() });
-    } else if (e.kind === 'glass' || e.kind === 'mesh') {
-      const color = e.kind === 'glass' ? 0xcfeaff : 0xdde3f0;
-      const flash = this.add.ellipse(p.x, p.y, Math.max(4, p.scale * 0.2), Math.max(8, p.scale * 0.8), color, 0.85).setDepth(4000);
-      this.tweens.add({ targets: flash, scaleX: 2.6, scaleY: 1.3, alpha: 0, duration: 280, onComplete: () => flash.destroy() });
-    } else if (e.kind === 'net') {
-      const flash = this.add.circle(p.x, p.y, Math.max(3, p.scale * 0.15), 0xffffff, 0.8).setDepth(4000);
-      this.tweens.add({ targets: flash, scale: 3, alpha: 0, duration: 260, onComplete: () => flash.destroy() });
-    }
+    impactPicture(this, e.kind, p);
   }
 
   /**
@@ -959,16 +950,7 @@ export class MatchScene extends Phaser.Scene {
     const r = Math.max(3, h * (0.06 + 0.08 * power));
     this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
     if (id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
-    const flash = this.add.circle(x, y, r, 0xffffff, 0.9).setDepth(p.y + 1);
-    this.tweens.add({ targets: flash, scale: 2.2 + power * 1.5, alpha: 0, duration: 140 + 120 * power, ease: 'Quad.easeOut', onComplete: () => flash.destroy() });
-    if (power < 0.6) return;
-    const ring = this.add.circle(x, y, r, 0xffffff, 0).setStrokeStyle(2, 0xffe066, 1).setDepth(p.y + 1);
-    this.tweens.add({ targets: ring, scale: 4 + power * 2, alpha: 0, duration: 300, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
-    for (let i = 0; i < 5; i++) {
-      const ang = (i / 5) * Math.PI * 2 + Math.random() * 0.6;
-      const spark = this.add.rectangle(x, y, r * 1.6, 1.6, 0xfff3b0, 1).setRotation(ang).setDepth(p.y + 1);
-      this.tweens.add({ targets: spark, x: x + Math.cos(ang) * r * 5, y: y + Math.sin(ang) * r * 5, alpha: 0, duration: 220, ease: 'Quad.easeOut', onComplete: () => spark.destroy() });
-    }
+    hitFlashFx(this, x, y, r, power, p.y + 1);
   }
 
   private powerSmashFx(): void {
@@ -1062,11 +1044,15 @@ export class MatchScene extends Phaser.Scene {
 
   /** Moves every rig on and draws the pictures that changed, within a budget of milliseconds per frame (the rest wait a frame, in turn). */
   private stepRigs(now: number, dt: number): void {
-    const ids = Object.keys(this.views);
+    const all = Object.keys(this.views);
     const t0 = performance.now();
-    this.rigTurn = (this.rigTurn + 1) % Math.max(1, ids.length);
+    this.rigTurn = (this.rigTurn + RIGS_PER_FRAME) % Math.max(1, all.length);
+    const turn = all.map((_, i) => all[(this.rigTurn + i) % all.length]);
+    // whoever is in a stroke comes first, so a hit is always drawn at the full rate
+    const ids = [...turn.filter((id) => now < this.views[id].busyUntil), ...turn.filter((id) => now >= this.views[id].busyUntil)];
+    let drawn = 0;
     for (let i = 0; i < ids.length; i++) {
-      const id = ids[(this.rigTurn + i) % ids.length];
+      const id = ids[i];
       const v = this.views[id];
       const before = v.rig.pose;
       // eyes on the ball: the head turns towards it while the player waits (not in a stroke, a run or a reaction)
@@ -1086,8 +1072,8 @@ export class MatchScene extends Phaser.Scene {
         if (v.trail.length > 6) v.trail.shift();
         void n1;
       } else if (v.trail.length) v.trail.shift();
-      if (performance.now() - t0 > RIG_BUDGET_MS && i > 0) continue;
-      this.drawRig(id);
+      if (drawn >= RIGS_PER_FRAME || (performance.now() - t0 > RIG_BUDGET_MS && drawn > 0)) continue;
+      if (this.drawRig(id)) drawn++;
     }
   }
 
@@ -2365,7 +2351,15 @@ export class MatchScene extends Phaser.Scene {
       const opp = TEAMS[other(side)].map((p) => ({ ...this.pos[p.id] }));
       // The rival does not play at the hero's partner all the time: balls to the hero's lane get a small bonus.
       const { shot, direction, prefer } = pickHit(TEAMS, st, Math.random, opp, other(side) === HUMAN_SIDE ? HUMAN_IDX : undefined);
-      this.time.delayedCall(CPU_DELAY, () => this.performHit(shot, direction, prefer));
+      this.time.delayedCall(CPU_DELAY, () => {
+        this.performHit(shot, direction, prefer);
+        this.hitHeardMs = 0;
+      });
+      // his stroke is known a moment ahead, so its sound can set off now (a smash may still turn into a special moment: that one waits)
+      if (shot.kind !== 'special' && !baseId(shot).startsWith('smash_')) {
+        this.hitHeardMs = CPU_DELAY;
+        impactSound(hitKind(baseId(shot), false, shot.flight.speed), shot.id === 'rulo' ? 1 : Math.max(0.15, Math.min(1, shot.flight.speed / 30)));
+      }
     }
   }
 
@@ -2905,7 +2899,7 @@ export class MatchScene extends Phaser.Scene {
     const duration = flightDuration(flight);
     // How long the sound of this contact takes to come out of the device: the stroke and the flash wait for it
     // (a serve whose sound was started during the drop needs no wait; your own serve is struck when you touch, so it does)
-    const lead = from === 0 && !(step.kind === 'serve' && this.serveHeard) ? audioLeadMs() : 0;
+    const lead = from === 0 && !(step.kind === 'serve' && this.serveHeard) ? Math.max(0, Math.min(MAX_STRIKE_WAIT, audioLeadMs() - this.hitHeardMs)) : 0;
     // The ball leaves the racket spinning: topspin / backspin about the horizontal axis, side spin about the vertical one.
     {
       const k = Math.min(flight.path.length - 1, 12);
@@ -2931,7 +2925,7 @@ export class MatchScene extends Phaser.Scene {
       if (step.kind === 'serve') {
         this.serveSound(step.shot);
         this.serveHeard = false;
-      } else if (!isPowerfulSmash(step)) impactSound(
+      } else if (!isPowerfulSmash(step) && this.hitHeardMs === 0) impactSound(
         hitKind(baseId(step.shot), false, step.shot.flight.speed),
         baseId(step.shot).startsWith('smash_') || step.shot.id === 'rulo' ? 1 : Math.max(0.15, Math.min(1, step.shot.flight.speed / 30)),
       );
@@ -3365,7 +3359,7 @@ export class MatchScene extends Phaser.Scene {
       this.announce('RUN OUT!', '#4ade80', useDoor ? `${runner.name} fires it through the door` : `${runner.name} gets it back`);
       this.say(useDoor ? `${runner.name} plays it flat through the door! The rally goes on, under heavy pressure.` : `${runner.name} gets it back from outside the court! The rally goes on.`);
       impactSound('hit_flat', 0.85);
-      this.strike(audioLeadMs(), id, null, 0);
+      this.strike(Math.min(MAX_STRIKE_WAIT, audioLeadMs()), id, null, 0);
       const from = { x: this.ballFloor.x, z: this.ballFloor.z, h: this.ballH };
       let state = r.state;
       let ms = 1500;

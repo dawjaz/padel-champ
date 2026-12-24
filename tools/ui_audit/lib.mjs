@@ -20,6 +20,9 @@ export async function open({ lang = 'en', w = 360, h = 780, dpr = 1, url = 'http
     g.loop.stop();
     window.__t = performance.now() + 1000;
     performance.now = () => window.__t;
+    // tweens run on Date.now(): without this they lag behind the scene's own clock
+    const epoch = Date.now() - window.__t;
+    Date.now = () => epoch + window.__t;
     // only the last frame of a step is drawn: drawing is by far the slowest part without a GPU
     const draw = g.scene.render;
     window.__step = (ms, dt = 16.7) => { for (let k = 0; k < ms; k += dt) { window.__t += dt; g.scene.render = k + dt < ms ? () => undefined : draw; g.step(window.__t, dt); } g.scene.render = draw; };

@@ -647,7 +647,7 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
     },
     shout: (x, y, str, o = {}) => {
       const t = text(x, y, str, o.size ?? 28, o.color ?? GOLD);
-      const free = place(x, y, t.width + 34, t.height * 0.85 + t.width * 0.14, [t]);
+      const free = place(x, y, t.width + 40, t.height * 0.95 + t.width * 0.16 + 10, [t]);
       t.setPosition(...A(free[0], free[1]));
       t.setStroke(tcss(TC.navy), 7).setAngle(o.angle ?? -7).setDepth(45).setScale(0.5).setAlpha(0);
       tw({ targets: t, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });

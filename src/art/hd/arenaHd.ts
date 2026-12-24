@@ -27,11 +27,12 @@ let H = 640;
 type Ctx = CanvasRenderingContext2D;
 type At = (u: number, h: number) => Projected;
 
-function canvasOf(w: number, h: number): { c: HTMLCanvasElement; g: Ctx } {
+/** `read`: the pixels will be read back, so the picture is kept in ordinary memory (reading it from the graphics chip stalls a phone). */
+function canvasOf(w: number, h: number, read = false): { c: HTMLCanvasElement; g: Ctx } {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w);
   c.height = Math.ceil(h);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', read ? { willReadFrequently: true } : undefined);
   if (!g) throw new Error('2D canvas is not available');
   return { c, g };
 }
@@ -423,9 +424,9 @@ function drawNet(scale: number): { c: HTMLCanvasElement; y: number } {
   return { c, y: y0 };
 }
 
-export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_THEME_ID], opts: { cheerGroup?: number } = {}): HdArena {
+export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_THEME_ID], opts: { cheerGroup?: number; read?: boolean } = {}): HdArena {
   H = cameraView().h;
-  const { c: back, g } = canvasOf(WW * scale, H * scale);
+  const { c: back, g } = canvasOf(WW * scale, H * scale, opts.read);
   g.scale(scale, scale);
   g.translate(M, 0);
   const rnd = makeRng(20261119);

@@ -1,6 +1,6 @@
 import { nearWallFade, NEAR_WALL_OVER_PLAYER } from './view';
 import { describe, expect, it } from 'vitest';
-import { ARENA_MARGIN, CAMP_PANEL, campView, courtShift, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
+import { ARENA_MARGIN, campPanel, campView, courtShift, dockGrid, dockHeight, matchHeight, matchLayout, matchView, panFor } from './view';
 import { project, setCameraView } from './art/camera';
 import { COURT_THEMES } from './art/hd/courtThemes';
 
@@ -43,9 +43,13 @@ describe('match view', () => {
   });
 
   it('keeps the camp court over its panel', () => {
-    setCameraView(campView());
-    expect(project(0, 20).y).toBeLessThan(CAMP_PANEL);
-    expect(project(5, 20).x).toBeLessThanOrEqual(360);
+    for (const h of [640, 700, 780, 800]) {
+      setCameraView(campView(h));
+      expect(project(0, 20).y).toBeLessThan(campPanel(h));
+      expect(campPanel(h, 40)).toBeLessThan(campPanel(h));
+      // where the hero plays is on the screen even before the camera follows the ball
+      expect(project(3.4, 18.4).x).toBeLessThanOrEqual(360);
+    }
   });
 });
 

@@ -7,6 +7,9 @@ which commit a store build was made from.
 - **Tag every build that goes to a store.** Name: `v<game version>-<track>-<n>`, e.g. `v0.195-closed-test-1` (commit `7ec5812`, test ads,
   `versionCode` 1). Create it on the commit the AAB was built from. The tag is pushed by the owner (`git tag -a <name> <commit> -m "..."`,
   `git push origin <name>`): the cloud session may not push tags.
+- **One version number, three places:** `APP_VERSION` (`src/config.ts`, shown in the game), `versionName` (`android/app/build.gradle`) and
+  `MARKETING_VERSION` (`ios/App/App.xcodeproj/project.pbxproj`, twice). `npm run build:app` stops when they differ (`src/version.test.ts`).
+  Players see only this number; test-ads and web builds add `GAME_VERSION` in brackets.
 - **`main` = the 1.0 line.** Only fixes from the closed test and the RC list (policy date, `versionName` 1.0.0, a higher `versionCode`,
   the build with live ads: `npm run build:app`). Every later build uploaded to Play gets a higher `versionCode` (the next one is 2) and its own tag.
 - **New things go on a branch**, not on `main`: online rankings (1.1) on `online`, anything else that must not be in 1.0 on its own branch.

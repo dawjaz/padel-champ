@@ -70,6 +70,9 @@ export function ensureNearWallTexture(scene: Phaser.Scene): { key: string; y: nu
 }
 const nearWalls = new Map<string, { y: number; split: number }>();
 
+/** The plain crowd the cheering groups are compared with (kept for the theme and camera view of the last one). */
+let cheerPlain: { prefix: string; data: Uint8ClampedArray } | null = null;
+
 /**
  * One group of the crowd celebrating (see venueHd.ts, CHEER_GROUPS): the arena picture rendered with that group standing and
  * cheering, cut down to the strip that holds the stands, and made transparent wherever it matches the plain picture. So several
@@ -81,25 +84,26 @@ export function ensureCheerTexture(scene: Phaser.Scene, themeId: string, group: 
   const key = `${prefix}${group}`;
   if (scene.textures.exists(key)) return key;
   for (const k of scene.textures.getTextureKeys()) if (k.startsWith(ARENA_CHEER_PREFIX) && !k.startsWith(prefix)) scene.textures.remove(k);
-  const { backKey } = ensureArenaTextures(scene, themeId);
-  const base = scene.textures.get(backKey).getSourceImage() as HTMLCanvasElement;
-  const full = renderArena(HD_SCALE, themeById(themeId), { cheerGroup: group }).back;
+  // Half the resolution of the arena: the crowd is drawn soft anyway, and four full-size pictures cost four stutters of 150 ms each.
+  const scale = HD_SCALE / 2;
+  const w = Math.ceil(ARENA_W * scale);
+  const h = Math.ceil(cheerStripH() * scale);
+  const pixels = (cheerGroup?: number): ImageData => {
+    const c = renderArena(scale, themeById(themeId), { cheerGroup, read: true }).back;
+    return c.getContext('2d')!.getImageData(0, 0, w, h);
+  };
+  if (cheerPlain?.prefix !== prefix) cheerPlain = { prefix, data: pixels().data };
   const strip = document.createElement('canvas');
-  strip.width = full.width;
-  strip.height = Math.ceil(cheerStripH() * HD_SCALE);
-  const g = strip.getContext('2d', { willReadFrequently: true });
-  const bg = base.getContext('2d', { willReadFrequently: true });
-  if (g && bg) {
-    g.drawImage(full, 0, 0);
-    const img = g.getImageData(0, 0, strip.width, strip.height);
-    const ref = bg.getImageData(0, 0, strip.width, strip.height).data;
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const diff = Math.abs(d[i] - ref[i]) + Math.abs(d[i + 1] - ref[i + 1]) + Math.abs(d[i + 2] - ref[i + 2]);
-      d[i + 3] = Math.min(255, diff * 24);
-    }
-    g.putImageData(img, 0, 0);
+  strip.width = w;
+  strip.height = h;
+  const img = pixels(group);
+  const ref = cheerPlain.data;
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const diff = Math.abs(d[i] - ref[i]) + Math.abs(d[i + 1] - ref[i + 1]) + Math.abs(d[i + 2] - ref[i + 2]);
+    d[i + 3] = Math.min(255, diff * 24);
   }
+  strip.getContext('2d')?.putImageData(img, 0, 0);
   scene.textures.addCanvas(key, strip);
   return key;
 }

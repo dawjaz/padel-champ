@@ -6,7 +6,7 @@ import { heroLook, levelOf, xpToReach } from '../career/profile';
 import { tournamentActive } from '../career/careerFlow';
 import { unlockedHonours } from '../career/honours';
 import { drawCrown } from '../art/crown';
-import { GAME_SUBTITLE, GAME_TITLE, GAME_VERSION, HEIGHT, SHOW_FREE_PRACTICE, WIDTH } from '../config';
+import { GAME_SUBTITLE, GAME_TITLE, versionLabel, HEIGHT, SHOW_FREE_PRACTICE, WIDTH } from '../config';
 import { dayKey, hasWaiting } from '../career/daily';
 import { weekKey, weeklyWaiting } from '../career/weekly';
 import { getSave, updateSave } from '../save';
@@ -144,7 +144,7 @@ export class TitleScene extends Phaser.Scene {
     practice.push(...makeThemeButton(this, WIDTH / 2, 602, 240, 40, 'BACK', () => { showList(practice, false); showList(tiles, true); }, 'secondary').parts);
     showList(practice, false);
 
-    themeText(this, 16, HEIGHT - 4, done(`${T(GAME_TITLE)}: ${T(GAME_SUBTITLE)}  v${GAME_VERSION}`), { size: 8, color: TC.onBgSub, weight: '600', origin: [0, 1] }).setAlpha(0.8);
+    themeText(this, 16, HEIGHT - 4, done(`${T(GAME_TITLE)}: ${T(GAME_SUBTITLE)}  ${versionLabel()}`), { size: 8, color: TC.onBgSub, weight: '600', origin: [0, 1] }).setAlpha(0.8);
 
     // The language: a small button for the other language (the choice is kept in the save; Settings has it too).
     const other: Lang = getLang() === 'en' ? 'es' : 'en';
