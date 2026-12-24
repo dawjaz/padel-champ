@@ -59,7 +59,7 @@ export class RankingScene extends Phaser.Scene {
         this.tab = t.id;
         this.redraw();
       }, this.tab === t.id ? 'primary' : 'blue', 11);
-      if (locked) b.text.setAlpha(0.8);
+      if (locked && this.tab !== t.id) b.text.setAlpha(0.8);
       this.dyn.push(...b.parts);
     });
 

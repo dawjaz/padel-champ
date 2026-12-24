@@ -101,5 +101,12 @@ describe('i18n', () => {
       }
     }
   });
+
+  it('translates how a point was lost, also when the sentence has a colon of its own', () => {
+    setLang('es');
+    expect(T('Dani sends it into the back glass without a bounce: out. Error!  >  POINT TO CPU')).toBe('Dani la manda al cristal de fondo sin bote: fuera. ¡Error!  >  PUNTO PARA CPU');
+    expect(T('Lob: out, fence')).toBe('Globo: fuera, reja');
+    setLang('en');
+  });
 });
 

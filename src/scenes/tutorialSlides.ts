@@ -650,7 +650,7 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
       t.setPosition(...A(free[0], free[1]));
       t.setStroke(tcss(TC.navy), 7).setAngle(o.angle ?? -7).setDepth(45).setScale(1.7).setAlpha(0);
       tw({ targets: t, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
-      tw({ targets: t, alpha: 0, y: t.y - 14, delay: 1000, duration: 320 });
+      tw({ targets: t, alpha: 0, delay: 1000, duration: 320 });
     },
     tap: (x, y) => {
       const [ax, ay] = A(x, y);

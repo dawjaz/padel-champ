@@ -428,6 +428,10 @@ export class MatchScene extends Phaser.Scene {
       .setOrigin(0.5, 1)
       .setStroke(NAVY_CSS, 4)
       .setDepth(10000);
+    this.footPlate = this.add.graphics().setDepth(UI_DEPTH + 1);
+    this.footKey = '';
+    this.hint = null;
+    this.logSource = '';
     // The height of the ball, in the second row of the dock.
     this.heightText = this.add
       .text(0, 0, '', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '18px', color: '#ffffff' })
@@ -704,7 +708,7 @@ export class MatchScene extends Phaser.Scene {
       // where the box is on the screen
       const y0 = (b.y - cam.midPoint.y) * z + this.L.h / 2;
       const y1 = y0 + b.h * z;
-      const hidden = this.cutIn || (this.quiet > 0 && b.v.player.id === this.activeId) || y1 > top - 2 || y0 < this.L.hudBottom + (bannerOn ? 84 : 20) || (this.quiet > 0 && y1 > this.L.bottom - 112);
+      const hidden = this.cutIn || (this.aiming && b.v.side === 1) || (this.quiet > 0 && b.v.player.id === this.activeId) || y1 > top - 2 || y0 < this.L.hudBottom + (bannerOn ? 84 : 20) || (this.quiet > 0 && y1 > this.L.bottom - 112);
       b.v.label.setPosition(b.x, b.y).setVisible(!hidden);
       b.v.bar.setVisible(!hidden);
       this.drawGutsBar(b.v, b.x, b.y + 17);
@@ -960,7 +964,7 @@ export class MatchScene extends Phaser.Scene {
         const r0 = 38 + 120 * k;
         const r1 = r0 + 30 + 40 * (1 - k);
         rays.lineStyle(i % 2 === 0 ? 4 : 2, i % 2 === 0 ? 0xffe066 : 0xff7a3d, 1 - k);
-        rays.lineBetween(WIDTH / 2 + Math.cos(ang) * r0, y + Math.sin(ang) * r0 * 0.55, WIDTH / 2 + Math.cos(ang) * r1, y + Math.sin(ang) * r1 * 0.55);
+        rays.lineBetween(WIDTH / 2 + Math.cos(ang) * r0, y + Math.sin(ang) * r0 * 0.14, WIDTH / 2 + Math.cos(ang) * r1, y + Math.sin(ang) * r1 * 0.14);
       }
     };
     draw(0);
@@ -1506,9 +1510,25 @@ export class MatchScene extends Phaser.Scene {
       this.logText.setFontSize(12).setText(text);
       if (this.logText.getWrappedText().length > 3) this.logText.setFontSize(10.5);
     }
+    // at the foot of the screen the words stand on a dark plate, so the lines of the court never run through them
+    const foot = open ? null : this.quiet > 0 ? this.hint : text === '' ? null : this.logText;
+    const key = foot ? `${foot.text}${foot.width}` : '';
+    if (key !== this.footKey) {
+      this.footKey = key;
+      this.footPlate.clear();
+      if (foot) {
+        const w = Math.min(WIDTH - 8, foot.width + 16);
+        const cy = foot === this.hint ? foot.y : this.L.bottom - foot.height / 2;
+        this.footPlate.fillStyle(INK, 0.62).fillRoundedRect(WIDTH / 2 - w / 2, cy - foot.height / 2 - 2, w, foot.height + 4, 9);
+      }
+    }
     this.logText.setVisible(this.quiet === 0).setOrigin(0.5, open ? 0 : 1).setY(open ? this.dockTop + 7 : this.L.bottom);
     for (const t of [this.heightText, this.heightSub]) t.setAlpha(open ? 1 : 0);
   }
+  /** The plate under the words at the foot of the screen, what it was drawn for, and the ring's hint while it is there. */
+  private footPlate!: Phaser.GameObjects.Graphics;
+  private footKey = '';
+  private hint: Phaser.GameObjects.Text | null = null;
   /** What the commentary shows, before translation. */
   private logSource = '';
 
@@ -2751,6 +2771,7 @@ export class MatchScene extends Phaser.Scene {
       .setDepth(9996)
       .setStroke('#0f2a3d', 5);
     this.quiet++;
+    this.hint = hint;
     const tap = this.add.zone(0, 0, WIDTH, this.L.h).setOrigin(0, 0).setDepth(9995).setInteractive();
     const t0 = this.time.now;
     this.ringDueAt = t0 + due;
@@ -2760,6 +2781,7 @@ export class MatchScene extends Phaser.Scene {
       if (finished) return;
       finished = true;
       this.quiet--;
+      this.hint = null;
       tick.remove();
       tap.destroy();
       hint.destroy();
@@ -3367,7 +3389,11 @@ export class MatchScene extends Phaser.Scene {
     const bar = this.add.graphics().setDepth(9991);
     const halo = this.add.graphics().setDepth(7989);
     const hit = this.add.zone(bx - 130, by - 44, 260, 88).setOrigin(0, 0).setDepth(9992).setInteractive({ useHandCursor: true });
-    this.tweens.add({ targets: [base, label, sub2], scale: { from: 0.7, to: 1 }, duration: 200, ease: 'Back.easeOut' });
+    // (longer languages: the words stay inside the button)
+    for (const t of [label, sub2]) {
+      const k = Math.min(1, 216 / t.width);
+      this.tweens.add({ targets: t, scale: { from: 0.7 * k, to: k }, duration: 200, ease: 'Back.easeOut' });
+    }
     const t0 = this.time.now;
     const window = 2600;
     let decided = false;
@@ -3444,6 +3470,7 @@ export class MatchScene extends Phaser.Scene {
       g.lineStyle(4, 0x0f2a3d, 1).strokeRoundedRect(it.x - 76, y - 30, 152, 60, 14);
       const t1 = this.add.text(it.x, y - 8, T(it.title), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '24px', color: '#ffffff' }).setOrigin(0.5).setDepth(9991).setStroke('#0f2a3d', 5);
       const t2 = this.add.text(it.x, y + 18, T(it.sub), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#0f2a3d' }).setOrigin(0.5).setDepth(9991);
+      for (const t of [t1, t2]) t.setScale(Math.min(1, 138 / t.width));
       const z = this.add.zone(it.x - 78, y - 32, 156, 64).setOrigin(0, 0).setDepth(9992).setInteractive({ useHandCursor: true });
       z.on('pointerdown', () => {
         sfx('select');

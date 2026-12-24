@@ -53,15 +53,15 @@ export async function open({ lang = 'en', w = 360, h = 780, dpr = 1, url = 'http
       const scenes = g.scene.getScenes(false).filter((sc) => sc.sys.settings.visible && sc.sys.settings.status >= 5 && sc.sys.settings.status <= 7);
       // a veil (full-screen rectangle) hides what is under it
       let list = [];
-      const walk = (sc, o, alpha, off, depth, scene) => {
+      const walk = (sc, o, alpha, off, depth, scene, filter = o.cameraFilter) => {
         if (!o.visible) return;
         const a = alpha * (o.alpha ?? 1);
-        if (o.type === 'Container') { for (const c of o.list) walk(sc, c, a, off, depth, scene) /* getBounds of a child is in world units */; return; }
+        if (o.type === 'Container') { for (const c of o.list) walk(sc, c, a, off, depth, scene, filter) /* getBounds of a child is in world units */; return; }
         if (o.type === 'Rectangle' && o.width >= W - 2 && o.height >= 600 && o.fillAlpha * a >= 0.6) { list = []; return; }
         if (o.type !== 'Text' && o.type !== 'Zone') return;
         if (o.type === 'Zone' && !o.input?.enabled) return;
         if (o.type === 'Text' && (!o.text.trim() || a < 0.35)) return;
-        const cam = sc.cameras.cameras.find((c) => c.visible && !(o.cameraFilter & c.id)) ?? sc.cameras.main;
+        const cam = sc.cameras.cameras.find((c) => c.visible && !(filter & c.id)) ?? sc.cameras.main;
         const b = o.getBounds();
         const wv = cam.worldView;
         const z = cam.zoom / S;
