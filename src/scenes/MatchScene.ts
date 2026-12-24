@@ -17,6 +17,7 @@ import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../ar
 import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
+import { NearWall } from './nearWall';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
 import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
@@ -244,6 +245,7 @@ export class MatchScene extends Phaser.Scene {
   private lunge: Record<string, { dir: number; reach: number; until: number }> = {};
   /** Players who play the next ball after it has come off the back glass: they turn to it and hit side-on. */
   private activeId: string | null = null;
+  private nearWall!: NearWall;
   private ballFloor: CourtPos = { x: 0, z: NET_Z };
   /** Height of the ball when it is played next (a lob arrives high, a chiquita low). */
   private ballH = HIT_HEIGHT_M;
@@ -395,6 +397,8 @@ export class MatchScene extends Phaser.Scene {
     this.ballGlow = this.add.image(0, 0, GLOW_KEY).setDepth(4999).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8).setVisible(false);
     // Hidden until the first serve puts it down: before that it would show at its full texture size in the corner (coin toss).
     this.ball = this.add.image(0, 0, BALL_KEY).setDepth(5000).setVisible(false);
+
+    this.nearWall = new NearWall(this);
 
     // The dock: empty and out of sight until there is a choice to make.
     this.dock = this.add.graphics().setDepth(UI_DEPTH).setY(vh + 4);
@@ -1261,6 +1265,7 @@ export class MatchScene extends Phaser.Scene {
     this.stepBodies(time / 1000, delta / 1000);
     this.stepRigs(this.time.now, delta);
     this.stepCamera(delta);
+    this.nearWall.step(delta, TEAMS[0].map((p) => this.pos[p.id]).filter(Boolean), this.ball.visible ? this.ballFloor.z : null);
     this.placeLabels();
     this.placeCommentary();
     // the two cameras: the court moves, the screen (scoreboard, dock, banners) does not

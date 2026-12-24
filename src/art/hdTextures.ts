@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { renderArena } from './hd/arenaHd';
+import { renderArena, renderNearWall } from './hd/arenaHd';
 import { themeById } from './hd/courtThemes';
 import { drawBall, renderBallCanvas, renderGlowCanvas } from './hd/ballHd';
 import type { Mat3 } from './spin';
@@ -55,6 +55,20 @@ export function ensureArenaTextures(scene: Phaser.Scene, themeId = 'blue'): { ne
   }
   return { netY: netTopY, backKey };
 }
+
+export const NEAR_WALL_PREFIX = 'hd:near-wall:';
+/** The near back wall of this camera view (glass, mesh, rails), drawn once. */
+export function ensureNearWallTexture(scene: Phaser.Scene): { key: string; y: number; split: number } {
+  const key = `${NEAR_WALL_PREFIX}${cameraView().id}`;
+  const known = nearWalls.get(key);
+  if (known && scene.textures.exists(key)) return { key, ...known };
+  const { c, y, split } = renderNearWall(HD_SCALE);
+  for (const k of scene.textures.getTextureKeys()) if (k.startsWith(NEAR_WALL_PREFIX)) scene.textures.remove(k);
+  scene.textures.addCanvas(key, c);
+  nearWalls.set(key, { y, split });
+  return { key, y, split };
+}
+const nearWalls = new Map<string, { y: number; split: number }>();
 
 /**
  * One group of the crowd celebrating (see venueHd.ts, CHEER_GROUPS): the arena picture rendered with that group standing and

@@ -583,7 +583,8 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
   let barLabel: Phaser.GameObjects.Text | null = null;
   const place = (x: number, y: number, w: number, h: number, objs: Phaser.GameObjects.GameObject[], fixed = false): Pt => {
     const shown = (o: Phaser.GameObjects.GameObject): boolean => o.active && (o as unknown as { alpha: number }).alpha > 0.02;
-    words = words.filter((v) => scene.time.now - v.born < 60 || v.objs.some(shown));
+    // a word that is still popping in (or waits for a slow frame) already holds its place
+    words = words.filter((v) => scene.time.now - v.born < 500 || v.objs.some(shown));
     const cx = fixed ? x : Math.max(w / 2 + 5, Math.min(SLIDE_W - w / 2 - 5, x));
     const hits = (yy: number): typeof words => words.filter((v) => Math.abs(v.x - cx) < (v.w + w) / 2 + 2 && Math.abs(v.y - yy) < (v.h + h) / 2 + 2);
     let cy = y;
@@ -648,7 +649,7 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
       const t = text(x, y, str, o.size ?? 28, o.color ?? GOLD);
       const free = place(x, y, t.width + 34, t.height * 0.85 + t.width * 0.14, [t]);
       t.setPosition(...A(free[0], free[1]));
-      t.setStroke(tcss(TC.navy), 7).setAngle(o.angle ?? -7).setDepth(45).setScale(1.7).setAlpha(0);
+      t.setStroke(tcss(TC.navy), 7).setAngle(o.angle ?? -7).setDepth(45).setScale(0.5).setAlpha(0);
       tw({ targets: t, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
       tw({ targets: t, alpha: 0, delay: 1000, duration: 320 });
     },

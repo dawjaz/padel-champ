@@ -441,3 +441,43 @@ export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_
   const net = drawNet(scale);
   return { back, net: net.c, netY: net.y, scale };
 }
+
+/**
+ * The back wall on the player's own side, seen from outside: glass to 3 m, mesh to 4 m. It stands between the camera and the near players,
+ * so it is only hinted at: thin lines and no dark fill. Drawn at its brightest (ball at the wall); the match shows it fainter (`NearWall`).
+ * `y` is the logical y of the picture's top, `split` the logical height of its mesh part (with the rail at 3 m).
+ */
+export function renderNearWall(scale = 2): { c: HTMLCanvasElement; y: number; split: number } {
+  const at: At = (x, h) => project(x, 20, h);
+  const top = BACK_WALL.glass + BACK_WALL.mesh;
+  const y0 = Math.floor(at(0, top).y - 4);
+  const y1 = Math.ceil(at(0, 0).y + 3);
+  const { c, g } = canvasOf(WW * scale, (y1 - y0) * scale);
+  g.scale(scale, scale);
+  g.translate(M, -y0);
+  const rail = (h: number, alpha: number, width: number): void => {
+    g.strokeStyle = `rgba(20,30,48,${alpha * 0.7})`;
+    g.lineWidth = width + 1.2;
+    line(g, at(-5, h), at(5, h));
+    g.strokeStyle = `rgba(190,206,232,${alpha})`;
+    g.lineWidth = width;
+    line(g, at(-5, h), at(5, h));
+  };
+  const a = at(-5, BACK_WALL.glass);
+  const b = at(5, 0);
+  const tint = g.createLinearGradient(0, a.y, 0, b.y);
+  tint.addColorStop(0, 'rgba(190,235,255,0.1)');
+  tint.addColorStop(1, 'rgba(190,235,255,0.02)');
+  g.fillStyle = tint;
+  g.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  g.strokeStyle = 'rgba(235,247,255,0.24)';
+  g.lineWidth = 0.9;
+  for (let x = -5; x <= 5.001; x += 2) line(g, at(x, 0), at(x, BACK_WALL.glass));
+  g.strokeStyle = 'rgba(215,226,246,0.3)';
+  g.lineWidth = 0.6;
+  for (let x = -5; x <= 5.001; x += 0.25) line(g, at(x, BACK_WALL.glass), at(x, top));
+  for (let h = BACK_WALL.glass + 0.25; h < top - 0.01; h += 0.25) line(g, at(-5, h), at(5, h));
+  rail(top, 0.4, 1.2);
+  rail(BACK_WALL.glass, 0.85, 1.8);
+  return { c, y: y0, split: Math.ceil(a.y + 3) - y0 };
+}
