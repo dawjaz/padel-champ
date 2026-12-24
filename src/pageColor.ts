@@ -28,15 +28,19 @@ export function setPageColor(color: string | null): void {
 
 /** Share (0..255) steps below which a change of an edge colour is not worth a repaint of the page. */
 const EDGE_EPS = 3;
-const SAMPLE_MS = 350;
+/** The edges are read this long after the screen has changed (the last time when its fade-in is over), and then left alone. */
+const SAMPLE_AT = [60, 300, 900];
 
 /**
  * The bars above and below the game (screens taller than 9:16) take the colour of the screen's own top and bottom edge, so they
- * read as part of the picture: every few hundred ms two pixels of the finished frame are read (top and bottom row) and the page is
- * painted half in one colour, half in the other. A scene that sets its own colour with `setPageColor` keeps it.
+ * read as part of the picture: shortly after a change of screen two pixels of the finished frame are read (top and bottom row) and the page is
+ * painted half in one colour, half in the other. NOT all the time: reading the canvas makes the phone wait for its graphics chip, and
+ * three reads a second (v0.243-v0.249) were felt as a stutter in the match. A scene that sets its own colour with `setPageColor` keeps it.
  */
 export function followScreenEdges(game: Phaser.Game): void {
-  let last = 0;
+  let shown = '';
+  let since = 0;
+  let taken = SAMPLE_AT.length;
   const render = (): void => {
     if (locked || !top || !bottom) return;
     const css = `linear-gradient(to bottom, ${top} 0, ${top} 50%, ${bottom} 50%, ${bottom} 100%)`;
@@ -58,8 +62,15 @@ export function followScreenEdges(game: Phaser.Game): void {
   const ctx = probe.getContext('2d', { willReadFrequently: true });
   game.events.on(Phaser.Core.Events.POST_RENDER, () => {
     const now = performance.now();
-    if (!ctx || now - last < SAMPLE_MS) return;
-    last = now;
+    let on = '';
+    for (const sc of game.scene.scenes) if (sc.sys.settings.visible && sc.sys.settings.status === Phaser.Scenes.RUNNING) on += `${sc.sys.settings.key} `;
+    if (on !== shown) {
+      shown = on;
+      since = now;
+      taken = 0;
+    }
+    if (!ctx || taken >= SAMPLE_AT.length || now - since < SAMPLE_AT[taken]) return;
+    taken++;
     const src = game.canvas;
     const w = src.width;
     const h = src.height;

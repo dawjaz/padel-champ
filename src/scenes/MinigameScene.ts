@@ -2,10 +2,16 @@ import Phaser from 'phaser';
 import { T } from '../i18n';
 import playersData from '../data/players.json';
 import { openLessons, showTip } from '../tutorial/tips';
-import { HD_SCALE, HEIGHT, WIDTH } from '../config';
+import { HD_SCALE, WIDTH } from '../config';
 import { project, setCameraView, unproject } from '../art/camera';
-import { CAMP_PANEL, campView } from '../view';
-import { ballPoint, buildFlight, flightDuration, type Flight } from '../art/ballPath';
+import { campPanel, campView, panFor } from '../view';
+import { fillScreen, resetScreen, safeInsets } from '../screen';
+import { buzz } from '../haptics';
+import { hitKind } from '../sfxKind';
+import { HIT_STOP } from '../art/rig';
+import { drawRibbon, hitFlashFx, impactPicture } from './courtFx';
+import { NearWall } from './nearWall';
+import { ballPoint, buildFlight, flightDuration, speedAt, type Flight, type FlightEvent } from '../art/ballPath';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { serveBallH } from '../art/serveDrop';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
@@ -23,7 +29,7 @@ import type { PlayerDef, ShotDef } from '../game/types';
 import { getSave, updateSave } from '../save';
 import { applyHd } from '../hd';
 import { audioLeadMs, impactSound, sfx } from '../audio';
-import { DISPLAY, makeThemeButton, TC, themeText } from '../theme';
+import { bakedShape, DISPLAY, makeThemeButton, TC, themeText } from '../theme';
 import { eventStamp, touchTime } from '../touchTime';
 
 const NAVY_CSS = '#0c1226';
@@ -54,8 +60,8 @@ type Landing = { x: number; depth: number; miss?: string };
  * lands with the hero's real spread), read the glass (tap where a ball will be played after the back glass), timing (tap as the ring
  * closes). Scores come from camp.ts; the result screen pays the reward.
  */
-/** Timing rounds take a touch anywhere above the QUIT button at the bottom. */
-const TAP_ZONE_H = 600;
+/** From this depth on a thing belongs to the screen (panel, buttons, score) and stands still; below it to the court, which the camera moves. */
+const UI_DEPTH = 9000;
 
 export class MinigameScene extends Phaser.Scene {
   private gameId: CampGameId = 'targets';
@@ -81,6 +87,16 @@ export class MinigameScene extends Phaser.Scene {
   private ballDrawnAt = 0;
   private redrawBall: (m: Mat3) => void = () => undefined;
 
+  /** The height of the screen and the top of the panel under the court (logical px). */
+  private H = 640;
+  private P = 490;
+  private ui!: Phaser.Cameras.Scene2D.Camera;
+  private cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
+  private ballZ = 0;
+  private trail: Array<{ x: number; y: number; d: number }> = [];
+  private ribbon!: Phaser.GameObjects.Graphics;
+  private nearWall!: NearWall;
+
   constructor() {
     super('MinigameScene');
   }
@@ -95,21 +111,29 @@ export class MinigameScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this);
+    this.H = fillScreen(this);
+    const inset = safeInsets();
+    this.P = campPanel(this.H, inset.bottom);
+    applyHd(this, this.H);
+    this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, this.H / 2);
+    this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
+    this.trail = [];
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => resetScreen(this));
     const p = getSave().profile;
     this.hero = heroFrom((playersData.you as unknown as PlayerDef[])[0], p);
-    setCameraView(campView());
+    setCameraView(campView(this.H, this.P));
     const { netY, backKey } = ensureArenaTextures(this, themeIdOfCity(null));
-    this.add.image(ARENA_X, 0, backKey).setOrigin(0, 0).setDisplaySize(ARENA_W, HEIGHT).setDepth(-10);
+    this.add.image(ARENA_X, 0, backKey).setOrigin(0, 0).setDisplaySize(ARENA_W, this.H).setDepth(-10);
     const net = this.add.image(ARENA_X, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
     net.setDisplaySize(ARENA_W, net.height / HD_SCALE);
     this.redrawBall = ensureBallTextures(this).redrawBall;
     ensureFlatTextures(this);
+    this.nearWall = new NearWall(this);
+    this.ribbon = this.add.graphics().setDepth(8099);
     // bottom panel and HUD
-    const panel = this.add.graphics().setDepth(9000);
-    panel.fillStyle(0x0a0812, 1).fillRoundedRect(0, CAMP_PANEL, WIDTH, HEIGHT - CAMP_PANEL + 16, 16);
-    this.hud = themeText(this, WIDTH / 2, 18, '', { size: 14, color: TC.white, font: 'display' }).setDepth(9500).setStroke(NAVY_CSS, 5);
-    const quit = makeThemeButton(this, 44, 618, 72, 30, 'QUIT', () => this.finish(), 'secondary', 12);
+    bakedShape(this, 0, this.P, WIDTH, this.H - this.P + 16, (g) => g.fillStyle(0x0a0812, 1).fillRoundedRect(0, 0, WIDTH, this.H - this.P + 16, 16), 0).rt.setDepth(UI_DEPTH);
+    this.hud = themeText(this, WIDTH / 2, Math.max(18, inset.top + 14, 18 + (this.H - 640) * 0.16), '', { size: 14, color: TC.white, font: 'display' }).setDepth(9500).setStroke(NAVY_CSS, 5);
+    const quit = makeThemeButton(this, 44, this.P + 128, 72, 30, 'QUIT', () => this.finish(), 'secondary', 12);
     for (const o of quit.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9300);
     const pos = this.heroSpot();
     const pp = project(pos.x, pos.z);
@@ -117,7 +141,7 @@ export class MinigameScene extends Phaser.Scene {
     this.heroView = new CampHero(this, heroLook(p), pos.x, pos.z);
     if (this.gameId === 'serve') this.rival = new CampHero(this, makeAppearance(Math.random, Math.random() < 0.5), 2.6, 2.2, { key: 'rig:camprival', front: true });
     this.ballShadow = this.add.image(0, 0, SHADOW_KEY).setAlpha(0.35).setVisible(false).setDepth(5);
-    this.ball = this.add.image(0, 0, BALL_KEY).setVisible(false).setDepth(9100);
+    this.ball = this.add.image(0, 0, BALL_KEY).setVisible(false).setDepth(8100);
     this.updateHud();
     const start = (): void => this.startPanel(() => this.nextRound());
     this.time.delayedCall(30, () => {
@@ -132,15 +156,15 @@ export class MinigameScene extends Phaser.Scene {
   private startPanel(done: () => void): void {
     this.busy = true;
     const parts: Phaser.GameObjects.GameObject[] = [];
-    parts.push(themeText(this, WIDTH / 2, 506, campGame(this.gameId).desc, { size: 13, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
-    if (this.training) parts.push(themeText(this, WIDTH / 2, 566, 'TRAINING ROUND: NO TRY IS USED,\nNO REWARD', { size: 12, color: 0x4ade80, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
+    parts.push(themeText(this, WIDTH / 2, this.P + 32, campGame(this.gameId).desc, { size: 13, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
+    if (this.training) parts.push(themeText(this, WIDTH / 2, this.P + 84, 'TRAINING ROUND: NO TRY IS USED,\nNO REWARD', { size: 12, color: 0x4ade80, font: 'display', align: 'center', wrap: WIDTH - 48 }).setDepth(9100));
     let started = false;
-    const start = makeThemeButton(this, WIDTH / 2, 232, 220, 70, 'START', () => {
+    const start = makeThemeButton(this, WIDTH / 2, this.mid(232), 220, 70, 'START', () => {
       if (started) return;
       started = true;
       for (const o of parts) o.destroy();
       const go = this.add
-        .text(WIDTH / 2, 200, 'GO!', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '64px', color: '#4ade80' })
+        .text(WIDTH / 2, this.mid(200), 'GO!', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '64px', color: '#4ade80' })
         .setOrigin(0.5)
         .setStroke(NAVY_CSS, 10)
         .setDepth(9700)
@@ -155,7 +179,7 @@ export class MinigameScene extends Phaser.Scene {
         done();
       });
     }, 'primary', 30);
-    const how = makeThemeButton(this, WIDTH - 56, 618, 96, 30, 'HOW TO', () => {
+    const how = makeThemeButton(this, WIDTH - 56, this.P + 128, 96, 30, 'HOW TO', () => {
       if (!started) openLessons(this, [`camp_${this.gameId}`]);
     }, 'secondary', 12);
     for (const b of [start, how]) {
@@ -164,13 +188,53 @@ export class MinigameScene extends Phaser.Scene {
     }
   }
 
+  /** A height on the court of the 640 screen, on this one. */
+  private mid(y: number): number {
+    return Math.round(y + (this.H - 640) * 0.45);
+  }
+
+  /** The camera of the match: it follows the ball sideways, leans in while it flies and punches on a hit (not with CAMERA: CALM). */
+  private stepCamera(dt: number): void {
+    const c = this.cam;
+    const calm = getSave().settings.camera === 'calm';
+    const on = this.ball.visible;
+    const ease = (from: number, to: number, rate: number): number => from + (to - from) * (1 - Math.exp(-dt * rate));
+    c.pan = ease(c.pan, on ? panFor(this.ballShadow.x) : 0, 0.0045);
+    c.zoom = ease(c.zoom, calm || !on ? 1 : 1.07, 0.004);
+    c.punch = calm ? 0 : c.punch * Math.exp(-dt * 0.011);
+    const z = c.zoom + c.punch;
+    const slack = (this.H / 2) * (1 - 1 / z);
+    // the near player stays clear of the panel: the picture only moves within what the zoom hides
+    c.y = ease(c.y, on ? Math.max(-1, Math.min(1, (this.ballShadow.y - this.H * 0.42) / 160)) * slack : 0, 0.0045);
+    c.y = Math.max(-slack, Math.min(slack, c.y));
+    this.cameras.main.setZoom(HD_SCALE * z).centerOn(WIDTH / 2 + c.pan, this.H / 2 + c.y);
+  }
+
+  /** A racket meets the ball: the sound of the stroke, a flash, a punch of the camera and (your own hit) the phone's motor. */
+  private strike(who: CampHero | null, at: { x: number; z: number; h: number }, shotId: string, speed: number, serve = false): void {
+    const power = serve ? 0.3 : Math.min(1, speed / 34 + (shotId.startsWith('smash_') ? 0.4 : 0));
+    impactSound(hitKind(shotId, serve, speed), shotId.startsWith('smash_') ? 1 : Math.max(0.2, Math.min(1, speed / 30)));
+    const p = project(at.x, at.z, at.h);
+    if (who) {
+      hitFlashFx(this, p.x, p.y, Math.max(3, p.scale * 2 * (0.06 + 0.08 * power)), power, 8150);
+      this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
+    }
+    if (who === this.heroView) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
+    this.trail = [];
+  }
+
   update(time: number, delta: number): void {
+    this.stepCamera(delta);
+    this.nearWall.step(delta, [{ x: this.heroView.x, z: this.heroView.z }], this.ball.visible ? this.ballZ : null);
+    if (!this.ball.visible) this.trail = [];
+    drawRibbon(this.ribbon, this.trail);
     this.heroView.watch = this.ball.visible ? this.ball.x : null;
     this.heroView.update(time, delta);
     if (this.rival) {
       this.rival.watch = this.heroView.watch;
       this.rival.update(time, delta);
     }
+    for (const o of this.children.list as Array<Phaser.GameObjects.GameObject & { depth: number }>) o.cameraFilter = o.depth >= UI_DEPTH ? this.cameras.main.id : this.ui.id;
   }
 
   private get total(): number {
@@ -237,13 +301,13 @@ export class MinigameScene extends Phaser.Scene {
     const parts: Phaser.GameObjects.GameObject[] = [];
     // The card sits on the court, clear of the bottom panel: same navy as the panel, so it must not touch it.
     const card = this.add.graphics().setDepth(9400);
-    card.fillStyle(0x0a0812, 0.94).fillRoundedRect(24, 112, WIDTH - 48, 252, 18);
-    card.lineStyle(2, TC.white, 0.18).strokeRoundedRect(24, 112, WIDTH - 48, 252, 18);
+    card.fillStyle(0x0a0812, 0.94).fillRoundedRect(24, this.mid(112), WIDTH - 48, 252, 18);
+    card.lineStyle(2, TC.white, 0.18).strokeRoundedRect(24, this.mid(112), WIDTH - 48, 252, 18);
     parts.push(card);
-    parts.push(themeText(this, WIDTH / 2, 146, 'TRAINING DONE', { size: 22, color: TC.white, font: 'display' }).setDepth(9500));
-    parts.push(themeText(this, WIDTH / 2, 200, 'Now PLAY counts: stars, coins and prizes,\nand it uses one of the week\'s tries.', { size: 12, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 80 }).setDepth(9500));
-    const again = makeThemeButton(this, WIDTH / 2, 266, 240, 44, 'TRAIN AGAIN', () => this.scene.restart({ game: this.gameId, training: true }), 'blue', 16);
-    const back = makeThemeButton(this, WIDTH / 2, 318, 240, 40, 'BACK TO CAMP', () => this.scene.start('CampScene'), 'primary', 16);
+    parts.push(themeText(this, WIDTH / 2, this.mid(146), 'TRAINING DONE', { size: 22, color: TC.white, font: 'display' }).setDepth(9500));
+    parts.push(themeText(this, WIDTH / 2, this.mid(200), 'Now PLAY counts: stars, coins and prizes,\nand it uses one of the week\'s tries.', { size: 12, color: TC.white, font: 'display', align: 'center', wrap: WIDTH - 80 }).setDepth(9500));
+    const again = makeThemeButton(this, WIDTH / 2, this.mid(266), 240, 44, 'TRAIN AGAIN', () => this.scene.restart({ game: this.gameId, training: true }), 'blue', 16);
+    const back = makeThemeButton(this, WIDTH / 2, this.mid(318), 240, 40, 'BACK TO CAMP', () => this.scene.start('CampScene'), 'primary', 16);
     for (const b of [again, back]) {
       for (const o of b.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9600);
       parts.push(...b.parts);
@@ -251,7 +315,7 @@ export class MinigameScene extends Phaser.Scene {
   }
 
   private hint(text: string): void {
-    this.layer.push(themeText(this, WIDTH / 2, 494, text, { size: 13, color: TC.white, font: 'display', align: 'center' }).setDepth(9100));
+    this.layer.push(themeText(this, WIDTH / 2, this.P + 23, text, { size: 13, color: TC.white, font: 'display', align: 'center' }).setDepth(9100));
   }
 
   private popup(x: number, y: number, text: string, good: boolean): void {
@@ -259,20 +323,28 @@ export class MinigameScene extends Phaser.Scene {
       .text(x, y, text, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '22px', color: good ? '#ffe066' : '#ff9a6a' })
       .setOrigin(0.5)
       .setStroke(NAVY_CSS, 6)
-      .setDepth(9400);
+      .setDepth(8400);
     this.tweens.add({ targets: t, y: y - 30, alpha: 0, delay: 500, duration: 500, onComplete: () => t.destroy() });
   }
 
   /** Animates a ball along a parabola from `from` to `to` (court metres, heights), then calls `done`. */
-  private flyArc(from: { x: number; z: number; h: number }, to: { x: number; z: number; h: number }, apex: number, done: () => void, msPerM = FLIGHT_MS_PER_M, swerve = 0): number {
+  private flyArc(from: { x: number; z: number; h: number }, to: { x: number; z: number; h: number }, apex: number, done: () => void, msPerM = FLIGHT_MS_PER_M, swerve = 0, hold = 0): number {
     apex = netClearApex(from, to, apex);
     const dist = Math.hypot(to.x - from.x, to.z - from.z);
     const ms = Math.max(msPerM < FLIGHT_MS_PER_M ? 200 : 420, dist * msPerM);
     this.ball.setVisible(true);
     this.ballShadow.setVisible(true);
+    // what the arc ends on: the floor, a glass wall or the net (its sound sets off a little early, see audioLeadMs)
+    const end: FlightEvent['kind'] | null = to.h === 0 ? 'bounce' : Math.abs(to.z - NET_Z) < 0.2 ? 'net' : to.z <= 0.05 || to.z >= 19.8 || Math.abs(to.x) >= 4.85 ? 'glass' : null;
+    if (end) {
+      const speed = (dist / ms) * 1000;
+      this.time.delayedCall(Math.max(0, hold + ms - audioLeadMs()), () => impactSound(end === 'bounce' ? 'floor' : end === 'net' ? 'net' : 'glass', Math.max(0.2, Math.min(1, speed / 26 + apex / 14))));
+    }
+    if (hold > 0) this.placeBall(from.x, from.z, from.h);
     this.tweens.addCounter({
       from: 0,
       to: 1,
+      delay: hold,
       duration: ms,
       onUpdate: (tw) => {
         const u = tw.getValue() ?? 0;
@@ -281,9 +353,12 @@ export class MinigameScene extends Phaser.Scene {
         const h = from.h + (to.h - from.h) * u + 4 * apex * u * (1 - u);
         this.placeBall(x, z, h);
       },
-      onComplete: done,
+      onComplete: () => {
+        if (end) impactPicture(this, end, project(to.x, to.z, to.h));
+        done();
+      },
     });
-    return ms;
+    return ms + hold;
   }
 
   /** A ball rolling on from its bounce to `to` (court metres), through the side glass point first if it hits one. */
@@ -296,7 +371,6 @@ export class MinigameScene extends Phaser.Scene {
     }
     const w = { x: to.wall.x * 0.98, z: to.wall.z, h: (b.h + 0.4) / 2 + 0.3 };
     this.flyArc(a, w, 0.3, () => {
-      sfx('select');
       this.flyArc(w, b, 0.15, done, msPerM);
     }, msPerM);
   }
@@ -317,10 +391,14 @@ export class MinigameScene extends Phaser.Scene {
         this.redrawBall(this.ballR);
       }
     }
+    this.ballZ = z;
     const p = project(x, z, h);
     const g = project(x, z);
     // a little larger than in the match, so that its turning can be seen
-    this.ball.setPosition(p.x, p.y).setDisplaySize(Math.max(9, p.scale * 0.45), Math.max(9, p.scale * 0.45));
+    const d = Math.max(9, p.scale * 0.45);
+    this.ball.setPosition(p.x, p.y).setDisplaySize(d, d);
+    this.trail.push({ x: p.x, y: p.y, d: d * 0.8 });
+    if (this.trail.length > 12) this.trail.shift();
     this.ballShadow.setPosition(g.x, g.y).setDisplaySize(Math.max(5, g.scale * 0.35), Math.max(2, g.scale * 0.12));
   }
 
@@ -349,9 +427,10 @@ export class MinigameScene extends Phaser.Scene {
     this.hint('THE ZONE MOVES: TOUCH TO AIM,\nLET GO TO HIT (IT KEEPS MOVING!)');
     const far = project(0, 0.2).y;
     const netY = project(0, NET_Z - 0.3).y;
-    const marker = this.add.graphics().setDepth(9050);
+    const marker = this.add.graphics().setDepth(8050);
     this.layer.push(marker);
-    const aimAt = (wx: number, wy: number): { x: number; depth: number } => {
+    const aimAt = (ptr: Phaser.Input.Pointer): { x: number; depth: number } => {
+      const { x: wx, y: wy } = this.cameras.main.getWorldPoint(ptr.x, ptr.y);
       const c = unproject(wx, Math.max(far, Math.min(netY, wy)));
       return { x: Math.max(-4.8, Math.min(4.8, c.x)), depth: Math.max(0.6, Math.min(9.6, NET_Z - c.z)) };
     };
@@ -364,13 +443,13 @@ export class MinigameScene extends Phaser.Scene {
     this.layer.push(zoneObj);
     zoneObj.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
       if (this.busy) return;
-      aim = aimAt(ptr.worldX, ptr.worldY);
+      aim = aimAt(ptr);
       show(aim);
       this.heroView.prep('fhPrep', 0.9);
     });
     zoneObj.on('pointermove', (ptr: Phaser.Input.Pointer) => {
       if (!ptr.isDown || !aim || this.busy) return;
-      aim = aimAt(ptr.worldX, ptr.worldY);
+      aim = aimAt(ptr);
       show(aim);
     });
     const fire = (): void => {
@@ -400,13 +479,13 @@ export class MinigameScene extends Phaser.Scene {
 
   /** The hero's ball to its landing point (a miss goes into the glass, the side wall or the net). */
   private shootTo(l: Landing, s: ShotDef, done: () => void): void {
-    sfx('hit');
     const from = this.heroView.contact(s.kind === 'serve' ? 0.8 : 1);
+    this.strike(this.heroView, from, s.id, s.flight.speed);
     let to = { x: l.x, z: NET_Z - l.depth, h: 0 };
     if (l.miss === 'glass') to = { x: l.x, z: 0, h: 1.4 };
     else if (l.miss === 'side') to = { x: Math.sign(l.x) * 5, z: NET_Z - l.depth, h: 1.2 };
     else if (l.miss === 'net') to = { x: l.x, z: NET_Z, h: 0.5 };
-    this.flyArc(from, to, Math.max(1.2, s.flight.apex), done);
+    this.flyArc(from, to, Math.max(1.2, s.flight.apex), done, FLIGHT_MS_PER_M, 0, HIT_STOP);
   }
 
   // ---------- timing ----------
@@ -420,14 +499,14 @@ export class MinigameScene extends Phaser.Scene {
     // a ball on his left side is a backhand
     const bh = r.from.x + r.curve < r.hero.x - 0.6;
     const to = bh ? { x: r.hero.x - 0.55, z: r.hero.z - 0.35, h: 1 } : this.heroView.contact(1);
-    const ring = this.add.graphics().setDepth(9200);
+    const ring = this.add.graphics().setDepth(8200);
     this.layer.push(ring);
     const t0 = this.time.now;
     let done = false;
     let prepped = false;
     this.ball.setVisible(true);
     this.ballShadow.setVisible(true);
-    sfx('hit');
+    this.strike(null, r.from, 'drive', 14);
     this.time.delayedCall(Math.min(260, r.closeMs * 0.25), () => this.heroView.split());
     const end = (tapMs: number | null): void => {
       if (done) return;
@@ -437,10 +516,11 @@ export class MinigameScene extends Phaser.Scene {
       this.updateHud();
       const p = project(to.x, to.z, to.h);
       this.popup(p.x, p.y - 40, res.points > 0 ? `${res.grade.toUpperCase()} +${res.points}` : 'MISS', res.points > 0);
-      sfx(res.points > 0 ? 'hit' : 'select');
+      if (res.points > 0) this.strike(this.heroView, to, 'drive', 14 + res.points * 0.14);
+      else sfx('select');
       if (tapMs !== null) this.heroView.stroke(bh ? 'bh' : 'fh', 1);
       if (res.points > 0) {
-        this.flyArc({ ...to }, { x: -1.5 + Math.random() * 3, z: 4, h: 0 }, 1.6, () => undefined);
+        this.flyArc({ ...to }, { x: -1.5 + Math.random() * 3, z: 4, h: 0 }, 1.6, () => undefined, FLIGHT_MS_PER_M, 0, HIT_STOP);
         if (res.points >= 90) this.time.delayedCall(450, () => this.heroView.cheer());
       }
       this.round++;
@@ -473,7 +553,7 @@ export class MinigameScene extends Phaser.Scene {
       },
     });
     // the whole screen above the QUIT button (a thumb rests low), judged at the moment the finger landed (see touchTime.ts)
-    const tap = this.add.zone(0, 0, WIDTH, TAP_ZONE_H).setOrigin(0, 0).setDepth(9020).setInteractive();
+    const tap = this.add.zone(0, 0, WIDTH, this.P + 108).setOrigin(0, 0).setDepth(9020).setInteractive();
     this.layer.push(tap);
     tap.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
       if (done) return;
@@ -503,14 +583,14 @@ export class MinigameScene extends Phaser.Scene {
     const parts: Phaser.GameObjects.GameObject[] = [];
     opts.forEach(([kind, label, tag], i) => {
       const x = 64 + i * 116;
-      const b = makeThemeButton(this, x, 546, 108, 44, label, () => {
+      const b = makeThemeButton(this, x, this.P + 68, 108, 44, label, () => {
         if (this.busy) return;
         this.busy = true;
         for (const o of parts) o.destroy();
         this.smashLob(r, kind);
       }, kind === 'x4' ? 'primary' : 'secondary', 13);
       for (const o of b.parts) (o as unknown as Phaser.GameObjects.Components.Depth).setDepth(9300);
-      const t = themeText(this, x, 578, tag, { size: 11, color: tag === 'GOOD' || tag === 'SAFE' ? TC.white : TC.orange, font: 'display' }).setDepth(9300);
+      const t = themeText(this, x, this.P + 98, tag, { size: 11, color: tag === 'GOOD' || tag === 'SAFE' ? TC.white : TC.orange, font: 'display' }).setDepth(9300);
       parts.push(...(b.parts as Phaser.GameObjects.GameObject[]), t);
     });
     this.layer.push(...parts);
@@ -518,7 +598,7 @@ export class MinigameScene extends Phaser.Scene {
 
   private smashLob(r: SmashRound, kind: SmashKind): void {
     const c = r.contact;
-    const ring = this.add.graphics().setDepth(9200);
+    const ring = this.add.graphics().setDepth(8200);
     this.layer.push(ring);
     const t0 = this.time.now;
     let done = false;
@@ -529,7 +609,7 @@ export class MinigameScene extends Phaser.Scene {
     this.ball.setVisible(true);
     this.ballShadow.setVisible(true);
     this.spin(0.5, 0, r.from, c);
-    sfx('hit');
+    this.strike(null, { ...r.from, h: 1 }, 'lob', 12);
     // he runs under it (the ball a little in front of his racket shoulder), then loads the smash
     this.heroView.runTo(c.x - 0.45, c.z + 0.3, Math.min(900, r.closeMs * 0.45));
     const ballAt = (ms: number): { x: number; z: number; h: number } => {
@@ -549,9 +629,9 @@ export class MinigameScene extends Phaser.Scene {
         this.flyArc(from, { x: c.x, z: Math.min(19.5, c.z + 2.5), h: 0 }, 0.4, () => this.smashDone(res.points, 'MISSED', false));
         return;
       }
-      sfx('hit');
-      if (res.outcome === 'out' || res.outcome === 'winner') this.cameras.main.shake(140, 0.006);
       const s = shot(SMASH_SHOT[kind]);
+      this.strike(this.heroView, from, s.id, s.flight.speed);
+      if ((res.outcome === 'out' || res.outcome === 'winner') && getSave().settings.camera !== 'calm') this.cameras.main.shake(140, 0.006);
       const side = Math.random() < 0.5 ? -1 : 1;
       this.spin(kind === 'vibora' ? -0.4 : kind === 'x4' ? 1.6 : 1.2, kind === 'vibora' ? side * 2 : 0, { x: from.x, z: from.z }, { x: side * 1.5, z: 4 });
       const flight = buildFlight({
@@ -594,7 +674,7 @@ export class MinigameScene extends Phaser.Scene {
     });
     // the whole screen above the QUIT button (a thumb rests low: a touch below the court used to be ignored, "MISSED"), judged at
     // the moment the finger landed, not when the busy phone got round to it (see touchTime.ts)
-    const tap = this.add.zone(0, 0, WIDTH, TAP_ZONE_H).setOrigin(0, 0).setDepth(9020).setInteractive();
+    const tap = this.add.zone(0, 0, WIDTH, this.P + 108).setOrigin(0, 0).setDepth(9020).setInteractive();
     this.layer.push(tap);
     tap.on('pointerdown', (ptr: Phaser.Input.Pointer) => {
       if (done) return;
@@ -616,6 +696,7 @@ export class MinigameScene extends Phaser.Scene {
     this.tweens.addCounter({
       from: 0,
       to: 1,
+      delay: HIT_STOP,
       duration: ms,
       onUpdate: (tw) => {
         const u = tw.getValue() ?? 0;
@@ -623,12 +704,15 @@ export class MinigameScene extends Phaser.Scene {
         this.placeBall(p.x, p.z, p.h);
         const t = u * f.duration;
         f.events.forEach((e, i) => {
-          if (e.kind === 'glass' && e.t <= t + early && !heard.has(i)) {
+          if (e.kind !== 'out' && e.t <= t + early && !heard.has(i)) {
             heard.add(i);
-            impactSound('glass', 0.5);
+            const { v, vy } = speedAt(f.path, e.t);
+            if (e.kind === 'bounce') impactSound('floor', Math.max(0.15, Math.min(1, (Math.abs(vy) / 11) * 0.8 + (v / 40) * 0.2)));
+            else impactSound(e.kind, Math.min(1, v / (e.kind === 'net' ? 20 : 24)));
           }
           if (e.t <= t && !seen.has(i)) {
             seen.add(i);
+            impactPicture(this, e.kind, project(e.x, e.z, e.h));
             onEvent(e.kind);
           }
         });
@@ -649,13 +733,13 @@ export class MinigameScene extends Phaser.Scene {
     this.cameras.main.flash(160, 255, 240, 170);
     sfx('pointCrowd');
     const t = this.add
-      .text(WIDTH / 2, 170, text, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '38px', color: '#ffe066' })
+      .text(WIDTH / 2, this.mid(170), text, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '38px', color: '#ffe066' })
       .setOrigin(0.5)
       .setStroke('#ff7a3d', 8)
       .setDepth(9600)
       .setScale(0.3);
     this.tweens.add({ targets: t, scale: 1, duration: 260, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: t, alpha: 0, y: 140, delay: 900, duration: 350, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, alpha: 0, y: this.mid(140), delay: 900, duration: 350, onComplete: () => t.destroy() });
   }
 
   private smashDone(points: number, label: string, great: boolean): void {
@@ -706,7 +790,7 @@ export class MinigameScene extends Phaser.Scene {
       const a = serveSpotAt(sp, lane);
       const p = project(a.x, NET_Z - a.depth);
       const zw = Math.max(48, p.scale * 1.7);
-      const z = this.add.zone(p.x - zw / 2, p.y - 26, zw, 52).setOrigin(0, 0).setDepth(9020).setInteractive({ useHandCursor: true });
+      const z = this.add.zone(p.x - zw / 2, p.y - 26, zw, 52).setOrigin(0, 0).setDepth(8020).setInteractive({ useHandCursor: true });
       z.on('pointerdown', () => {
         if (this.busy) return;
         this.busy = true;
@@ -717,7 +801,7 @@ export class MinigameScene extends Phaser.Scene {
       });
       this.layer.push(z);
     }
-    const tip = themeText(this, WIDTH / 2, 534, 'TOUCH A SPOT IN HIS BOX', { size: 12, color: TC.white, font: 'display' }).setDepth(9300);
+    const tip = themeText(this, WIDTH / 2, this.P + 60, 'TOUCH A SPOT IN HIS BOX', { size: 12, color: TC.white, font: 'display' }).setDepth(9300);
     this.layer.push(tip);
   }
 
@@ -760,7 +844,7 @@ export class MinigameScene extends Phaser.Scene {
     this.ball.setVisible(true);
     this.ballShadow.setVisible(true);
     this.heroView.prep('fhPrep', 0.6);
-    const ring = this.add.graphics().setDepth(9200);
+    const ring = this.add.graphics().setDepth(8200);
     this.layer.push(ring);
     const sweet = tossWindow(this.hero) * 0.4;
     let done = false;
@@ -775,7 +859,7 @@ export class MinigameScene extends Phaser.Scene {
       const out = serveOutcome(open, spot, q, Math.random);
       if (offMs !== null) {
         this.heroView.stroke('fh', 0.6);
-        sfx('hit');
+        this.strike(this.heroView, { ...c, h: Math.max(0.25, ballH(Math.min(this.time.now - t0, due + 300))) }, 'serve', 20, true);
       }
       const from = { ...c, h: Math.max(0.25, ballH(Math.min(this.time.now - t0, due + 300))) };
       const aim = serveSpotAt(spot, this.lane());
@@ -816,7 +900,7 @@ export class MinigameScene extends Phaser.Scene {
         const fh = st.fh;
         this.flyVia(land, { ...roll, h: meet.h }, 0.3, () => {
           rv.stroke(fh ? 'fh' : 'bh', meet.h);
-          sfx('hit');
+          this.strike(rv, meet, 'drive', out.tier === 'weak' ? 10 : 20);
           const lane = this.lane();
           if (out.tier === 'weak') this.flyArc(meet, { x: lane * 1, z: NET_Z + 2.6, h: 0 }, 5.5, () => this.serveDone(out.points, 'WEAK RETURN +70', true));
           else if (out.tier === 'average') this.flyArc(meet, { x: 0, z: NET_Z + 6, h: 0 }, 2.4, () => this.serveDone(out.points, '+30', true));
@@ -835,7 +919,7 @@ export class MinigameScene extends Phaser.Scene {
         if (ms > due + tossWindow(this.hero) + 150) hit(null);
       },
     });
-    const tap = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(9025).setInteractive();
+    const tap = this.add.zone(0, 0, WIDTH, this.H).setOrigin(0, 0).setDepth(9025).setInteractive();
     this.layer.push(tap);
     tap.on('pointerdown', (ptr: Phaser.Input.Pointer) => hit(touchTime(this.time.now, performance.now(), eventStamp(ptr)) - t0 - due));
     this.layer.push({ destroy: () => tick.remove() } as unknown as Phaser.GameObjects.GameObject);
@@ -866,7 +950,7 @@ export class MinigameScene extends Phaser.Scene {
       // he drops the ball, it bounces, and he strikes it on the way down (between knee and hip)
       this.dropBall(from, 700, () => {
         rv.stroke('fh', 0.6);
-        sfx('hit');
+        this.strike(rv, from, 'serve', 20, true);
         const spin = SERVE_SPIN[r.kind];
         const spinDir = Math.sign(land.x) || 1;
         this.spinOfServe(r.kind, spinDir, from, land);
@@ -882,12 +966,12 @@ export class MinigameScene extends Phaser.Scene {
     // does it keep going into the side glass before it reaches him?
     const toGlass = rollOn(from, land, 18.3).wall !== null;
     const name = r.kind === 'kick' ? 'HIGH KICK' : r.kind === 'slice' ? 'LOW SLICE' : 'FAST & FLAT';
-    const big = themeText(this, WIDTH / 2, 494, toGlass ? T('{0} · TO THE GLASS', name) : T('{0} · AT YOU', name), { size: 18, color: 0xffe066, font: 'display' }).setDepth(9300);
+    const big = themeText(this, WIDTH / 2, this.P + 23, toGlass ? T('{0} · TO THE GLASS', name) : T('{0} · AT YOU', name), { size: 18, color: 0xffe066, font: 'display' }).setDepth(9300);
     this.layer.push(big);
     const parts: Phaser.GameObjects.GameObject[] = [];
     const labels: Record<ReturnShot, string> = { lob: 'LOB', chiquita: 'CHIQUITA', drive: 'DRIVE', glass: 'OFF GLASS' };
     returnShotsFor(toGlass).forEach((k, i) => {
-      const b = makeThemeButton(this, 64 + i * 116, 548, 108, 44, labels[k], () => {
+      const b = makeThemeButton(this, 64 + i * 116, this.P + 68, 108, 44, labels[k], () => {
         if (this.busy) return;
         this.busy = true;
         for (const o of parts) o.destroy();
@@ -925,7 +1009,7 @@ export class MinigameScene extends Phaser.Scene {
     const st = this.heroView.stanceFor(meet);
     const bh = !st.fh;
     this.heroView.runTo(st.x, st.z, Math.min(500, due * 0.4), () => this.heroView.prep(bh ? 'bhPrep' : 'fhPrep', meet.h));
-    const ring = this.add.graphics().setDepth(9200);
+    const ring = this.add.graphics().setDepth(8200);
     this.layer.push(ring);
     const t0 = this.time.now;
     this.hitDueAt = t0 + due;
@@ -953,7 +1037,7 @@ export class MinigameScene extends Phaser.Scene {
       const from = at(Math.min(this.time.now - t0, due * 1.2));
       if (offMs !== null) {
         this.heroView.stroke(bh ? 'bh' : 'fh', meet.h);
-        sfx('hit');
+        this.strike(this.heroView, from, shotK === 'lob' ? 'lob' : 'drive', shotK === 'lob' ? 13 : shotK === 'chiquita' ? 12 : 24);
       }
       const label = res.tier === 'winner' ? T('GREAT +{0}', res.points) : res.tier === 'good' ? T('GOOD +{0}', res.points) : res.tier === 'weak' ? `+${res.points}` : 'MISSED';
       const finish = (): void => {
@@ -1002,7 +1086,7 @@ export class MinigameScene extends Phaser.Scene {
         if (ms > due + returnWindow(this.hero) + 150) end(null);
       },
     });
-    const tap = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(9025).setInteractive();
+    const tap = this.add.zone(0, 0, WIDTH, this.H).setOrigin(0, 0).setDepth(9025).setInteractive();
     this.layer.push(tap);
     tap.on('pointerdown', (ptr: Phaser.Input.Pointer) => end(touchTime(this.time.now, performance.now(), eventStamp(ptr)) - t0 - due));
     this.layer.push({ destroy: () => tick.remove() } as unknown as Phaser.GameObjects.GameObject);

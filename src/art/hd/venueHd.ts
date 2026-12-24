@@ -414,16 +414,18 @@ export function drawStands(g: Ctx, theme: CourtTheme, scale: number, cheerGroup?
   const layer = document.createElement('canvas');
   layer.width = Math.ceil(WW * scale);
   layer.height = Math.ceil(hgt * scale);
-  const lg = layer.getContext('2d');
+  // (when the arena is made to be read back, its helpers stay in ordinary memory too)
+  const mem: CanvasRenderingContext2DSettings = { willReadFrequently: g.getContextAttributes?.()?.willReadFrequently === true };
+  const lg = layer.getContext('2d', mem);
   if (!lg) return;
   lg.scale(scale, scale);
   lg.translate(M, 0);
   drawStandsLayer(lg, pal, cheerGroup);
   const soft = document.createElement('canvas');
-  const k = 0.25;
+  const k = 0.5 / scale;   // the same softness at every scale
   soft.width = Math.ceil(layer.width * k);
   soft.height = Math.ceil(layer.height * k);
-  const sg = soft.getContext('2d');
+  const sg = soft.getContext('2d', mem);
   if (!sg) return;
   sg.imageSmoothingEnabled = true;
   sg.imageSmoothingQuality = 'high';

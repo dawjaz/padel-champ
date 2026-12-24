@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { T } from '../i18n';
-import { GAME_SUBTITLE, GAME_TITLE, GAME_VERSION, HEIGHT, WIDTH } from '../config';
+import { GAME_SUBTITLE, GAME_TITLE, versionLabel, HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
 import { heroLook } from '../career/profile';
 import { getSave } from '../save';
@@ -54,7 +54,7 @@ export class StartScene extends Phaser.Scene {
     const tap = this.add.text(WIDTH / 2, 576, T('TAP TO PLAY'), { fontFamily: SPORT, fontSize: '26px', fontStyle: 'italic', color: '#ffffff', resolution: 2 })
       .setOrigin(0.5).setPadding(8, 4, 14, 4).setShadow(3, 3, '#e8261c', 0, true, true).setLetterSpacing(2);
     this.tweens.add({ targets: tap, alpha: 0.35, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    themeText(this, WIDTH / 2, HEIGHT - 8, `${GAME_TITLE}: ${GAME_SUBTITLE}  v${GAME_VERSION}`, { size: 8, color: TC.white, weight: '600' }).setAlpha(0.6);
+    themeText(this, WIDTH / 2, HEIGHT - 8, `${GAME_TITLE}: ${GAME_SUBTITLE}  ${versionLabel()}`, { size: 8, color: TC.white, weight: '600' }).setAlpha(0.6);
 
     this.cameras.main.fadeIn(220, 10, 15, 46);
     this.input.once('pointerdown', () => {
