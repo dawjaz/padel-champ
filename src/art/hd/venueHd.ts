@@ -1,4 +1,5 @@
-import { project, type Projected } from '../camera';
+import { cameraView, project, type Projected } from '../camera';
+import { ARENA_MARGIN } from '../../view';
 import type { CourtTheme } from './courtThemes';
 
 /**
@@ -22,6 +23,9 @@ type RGB = [number, number, number];
 type Pt = { x: number; y: number };
 
 const W = 360;
+/** The picture reaches this far past the screen on both sides (see arenaHd.ts). */
+const M = ARENA_MARGIN;
+const WW = W + 2 * M;
 const P = project;
 
 /** Floor level around the court: the court is a slab raised 0.45 m above it (see arenaHd.ts). */
@@ -241,7 +245,7 @@ function crowd(pal: Palette, rnd: () => number): Person[][] {
   return rows;
 }
 
-const onScreen = (p: Projected, margin = 12): boolean => p.x > -margin && p.x < W + margin && p.y > -margin * 2 && p.y < 330;
+const onScreen = (p: Projected, margin = 12): boolean => p.x > -M - margin && p.x < W + M + margin && p.y > -margin * 2 && p.y < cameraView().h;
 
 // ---------- the stands layer ----------
 
@@ -387,16 +391,16 @@ function drawStandsLayer(g: Ctx, pal: Palette, cheerGroup: number | undefined): 
   g.save();
   g.globalCompositeOperation = 'source-atop';
   const haze = g.createLinearGradient(0, 0, 0, 120);
-  haze.addColorStop(0, css(pal.dark, 0.62));
-  haze.addColorStop(0.6, css(pal.dark, 0.3));
-  haze.addColorStop(1, css(pal.dark, 0.08));
+  haze.addColorStop(0, css(pal.dark, 0.7));
+  haze.addColorStop(0.6, css(pal.dark, 0.55));
+  haze.addColorStop(1, css(pal.dark, 0.45));
   g.fillStyle = haze;
-  g.fillRect(0, 0, W, 330);
+  g.fillRect(-M, 0, WW, cameraView().h);
   const spill = g.createRadialGradient(W / 2, 140, 20, W / 2, 140, 260);
   spill.addColorStop(0, css(pal.light, 0.1));
   spill.addColorStop(1, css(pal.light, 0));
   g.fillStyle = spill;
-  g.fillRect(0, 0, W, 330);
+  g.fillRect(-M, 0, WW, cameraView().h);
   g.restore();
 }
 
@@ -406,16 +410,17 @@ function drawStandsLayer(g: Ctx, pal: Palette, cheerGroup: number | undefined): 
  */
 export function drawStands(g: Ctx, theme: CourtTheme, scale: number, cheerGroup?: number): void {
   const pal = paletteOf(theme);
-  const hgt = 330;
+  const hgt = cameraView().h;
   const layer = document.createElement('canvas');
-  layer.width = Math.ceil(W * scale);
+  layer.width = Math.ceil(WW * scale);
   layer.height = Math.ceil(hgt * scale);
   const lg = layer.getContext('2d');
   if (!lg) return;
   lg.scale(scale, scale);
+  lg.translate(M, 0);
   drawStandsLayer(lg, pal, cheerGroup);
   const soft = document.createElement('canvas');
-  const k = 0.5;
+  const k = 0.25;
   soft.width = Math.ceil(layer.width * k);
   soft.height = Math.ceil(layer.height * k);
   const sg = soft.getContext('2d');
@@ -426,7 +431,7 @@ export function drawStands(g: Ctx, theme: CourtTheme, scale: number, cheerGroup?
   g.save();
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
-  g.drawImage(soft, 0, 0, W, hgt);
+  g.drawImage(soft, -M, 0, WW, hgt);
   g.restore();
 }
 
@@ -435,11 +440,11 @@ export function drawStands(g: Ctx, theme: CourtTheme, scale: number, cheerGroup?
 /** The dark hall behind everything, with two soft light shafts from lamps above the picture. */
 export function drawBackdrop(g: Ctx, theme: CourtTheme): void {
   const pal = paletteOf(theme);
-  const bg = g.createLinearGradient(0, 0, 0, 400);
+  const bg = g.createLinearGradient(0, 0, 0, cameraView().h);
   bg.addColorStop(0, css(pal.dark));
   bg.addColorStop(1, css(mix(pal.dark, pal.carpet, 0.6)));
   g.fillStyle = bg;
-  g.fillRect(0, 0, W, 400);
+  g.fillRect(-M, 0, WW, cameraView().h);
 }
 
 /** The run-off floor around the raised court: dark carpet, lit near the court. */
@@ -457,7 +462,7 @@ export function drawRunoff(g: Ctx, theme: CourtTheme, rnd: () => number): void {
   pool.addColorStop(0.55, css(mix(pal.carpet, pal.light, 0.08)));
   pool.addColorStop(1, css(pal.carpet, 0));
   g.fillStyle = pool;
-  g.fillRect(0, 0, W, 420);
+  g.fillRect(-M, 0, WW, cameraView().h);
   // Carpet weave: a faint grain, and seams across the floor.
   for (let i = 0; i < 700; i++) {
     const q = P((rnd() * 2 - 1) * SIDE_X, BACK_Z + rnd() * (Z_END - BACK_Z), h);
@@ -472,7 +477,7 @@ export function drawRunoff(g: Ctx, theme: CourtTheme, rnd: () => number): void {
   ao.addColorStop(0, 'rgba(0,4,16,0.5)');
   ao.addColorStop(1, 'rgba(0,4,16,0)');
   g.fillStyle = ao;
-  g.fillRect(0, P(0, BACK_Z, h).y, W, P(0, BACK_Z + 1.2, h).y - P(0, BACK_Z, h).y);
+  g.fillRect(-M, P(0, BACK_Z, h).y, WW, P(0, BACK_Z + 1.2, h).y - P(0, BACK_Z, h).y);
   g.restore();
 }
 
@@ -509,7 +514,7 @@ export function drawBarriers(g: Ctx, theme: CourtTheme): void {
   for (const sg of [-1, 1]) {
     for (let z = BACK_Z, i = sg > 0 ? 1 : 0; z < 16; z += 3, i++) {
       const q = [P(sg * SIDE_X, z, h0), P(sg * SIDE_X, z + 3, h0), P(sg * SIDE_X, z + 3, h1), P(sg * SIDE_X, z, h1)];
-      if (Math.max(...q.map((p) => (sg < 0 ? p.x : W - p.x))) < -4) continue;
+      if (Math.max(...q.map((p) => (sg < 0 ? p.x : W - p.x))) < -4 - M) continue;
       boardFace(g, pal, q, 0.15);
       const a = sg < 0 ? P(sg * SIDE_X, z + 0.15, h1 - 0.2) : P(sg * SIDE_X, z + 2.85, h1 - 0.2);
       const b = sg < 0 ? P(sg * SIDE_X, z + 2.85, h1 - 0.2) : P(sg * SIDE_X, z + 0.15, h1 - 0.2);
@@ -768,7 +773,7 @@ function ballBasket(g: Ctx, pal: Palette, x: number, z: number): void {
 export function standHeads(): Pt[] {
   const out: Pt[] = [];
   const keep = (p: Projected): void => {
-    if (p.x > 2 && p.x < W - 2 && p.y > 2 && p.y < 300) out.push({ x: p.x, y: p.y });
+    if (p.x > 2 && p.x < W - 2 && p.y > 2 && p.y < cameraView().y0) out.push({ x: p.x, y: p.y });
   };
   for (let i = 0; i < ROWS; i++) {
     const hh = rowH(i) + 1.25;

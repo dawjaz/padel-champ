@@ -28,7 +28,7 @@ export interface Slide {
   destroy(): void;
 }
 
-const BALL = 0xf6e84a;
+const BALL = 0xe9ff3d;
 const GREEN = 0x2fbf71;
 const GLASS = 0x9fdcff;
 const GOLD = 0xffe066;
@@ -77,15 +77,15 @@ interface Kit {
 function stage(scene: Phaser.Scene, ox: number, oy: number, kind: Script['stage'], objs: Phaser.GameObjects.GameObject[]): void {
   const g = scene.add.graphics().setPosition(ox, oy).setDepth(1);
   objs.push(g);
-  const sky = kind === 'gold' ? [0x7a4a00, 0xffc933] : kind === 'burst' ? [0x4b8bff, 0xbfd8ff] : [0x1a2f66, 0x2a4c96];
+  const sky = kind === 'gold' ? [0x7a4a00, 0xffc933] : kind === 'burst' ? [0x2c93a8, 0xcfe8ed] : [0x150f1f, 0x2c2030];
   g.fillStyle(sky[0], 1).fillRoundedRect(0, 0, SLIDE_W, SLIDE_H, 18);
   if (kind === 'outside') {
     // the court on the left, its side glass with a door, and the ground outside it on the right
-    g.fillStyle(0x203a7c, 1).fillRect(0, 26, 190, 66);
+    g.fillStyle(0x1d1724, 1).fillRect(0, 26, 190, 66);
     g.lineStyle(1.5, GLASS, 0.5);
     for (let i = 0; i <= 6; i++) g.lineBetween(i * 31.6, 26, i * 31.6, 92);
-    g.fillStyle(0x2f6fd0, 1).fillRect(0, 92, 190, 140);
-    g.fillStyle(0x3a80e8, 1).fillRect(0, 112, 190, 80);
+    g.fillStyle(0x0f5a70, 1).fillRect(0, 92, 190, 140);
+    g.fillStyle(0x1f8a96, 1).fillRect(0, 112, 190, 80);
     g.lineStyle(2, 0xffffff, 0.9).lineBetween(0, 92, 190, 92).lineBetween(0, 112, 190, 112).lineBetween(0, 192, 190, 192);
     g.fillStyle(0xeaf1fa, 0.9).fillRect(0, 142, 190, 9);
     g.lineStyle(2, TC.navy, 1).strokeRect(0, 142, 190, 9);
@@ -101,20 +101,25 @@ function stage(scene: Phaser.Scene, ox: number, oy: number, kind: Script['stage'
     g.fillStyle(sky[1], 0.9).fillRoundedRect(0, SLIDE_H * 0.35, SLIDE_W, SLIDE_H * 0.65, { tl: 0, tr: 0, bl: 18, br: 18 });
     const cx = SLIDE_W / 2;
     const cy = 120;
+    // (the rays end at the edge of the panel)
+    const edge = (a: number): Pt => {
+      const r = Math.min(cx / Math.max(1e-6, Math.abs(Math.cos(a))), (Math.sin(a) < 0 ? cy : SLIDE_H - cy) / Math.max(1e-6, Math.abs(Math.sin(a)))) - 3;
+      return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+    };
     for (let i = 0; i < 18; i++) {
       const a0 = (i / 18) * Math.PI * 2;
       const a1 = a0 + Math.PI / 18;
-      g.fillStyle(0xffffff, 0.2).fillTriangle(cx, cy, cx + Math.cos(a0) * 340, cy + Math.sin(a0) * 340, cx + Math.cos(a1) * 340, cy + Math.sin(a1) * 340);
+      g.fillStyle(0xffffff, 0.2).fillTriangle(cx, cy, ...edge(a0), ...edge(a1));
     }
     g.fillStyle(0x000000, 0.14).fillEllipse(cx, 224, 220, 22);
   } else {
-    g.fillStyle(0x203a7c, 1).fillRect(74, 26, 164, 64);
+    g.fillStyle(0x1d1724, 1).fillRect(74, 26, 164, 64);
     g.lineStyle(1.5, GLASS, 0.55);
     for (let i = 0; i <= 6; i++) g.lineBetween(74 + i * 27.3, 26, 74 + i * 27.3, 90);
     g.lineStyle(3, GLASS, 0.9).strokeRect(74, 26, 164, 64);
     g.lineStyle(3, GLASS, 0.6).lineBetween(74, 26, 8, 150).lineBetween(238, 26, 304, 150);
-    g.fillStyle(0x2f6fd0, 1).fillPoints([new Phaser.Geom.Point(112, 90), new Phaser.Geom.Point(200, 90), new Phaser.Geom.Point(318, SLIDE_H), new Phaser.Geom.Point(-6, SLIDE_H)], true);
-    g.fillStyle(0x3a80e8, 1).fillPoints([new Phaser.Geom.Point(104, 112), new Phaser.Geom.Point(208, 112), new Phaser.Geom.Point(266, 190), new Phaser.Geom.Point(46, 190)], true);
+    g.fillStyle(0x0f5a70, 1).fillPoints([new Phaser.Geom.Point(112, 90), new Phaser.Geom.Point(200, 90), new Phaser.Geom.Point(318, SLIDE_H), new Phaser.Geom.Point(-6, SLIDE_H)], true);
+    g.fillStyle(0x1f8a96, 1).fillPoints([new Phaser.Geom.Point(104, 112), new Phaser.Geom.Point(208, 112), new Phaser.Geom.Point(266, 190), new Phaser.Geom.Point(46, 190)], true);
     g.lineStyle(2, 0xffffff, 0.9);
     g.lineBetween(112, 90, 200, 90).lineBetween(112, 90, -6, SLIDE_H).lineBetween(200, 90, 318, SLIDE_H);
     g.lineBetween(100, 112, 212, 112).lineBetween(44, 190, 268, 190).lineBetween(156, 112, 156, 190);
@@ -494,9 +499,9 @@ const SCRIPTS: Partial<Record<ArtId, Script>> = {
     stage: 'gold', period: 8000, cast: 'solo',
     run: (k) => {
       k.hero.to(POSES.ready, 200);
-      const cups: Array<[string, number, number]> = [['GOLD', 0xffc933, 56], ['SILVER', 0xc3ccd9, 156], ['NOT YET', 0x8d9bb0, 256]];
+      const cups: Array<[string, number, number]> = [['GOLD', 0xffc933, 56], ['SILVER', 0xc3ccd9, 156], ['NOT YET', 0x66768a, 256]];
       cups.forEach(([t, col, x], i) => {
-        k.at(400 + i * 900, () => { k.icon('trophy', x, 90, 46, col); k.chip(x, 140, 84, t, { color: col === 0x8d9bb0 ? TC.navy : TC.blue, on: i < 2, size: 11, h: 24 }); if (i < 2) k.burst(x, 90, 0xffffff); });
+        k.at(400 + i * 900, () => { k.icon('trophy', x, 90, 46, col); k.chip(x, 140, 84, t, { color: col === 0x66768a ? TC.navy : TC.blue, on: i < 2, size: 11, h: 24 }); if (i < 2) k.burst(x, 90, 0xffffff); });
       });
       k.at(3400, () => k.bubble(106, 40, 'TITLE = GOLD · LOST FINAL = SILVER', { tail: 'down', size: 10, ttl: 2600 }));
       k.at(6200, () => { k.icon('coin', 100, 196, 28, TC.gold); k.icon('boost', 212, 196, 28, TC.navy); k.bubble(156, 168, 'SETS PAY COINS AND PACKS', { tail: 'down', size: 10, ttl: 1600 }); });
@@ -520,7 +525,7 @@ const SCRIPTS: Partial<Record<ArtId, Script>> = {
       kinds.forEach((kind, i) => {
         const x = 52 + (i % 4) * 68;
         const y = 56 + Math.floor(i / 4) * 66;
-        k.at(300 + i * 450, () => { k.icon(kind, x, y, 30, i < 5 ? TC.navy : 0x8d9bb0); if (i < 5) k.burst(x, y, 0xffffff); });
+        k.at(300 + i * 450, () => { k.icon(kind, x, y, 30, i < 5 ? TC.navy : 0x66768a); if (i < 5) k.burst(x, y, 0xffffff); });
       });
       k.at(4200, () => k.chip(156, 176, 150, 'COLLECTION 5 / 120', { color: TC.orange, on: true, size: 12, h: 26 }));
       k.at(5600, () => k.bubble(156, 120, 'GREY = STILL TO FIND', { tail: 'up', size: 10, ttl: 1800 }));
@@ -570,6 +575,30 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
     return ballObj;
   };
 
+  /**
+   * Every word on the panel has its own place: a bubble or a shout that would cover another one looks for free room above or below it; if
+   * there is none (and for a chip, whose place is fixed) the older words go.
+   */
+  let words: Array<{ x: number; y: number; w: number; h: number; born: number; objs: Phaser.GameObjects.GameObject[] }> = [];
+  let barLabel: Phaser.GameObjects.Text | null = null;
+  const place = (x: number, y: number, w: number, h: number, objs: Phaser.GameObjects.GameObject[], fixed = false): Pt => {
+    const shown = (o: Phaser.GameObjects.GameObject): boolean => o.active && (o as unknown as { alpha: number }).alpha > 0.02;
+    words = words.filter((v) => scene.time.now - v.born < 60 || v.objs.some(shown));
+    const cx = fixed ? x : Math.max(w / 2 + 5, Math.min(SLIDE_W - w / 2 - 5, x));
+    const hits = (yy: number): typeof words => words.filter((v) => Math.abs(v.x - cx) < (v.w + w) / 2 + 2 && Math.abs(v.y - yy) < (v.h + h) / 2 + 2);
+    let cy = y;
+    if (!fixed) {
+      const ok = [0, -16, 16, -32, 32, -48, 48, -64, 64, -84, 84, -104, 104].map((d) => y + d).find((yy) => yy - h / 2 >= 5 && yy + h / 2 <= SLIDE_H - 5 && hits(yy).length === 0);
+      cy = ok ?? Math.max(h / 2 + 5, Math.min(SLIDE_H - h / 2 - 5, y));
+    }
+    for (const v of hits(cy)) {
+      for (const o of v.objs) (o as unknown as { setVisible: (b: boolean) => void }).setVisible(false);
+      words.splice(words.indexOf(v), 1);
+    }
+    words.push({ x: cx, y: cy, w, h, objs, born: scene.time.now });
+    return [cx, cy];
+  };
+
   const kit: Kit = {
     hero, rival, mate,
     at: (ms, fn) => { timers.push(scene.time.delayedCall(ms, fn)); },
@@ -596,9 +625,11 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
     },
     bubble: (x, y, str, o = {}) => {
       const t = text(x, y, str, o.size ?? 12, TC.navy, 150);
-      const [ax, ay] = A(x, y);
       const w = t.width + 18;
       const h = t.height + 12;
+      const free = place(x, y, w, h, [t]);
+      const [ax, ay] = A(free[0], free[1]);
+      t.setPosition(ax, ay);
       const g = track(scene.add.graphics().setPosition(ax, ay).setDepth(39));
       g.fillStyle(o.color ?? 0xffffff, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 10);
       g.lineStyle(2.5, TC.navy, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 10);
@@ -607,6 +638,7 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
       g.fillStyle(o.color ?? 0xffffff, 1).fillTriangle(pts[0][0], pts[0][1], pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
       g.lineStyle(2.5, TC.navy, 1).lineBetween(pts[0][0], pts[0][1], pts[2][0], pts[2][1]).lineBetween(pts[1][0], pts[1][1], pts[2][0], pts[2][1]);
       g.fillStyle(o.color ?? 0xffffff, 1).fillRect(Math.min(pts[0][0], pts[1][0]) + (tail === 'down' || tail === 'up' ? 1 : 0), Math.min(pts[0][1], pts[1][1]) + (tail === 'left' || tail === 'right' ? 1 : 0), tail === 'down' || tail === 'up' ? 12 : 3, tail === 'down' || tail === 'up' ? 3 : 10);
+      words[words.length - 1].objs.push(g);
       g.setScale(0.5).setAlpha(0);
       t.setScale(0.5).setAlpha(0);
       tw({ targets: [g, t], scale: 1, alpha: 1, duration: 220, ease: 'Back.easeOut' });
@@ -614,9 +646,11 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
     },
     shout: (x, y, str, o = {}) => {
       const t = text(x, y, str, o.size ?? 28, o.color ?? GOLD);
+      const free = place(x, y, t.width + 34, t.height * 0.85 + t.width * 0.14, [t]);
+      t.setPosition(...A(free[0], free[1]));
       t.setStroke(tcss(TC.navy), 7).setAngle(o.angle ?? -7).setDepth(45).setScale(1.7).setAlpha(0);
       tw({ targets: t, scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
-      tw({ targets: t, alpha: 0, y: t.y - 14, delay: 1000, duration: 320 });
+      tw({ targets: t, alpha: 0, delay: 1000, duration: 320 });
     },
     tap: (x, y) => {
       const [ax, ay] = A(x, y);
@@ -661,6 +695,8 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
       g.fillStyle(o.on ? (o.color ?? TC.orange) : 0xffffff, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 9);
       g.lineStyle(2.5, TC.navy, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
       const t = text(x, y, str, o.size ?? 13, o.on ? 0xffffff : TC.navy).setDepth(41);
+      if (t.width > w - 10) t.setFontSize(Math.max(8, Math.floor(((o.size ?? 13) * (w - 10)) / t.width)));
+      place(x, y, w, h, [t, g], true);
       g.setScale(0.6).setAlpha(0);
       t.setScale(0.6).setAlpha(0);
       tw({ targets: [g, t], scale: 1, alpha: 1, duration: 200, ease: 'Back.easeOut' });
@@ -677,8 +713,7 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
       const [ax, ay] = A(18, 16);
       const w = 128;
       const g = track(scene.add.graphics().setDepth(38));
-      const lab = text(10, 16, 'G', 14, 0xffffff).setDepth(41);
-      void lab;
+      barLabel ??= text(10, 16, 'G', 14, 0xffffff).setDepth(41);
       tw({
         targets: { v: from }, v: to, duration: Math.max(1, ms),
         onUpdate: (t) => {
@@ -716,6 +751,8 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
     timers = [];
     for (const o of temp) o.destroy();
     temp = [];
+    words = [];
+    barLabel = null;
     ballObj = null;
   };
   const start = (): void => {

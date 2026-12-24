@@ -52,7 +52,7 @@ export class TipScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, TC.navyDark, 0.82);
     this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.82).setInteractive().on('pointerdown', () => undefined);
     this.markSeen();
     this.render();
@@ -87,13 +87,16 @@ export class TipScene extends Phaser.Scene {
     const oy = 116;
     const cast = this.cast();
     this.slide = buildSlide(this, pg.art, ox, oy, cast);
-    add(themeText(this, WIDTH / 2, oy + SLIDE_H + 44, pg.text, { size: 13, color: TC.navy, align: 'center', weight: '700' }).setLineSpacing(4));
+    const body = add(themeText(this, WIDTH / 2, oy + SLIDE_H + 14, pg.text, { size: 13, color: TC.navy, align: 'center', weight: '700', origin: [0.5, 0] }).setLineSpacing(3));
+    // (up to the page dots, whatever the language)
+    if (body.height > 94) body.setFontSize(12).setLineSpacing(1);
+    if (body.height > 94) body.setScale(94 / body.height);
     // page dots
     const n = this.lesson.pages.length;
     for (let i = 0; i < n; i++) {
       const dot = add(this.add.graphics());
-      dot.fillStyle(i === this.page ? TC.orange : TC.sky, 1).fillCircle(WIDTH / 2 + (i - (n - 1) / 2) * 18, 460, 5);
-      dot.lineStyle(1.5, TC.navy, 1).strokeCircle(WIDTH / 2 + (i - (n - 1) / 2) * 18, 460, 5);
+      dot.fillStyle(i === this.page ? TC.orange : TC.sky, 1).fillCircle(WIDTH / 2 + (i - (n - 1) / 2) * 18, 466, 5);
+      dot.lineStyle(1.5, TC.navy, 1).strokeCircle(WIDTH / 2 + (i - (n - 1) / 2) * 18, 466, 5);
     }
     // QUIT: leave the lessons at any moment (asks first)
     const quit = makeThemeButton(this, WIDTH - 52, 66, 60, 24, 'QUIT', () => this.askQuit(), 'secondary', 11);

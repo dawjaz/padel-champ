@@ -3,7 +3,9 @@ import { renderArena } from './hd/arenaHd';
 import { themeById } from './hd/courtThemes';
 import { drawBall, renderBallCanvas, renderGlowCanvas } from './hd/ballHd';
 import type { Mat3 } from './spin';
-import { HD_SCALE } from '../config';
+import { HD_SCALE, WIDTH } from '../config';
+import { cameraView } from './camera';
+import { ARENA_MARGIN } from '../view';
 
 export const BALL_KEY = 'hd:ball';
 export const GLOW_KEY = 'hd:glow';
@@ -11,7 +13,10 @@ export const ARENA_BACK_PREFIX = 'hd:arena-back:';
 export const ARENA_NET_KEY = 'hd:arena-net';
 export const ARENA_CHEER_PREFIX = 'hd:arena-cheer:';
 /** Logical height of the top strip of the arena picture that holds the crowd (the cheering crowd only changes this strip). */
-export const CHEER_STRIP_H = 160;
+export const cheerStripH = (): number => Math.round(cameraView().y0 + 50);
+/** The arena pictures start left of the screen and are wider than it (the camera travels sideways). */
+export const ARENA_X = -ARENA_MARGIN;
+export const ARENA_W = WIDTH + 2 * ARENA_MARGIN;
 
 /** Logical y (in the 360x640 screen) of the top of the net strip, filled in by `ensureArenaTextures`. */
 let netTopY = 0;
@@ -34,10 +39,10 @@ export function ensureBallTextures(scene: Phaser.Scene): { redrawBall: (m: Mat3)
 
 /**
  * Renders the arena once per court theme (about a quarter of a second) and keeps it as two textures: the back picture of
- * the theme (older themes are dropped) and the net strip, which is the same for every theme.
+ * the theme (older themes are dropped) and the net strip. Each camera view (match height, camp) has its own.
  */
 export function ensureArenaTextures(scene: Phaser.Scene, themeId = 'blue'): { netY: number; backKey: string } {
-  const backKey = ARENA_BACK_PREFIX + themeId;
+  const backKey = `${ARENA_BACK_PREFIX}${cameraView().id}:${themeId}`;
   if (!scene.textures.exists(backKey) || !scene.textures.exists(ARENA_NET_KEY)) {
     const arena = renderArena(HD_SCALE, themeById(themeId));
     for (const key of scene.textures.getTextureKeys()) {
@@ -58,15 +63,16 @@ export function ensureArenaTextures(scene: Phaser.Scene, themeId = 'blue'): { ne
  * arena render each), so call it after the match has started.
  */
 export function ensureCheerTexture(scene: Phaser.Scene, themeId: string, group: number): string {
-  const key = `${ARENA_CHEER_PREFIX}${themeId}:${group}`;
+  const prefix = `${ARENA_CHEER_PREFIX}${cameraView().id}:${themeId}:`;
+  const key = `${prefix}${group}`;
   if (scene.textures.exists(key)) return key;
-  for (const k of scene.textures.getTextureKeys()) if (k.startsWith(ARENA_CHEER_PREFIX) && !k.startsWith(`${ARENA_CHEER_PREFIX}${themeId}:`)) scene.textures.remove(k);
+  for (const k of scene.textures.getTextureKeys()) if (k.startsWith(ARENA_CHEER_PREFIX) && !k.startsWith(prefix)) scene.textures.remove(k);
   const { backKey } = ensureArenaTextures(scene, themeId);
   const base = scene.textures.get(backKey).getSourceImage() as HTMLCanvasElement;
   const full = renderArena(HD_SCALE, themeById(themeId), { cheerGroup: group }).back;
   const strip = document.createElement('canvas');
   strip.width = full.width;
-  strip.height = Math.ceil(CHEER_STRIP_H * HD_SCALE);
+  strip.height = Math.ceil(cheerStripH() * HD_SCALE);
   const g = strip.getContext('2d', { willReadFrequently: true });
   const bg = base.getContext('2d', { willReadFrequently: true });
   if (g && bg) {

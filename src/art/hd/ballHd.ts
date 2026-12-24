@@ -20,9 +20,9 @@ export function drawBall(g: CanvasRenderingContext2D, size: number, m: Mat3): vo
   const c = size / 2;
   const body = g.createRadialGradient(c - r * 0.4, c - r * 0.45, r * 0.05, c + r * 0.1, c + r * 0.1, r * 1.2);
   body.addColorStop(0, '#ffffd0');
-  body.addColorStop(0.35, '#eee03a');
-  body.addColorStop(0.8, '#a79a0c');
-  body.addColorStop(1, '#5e5604');
+  body.addColorStop(0.35, '#e9ff3d');
+  body.addColorStop(0.8, '#c3dc1a');
+  body.addColorStop(1, '#8ea30c');
   g.fillStyle = body;
   g.beginPath();
   g.arc(c, c, r, 0, Math.PI * 2);

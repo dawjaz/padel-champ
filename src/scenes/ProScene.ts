@@ -36,11 +36,11 @@ export class ProScene extends Phaser.Scene {
     });
 
     if (owned) {
-      themeText(this, WIDTH / 2, 372, 'YOU HAVE PRO. THANK YOU!', { size: 16, color: TC.navy, font: 'display' });
+      themeText(this, WIDTH / 2, 372, 'YOU HAVE PRO. THANK YOU!', { size: 16, color: TC.onBg, font: 'display' });
     } else if (!isNative()) {
-      themeText(this, WIDTH / 2, 372, 'AVAILABLE IN THE APP', { size: 14, color: TC.sub, font: 'display' });
+      themeText(this, WIDTH / 2, 372, 'AVAILABLE IN THE APP', { size: 14, color: TC.onBgSub, font: 'display' });
     } else if (!storeReady()) {
-      themeText(this, WIDTH / 2, 372, 'COMING SOON', { size: 14, color: TC.sub, font: 'display' });
+      themeText(this, WIDTH / 2, 372, 'COMING SOON', { size: 14, color: TC.onBgSub, font: 'display' });
     } else {
       const price = priceOf(PRODUCT.pro);
       makeThemeButton(this, WIDTH / 2, 376, 260, 54, price ?? '...', () => {
@@ -54,7 +54,7 @@ export class ProScene extends Phaser.Scene {
           } else if (r === 'failed') toast(this, 'THE PURCHASE DID NOT GO THROUGH', 420);
         });
       }, 'primary', 22);
-      themeText(this, WIDTH / 2, 414, 'One-time purchase, no subscription.', { size: 10, color: TC.sub });
+      themeText(this, WIDTH / 2, 414, 'One-time purchase, no subscription.', { size: 10, color: TC.onBgSub });
     }
 
     if (isNative() && storeReady()) {
@@ -69,6 +69,6 @@ export class ProScene extends Phaser.Scene {
         });
       }, 'secondary', 15);
     }
-    themeText(this, WIDTH / 2, 600, 'Nothing in the game needs a purchase:\nPro only saves you time and ads.', { size: 10, color: TC.sub, align: 'center' });
+    themeText(this, WIDTH / 2, 600, 'Nothing in the game needs a purchase:\nPro only saves you time and ads.', { size: 10, color: TC.onBgSub, align: 'center' });
   }
 }

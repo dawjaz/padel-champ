@@ -24,7 +24,7 @@ export class SeasonEndScene extends Phaser.Scene {
       return;
     }
     screenHeader(this, T('Season {0}', r.season), { coins: s.profile.coins });
-    themeText(this, WIDTH / 2, 88, 'SEASON COMPLETE', { size: 24, color: TC.orange, font: 'display' });
+    themeText(this, WIDTH / 2, 88, 'SEASON COMPLETE', { size: 24, color: TC.onBgOrange, font: 'display' });
     // the place, big
     const card = this.add.graphics().setPosition(14, 112);
     drawCard(card, WIDTH - 28, 108, { radius: 20, shadow: 5 });
@@ -40,8 +40,8 @@ export class SeasonEndScene extends Phaser.Scene {
     ];
     rows.forEach(([k, v], i) => {
       const y = 240 + i * 28;
-      themeText(this, 28, y, k, { size: 12, color: TC.navy, font: 'display', origin: [0, 0.5] });
-      themeText(this, WIDTH - 28, y, v, { size: 14, color: TC.orange, font: 'display', origin: [1, 0.5] });
+      themeText(this, 28, y, k, { size: 12, color: TC.onBg, font: 'display', origin: [0, 0.5] });
+      themeText(this, WIDTH - 28, y, v, { size: 14, color: TC.onBgOrange, font: 'display', origin: [1, 0.5] });
     });
     // the pay
     const pay = this.add.graphics().setPosition(14, 360);
@@ -54,8 +54,8 @@ export class SeasonEndScene extends Phaser.Scene {
       themeText(this, WIDTH / 2, 452, items.slice(1).map((i) => i.text).join('   '), { size: 14, color: TC.navy, font: 'display' });
       themeText(this, WIDTH / 2, 472, 'ADDED TO YOUR BAG', { size: 10, color: TC.sub });
     }
-    themeText(this, WIDTH / 2, 494, 'A SEASON TROPHY WAS ADDED TO YOUR TROPHY CABINET', { size: 10, color: TC.orange, font: 'display' });
-    themeText(this, WIDTH / 2, 524, T('SEASON {0} BEGINS WITH {1} POINTS\n(HALF OF YOUR POINTS CARRY OVER)', r.season + 1, r.carried.toLocaleString('en-US')), { size: 12, color: TC.sub, align: 'center' });
+    themeText(this, WIDTH / 2, 500, 'A SEASON TROPHY WAS ADDED TO YOUR TROPHY CABINET', { size: 10, color: TC.onBgOrange, font: 'display' });
+    themeText(this, WIDTH / 2, 528, T('SEASON {0} BEGINS WITH {1} POINTS\n(HALF OF YOUR POINTS CARRY OVER)', r.season + 1, r.carried.toLocaleString('en-US')), { size: 12, color: TC.onBgSub, align: 'center' });
     if (r.paid) sfx('win');
     this.time.delayedCall(900, () => showTip(this, 'season'));
     makeThemeButton(this, WIDTH / 2, 584, 280, 52, T('START SEASON {0}', r.season + 1), () => {

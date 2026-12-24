@@ -53,7 +53,7 @@ export class BracketScene extends Phaser.Scene {
       themeText(this, x, y, s, { size, color, origin: [ox, 0.5], font: bold ? 'display' : 'body', align: 'center' });
 
     screenHeader(this, roundName, { onBack: () => this.scene.start('CalendarScene'), coins: profile.coins });
-    text(WIDTH / 2, 76, bracket.division.name.toUpperCase(), 12, TC.sub, true);
+    text(WIDTH / 2, 76, bracket.division.name.toUpperCase(), 12, TC.onBgSub, true);
 
     const treeBottom = this.drawTree(bracket, 84);
 
@@ -62,11 +62,11 @@ export class BracketScene extends Phaser.Scene {
     const hero = heroFrom(BASE_HERO, profile);
     const heroAvg = STAT_KEYS.reduce((a, k) => a + hero.stats[k], 0) / STAT_KEYS.length;
     const y0 = treeBottom + 12;
-    text(WIDTH / 2, y0 + 8, T('NEXT: {0}', opp.name.toUpperCase()), 16, TC.navy, true);
-    text(WIDTH / 2, y0 + 30, T('OPPONENT {0}   YOU {1}', shownStat(opp.rating).toFixed(1), shownStat(heroAvg).toFixed(1)), 12, opp.rating > heroAvg + 0.5 ? 0xc62828 : opp.rating < heroAvg - 0.5 ? TC.green : TC.orange, true);
+    text(WIDTH / 2, y0 + 8, T('NEXT: {0}', opp.name.toUpperCase()), 16, TC.onBg, true);
+    text(WIDTH / 2, y0 + 30, T('OPPONENT {0}   YOU {1}', shownStat(opp.rating).toFixed(1), shownStat(heroAvg).toFixed(1)), 12, opp.rating > heroAvg + 0.5 ? 0xff9a9a : opp.rating < heroAvg - 0.5 ? TC.onBgGreen : TC.onBgOrange, true);
 
     // The side of the court for this match (the default is set on the HERO screen).
-    text(86, y0 + 62, 'I PLAY ON THE', 12, TC.navy, true, 0);
+    text(86, y0 + 62, 'I PLAY ON THE', 12, TC.onBg, true, 0);
     makeSideSwitch(this, 244, y0 + 62, profile.heroSide, (side) => {
       updateSave((d) => ({ ...d, profile: { ...d.profile, heroSide: side } }));
       this.scene.restart();
@@ -76,9 +76,9 @@ export class BracketScene extends Phaser.Scene {
     const inv = profile.inventory;
     const bagIds = [...new Set(inv.boosts)];
     if (bagIds.length === 0) {
-      text(WIDTH / 2, y0 + 108, 'NO BOOSTS IN THE BAG (BUY THEM IN THE SHOP)', 10, TC.sub);
+      text(WIDTH / 2, y0 + 108, 'NO BOOSTS IN THE BAG (BUY THEM IN THE SHOP)', 10, TC.onBgSub);
     } else {
-      text(WIDTH / 2, y0 + 86, 'USE A BOOST IN THIS MATCH?', 12, TC.navy, true);
+      text(WIDTH / 2, y0 + 86, 'USE A BOOST IN THIS MATCH?', 12, TC.onBg, true);
       bagIds.forEach((id, i) => {
         const c = consumableById(id)!;
         const count = inv.boosts.filter((b) => b === id).length;
@@ -156,7 +156,7 @@ export class BracketScene extends Phaser.Scene {
       boxes.lineStyle(hero ? 2 : 1.5, hero ? TC.orange : id && state !== 'lose' ? TC.navy : 0xb9c8e0, 1);
       boxes.strokeRoundedRect(colX(r), y - h / 2, w, h, 4);
       if (id)
-        themeText(this, colX(r) + w / 2, y + 0.5, short(id), { size: draw === 16 ? 9 : 11, color: hero ? TC.orange : state === 'lose' ? 0x8d9bb0 : TC.navy, font: 'body', origin: [0.5, 0.5] });
+        themeText(this, colX(r) + w / 2, y + 0.5, short(id), { size: draw === 16 ? 9 : 11, color: hero ? TC.orange : state === 'lose' ? 0x66768a : TC.navy, font: 'body', origin: [0.5, 0.5] });
     };
 
     for (let r = 0; r <= roundsN; r++) {

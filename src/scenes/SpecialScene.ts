@@ -10,7 +10,7 @@ import { applyLightScreen, drawCard, makeThemeButton, screenHeader, TC, themeTex
 /** The little emblem of a special shot (own shapes): a rocket, a snake's curve, a corner, a snowflake. */
 function drawEmblem(g: Phaser.GameObjects.Graphics, id: string, cx: number, cy: number, on: boolean): void {
   const fill = on ? 0xffc83d : 0xc9d3e2;
-  const ink = on ? TC.navy : 0x8d9bb0;
+  const ink = on ? TC.navy : 0x66768a;
   g.fillStyle(fill, 1).fillCircle(cx, cy, 22);
   g.lineStyle(2, ink, 1).strokeCircle(cx, cy, 22);
   g.lineStyle(3, ink, 1);
@@ -65,7 +65,7 @@ export class SpecialScene extends Phaser.Scene {
       this.dyn.push(o);
       return o;
     };
-    add(themeText(this, WIDTH / 2, 80, 'Every level opens a new special shot and you keep them all.\nEach costs a lot of G and only works from its own ball.', { size: 11, color: TC.sub, align: 'center' }));
+    add(themeText(this, WIDTH / 2, 80, 'Every level opens a new special shot and you keep them all.\nEach costs a lot of G and only works from its own ball.', { size: 11, color: TC.onBgSub, align: 'center' }));
     const sorted = [...SPECIALS].sort((a, b) => (a.unlockLevel ?? 0) - (b.unlockLevel ?? 0));
     sorted.forEach((sp: ShotDef, i) => {
       const y = 108 + i * 118;
@@ -75,14 +75,14 @@ export class SpecialScene extends Phaser.Scene {
       drawCard(card, WIDTH - 24, 108, { fill: on ? 0xfff4cf : open ? 0xffffff : 0xf1f4f8, stroke: on ? 0xc98a00 : TC.navy });
       const emb = add(this.add.graphics());
       drawEmblem(emb, sp.id, 48, y + 36, open);
-      add(themeText(this, 82, y + 22, sp.name.toUpperCase(), { size: 17, font: 'display', color: open ? TC.navy : 0x8d9bb0, origin: [0, 0.5] }));
+      add(themeText(this, 82, y + 22, sp.name.toUpperCase(), { size: 17, font: 'display', color: open ? TC.navy : 0x66768a, origin: [0, 0.5] }));
       const base = SHOTS.find((s) => s.id === sp.base);
       add(themeText(this, 82, y + 42, T('{0} · COSTS {1} G', base ? base.name.toUpperCase() : '', sp.cost), { size: 10, color: TC.orange, font: 'display', origin: [0, 0.5] }));
       const desc = (sp as ShotDef & { desc?: string }).desc?.replace(/^Special\. /, '') ?? '';
-      add(themeText(this, 24, y + 76, desc, { size: 10, color: open ? TC.navy : 0x8d9bb0, origin: [0, 0.5], wrap: WIDTH - 140, align: 'left' }));
+      add(themeText(this, 24, y + 76, desc, { size: 10, color: open ? TC.navy : 0x66768a, origin: [0, 0.5], wrap: WIDTH - 140, align: 'left' }));
       if (!open) {
-        add(themeText(this, WIDTH - 66, y + 36, T('LEVEL {0}', sp.unlockLevel), { size: 13, font: 'display', color: 0x8d9bb0 }));
-        add(themeText(this, WIDTH - 66, y + 54, 'LOCKED', { size: 10, color: 0x8d9bb0 }));
+        add(themeText(this, WIDTH - 66, y + 36, T('LEVEL {0}', sp.unlockLevel), { size: 13, font: 'display', color: 0x66768a }));
+        add(themeText(this, WIDTH - 66, y + 54, 'LOCKED', { size: 10, color: 0x66768a }));
       } else {
         add(themeText(this, WIDTH - 66, y + 40, 'YOURS', { size: 14, font: 'display', color: 0xb07700 }));
       }

@@ -184,13 +184,13 @@ export class ResultScene extends Phaser.Scene {
     const small = (x: number, y: number, w: number, h: number, label: string, to: string): void => void makeThemeButton(this, x, y, w, h, label, () => go(to), 'blue', 15);
     // (the camp button: see `campTries` above)
     if (campTries > 0) {
-      makeThemeButton(this, WIDTH / 2, 490, 250, 30, T('TRAINING CAMP ({0})', campTries), () => go('CampScene'), 'blue', 14);
-      const st = this.add.graphics().setDepth(10).setPosition(WIDTH / 2 + 125 - 8, 476);
+      makeThemeButton(this, WIDTH / 2, 483, 250, 30, T('TRAINING CAMP ({0})', campTries), () => go('CampScene'), 'blue', 14);
+      const st = this.add.graphics().setDepth(10).setPosition(WIDTH / 2 + 125 - 8, 469);
       drawIcon(st, 'star', 0, 0, 20, TC.gold);
       this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     }
     if (this.outcome.career) {
-      makeThemeButton(this, WIDTH / 2, fin ? 500 + shift : 448, 250, fin ? 44 - (shift ? 4 : 0) : 50, 'CONTINUE', () => go(fin ? 'CalendarScene' : 'BracketScene'), 'primary', 22);
+      makeThemeButton(this, WIDTH / 2, fin ? 500 + shift : 448, 250, fin ? 44 - (shift ? 6 : 0) : 50, 'CONTINUE', () => go(fin ? 'CalendarScene' : 'BracketScene'), 'primary', 22);
     } else {
       makeThemeButton(this, WIDTH / 2, 448, 250, 50, 'REMATCH', () => this.scene.start('MatchScene', { practice: null, career: null }), 'primary', 22);
     }
@@ -199,9 +199,9 @@ export class ResultScene extends Phaser.Scene {
       makeThemeButton(this, WIDTH / 2, 510, 250, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 18);
     } else if (fin) {
       // The tournament is over: now the hero can be upgraded and the shop is open.
-      small(WIDTH / 2 - 64, 550 + shift, 120, shift ? 34 : 40, 'HERO', 'CharacterScene');
-      small(WIDTH / 2 + 64, 550 + shift, 120, shift ? 34 : 40, 'GO TO SHOP', 'ShopScene');
-      makeThemeButton(this, WIDTH / 2, 598 + (shift ? 12 : 0), 250, shift ? 30 : 36, 'MAIN MENU', () => go('TitleScene'), 'secondary', shift ? 14 : 16);
+      small(WIDTH / 2 - 64, shift ? 570 : 550, 120, shift ? 30 : 40, 'HERO', 'CharacterScene');
+      small(WIDTH / 2 + 64, shift ? 570 : 550, 120, shift ? 30 : 40, 'GO TO SHOP', 'ShopScene');
+      makeThemeButton(this, WIDTH / 2, shift ? 608 : 598, 250, shift ? 28 : 36, 'MAIN MENU', () => go('TitleScene'), 'secondary', shift ? 14 : 16);
     } else {
       small(WIDTH / 2 - 64, 510, 120, 48, 'HERO', 'CharacterScene');
       makeThemeButton(this, WIDTH / 2 + 64, 510, 120, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 15);

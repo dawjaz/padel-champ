@@ -3,6 +3,11 @@
 // is looked up, a player name stays). Patterns match one line (the caller splits at line breaks).
 
 export const PHRASES: Array<[RegExp, string]> = [
+  // (before the shot patterns: these sentences hold a colon of their own, "...: out. Error!")
+  [/^Under pressure, (\S+) (.+)\. Forced error!$/, 'Bajo presión, {1} {2}. ¡Error forzado!'],
+  [/^(\S+) (sends it .+|hits the .+|bounces .+)\. Error!$/, '{1} {2}. ¡Error!'],
+  [/^(.+): (out, [a-z ]+)$/, '{1}: {2}'],
+  [/^chase it outside {2}\[(\d+) G\]$/, 'corre fuera a por ella  [{1} G]'],
   // coin toss
   [/^(HEADS|TAILS)! You win the toss and serve first\.$/, '¡{1}! Ganas el sorteo y sacas primero.'],
   [/^(HEADS|TAILS)! (.+) wins the toss and serves first\.$/, '¡{1}! {2} gana el sorteo y saca primero.'],

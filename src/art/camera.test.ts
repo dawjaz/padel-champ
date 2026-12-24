@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { project, unproject } from './camera';
+import { project, setCameraView, unproject } from './camera';
+import { matchView } from '../view';
+
+setCameraView(matchView(780));
 
 describe('project', () => {
   it('puts the near baseline at the bottom and the far baseline higher up', () => {
-    expect(project(0, 20).y).toBeCloseTo(385, 0);
-    expect(project(0, 0).y).toBeCloseTo(100, 0);
+    expect(project(0, 20).y).toBeCloseTo(694, 0);
+    expect(project(0, 0).y).toBeCloseTo(262, 0);
   });
 
   it('makes the court narrower in the distance', () => {
     const nearWidth = project(5, 20).x - project(-5, 20).x;
     const farWidth = project(5, 0).x - project(-5, 0).x;
-    expect(nearWidth).toBeCloseTo(330, 0);
-    expect(farWidth).toBeCloseTo(190, 0);
+    expect(nearWidth).toBeCloseTo(430, 0);
+    expect(farWidth).toBeCloseTo(173, 0);
   });
 
   it('centres x=0 on the screen', () => {

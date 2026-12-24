@@ -45,7 +45,7 @@ export const LESSONS: Lesson[] = [
     id: 'toss', group: 'MATCH', title: 'COIN TOSS AND LEAVING',
     pages: [
       { head: 'CALL IT', art: 'toss', text: 'Before the first point, call HEADS or TAILS.\nWho wins the toss serves first. After that\nthe teams change sides every odd game.' },
-      { head: 'LEAVING A MATCH', art: 'retire', text: 'Before the toss you can go back, nothing\nis lost. After it, END THE GAME gives the\nmatch to your opponents and pays nothing.' },
+      { head: 'LEAVING A MATCH', art: 'retire', text: 'Use the pause button at the top. Before the\ntoss nothing is lost. After it, retiring\ngives the match away and pays nothing.' },
     ],
   },
   {

@@ -69,22 +69,26 @@ export class TutorialScene extends Phaser.Scene {
       const b = makeThemeButton(this, 18 + w / 2 + i * (w + 4), 92, w, 30, g, () => { this.group = g; this.render(); }, g === this.group ? 'primary' : 'secondary', 11);
       void b;
     });
-    LESSONS.filter((l) => l.group === this.group).forEach((l, i) => {
-      const y = 118 + i * 70;
+    // the cards share the room above the three buttons (a long list gets flatter cards)
+    const list = LESSONS.filter((l) => l.group === this.group);
+    const step = Math.min(70, Math.floor((486 - 116) / Math.max(1, list.length)));
+    const h = step - 8;
+    list.forEach((l, i) => {
+      const y = 116 + i * step;
       const ok = seen.includes(l.id);
       const card = this.add.graphics().setPosition(14, y);
-      drawCard(card, WIDTH - 28, 62, { radius: 14, stroke: ok ? TC.navy : TC.orange });
-      themeText(this, 28, y + 22, l.title, { size: 15, font: 'display', origin: [0, 0.5] });
-      themeText(this, 28, y + 44, `${l.pages.length} ${l.pages.length === 1 ? 'PAGE' : 'PAGES'}${ok ? '  ·  SEEN' : '  ·  NEW'}`, { size: 10, color: ok ? TC.sub : TC.orange, origin: [0, 0.5] });
-      makeThemeButton(this, WIDTH - 64, y + 31, 76, 36, ok ? 'AGAIN' : 'PLAY', () => openLessons(this, [l.id], () => this.render()), ok ? 'blue' : 'primary', 13);
+      drawCard(card, WIDTH - 28, h, { radius: 14, stroke: ok ? TC.navy : TC.orange });
+      themeText(this, 28, y + h * 0.34, l.title, { size: 15, font: 'display', origin: [0, 0.5] });
+      themeText(this, 28, y + h * 0.73, `${l.pages.length} ${l.pages.length === 1 ? 'PAGE' : 'PAGES'}${ok ? '  ·  SEEN' : '  ·  NEW'}`, { size: 10, color: ok ? TC.sub : TC.orange, origin: [0, 0.5] });
+      makeThemeButton(this, WIDTH - 64, y + h / 2, 76, Math.min(36, h - 12), ok ? 'AGAIN' : 'PLAY', () => openLessons(this, [l.id], () => this.render()), ok ? 'blue' : 'primary', 13);
     });
-    makeThemeButton(this, WIDTH / 2, 518, 290, 40, 'WATCH ALL LESSONS', () => openLessons(this, LESSONS.map((l) => l.id), () => this.render()), 'primary', 16);
-    makeThemeButton(this, WIDTH / 2, 562, 290, 34, 'SHOW EVERY TIP AGAIN IN PLAY', () => {
+    makeThemeButton(this, WIDTH / 2, 510, 290, 40, 'WATCH ALL LESSONS', () => openLessons(this, LESSONS.map((l) => l.id), () => this.render()), 'primary', 16);
+    makeThemeButton(this, WIDTH / 2, 557, 290, 34, 'SHOW EVERY TIP AGAIN IN PLAY', () => {
       updateSave((d) => ({ ...d, tips: { ...newTips(), off: false } }));
       this.render();
     }, 'secondary', 12);
     const tipsLabel = (): string => T('TIPS DURING PLAY: {0}', T(getSave().tips.off ? 'OFF' : 'ON'));
-    const t = makeThemeButton(this, WIDTH / 2, 600, 290, 40, tipsLabel(), () => {
+    const t = makeThemeButton(this, WIDTH / 2, 604, 290, 40, tipsLabel(), () => {
       updateSave((d) => ({ ...d, tips: setTipsOff(d.tips, !d.tips.off) }));
       t.text.setText(tipsLabel());
     }, 'secondary', 14);

@@ -33,14 +33,14 @@ export class ConfirmScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, TC.navyDark, 0.78);
     const d = this.data0;
     const veil = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.78).setInteractive();
     veil.on('pointerdown', () => undefined); // taps do not reach the scene underneath
     const g = this.add.graphics().setPosition(24, 190);
     drawCard(g, WIDTH - 48, 256, { radius: 20, shadow: 5 });
     themeText(this, WIDTH / 2, 226, d.title, { size: 22, font: 'display', color: d.titleColor ?? 0xc62828 });
-    themeText(this, WIDTH / 2, 282, d.text, { size: 14, color: TC.navy, align: 'center' }).setWordWrapWidth(WIDTH - 90).setLineSpacing(4);
+    themeText(this, WIDTH / 2, 282, d.text, { size: 14, color: TC.navy, align: 'center', wrap: WIDTH - 90 }).setLineSpacing(4);
     const close = (): void => {
       this.scene.stop();
       this.scene.resume(d.under);

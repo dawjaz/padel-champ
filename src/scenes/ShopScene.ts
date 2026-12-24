@@ -10,10 +10,10 @@ import { drawBoostIcon } from '../art/boostArt';
 import { drawBallTube } from '../art/uiArt';
 import { applyLightScreen, drawCard, drawCoin, makeArrowButton, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
-const RARITY_COLOR: Record<string, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
+const RARITY_COLOR: Record<string, number> = { common: 0x66768a, rare: 0x2f7fe0, epic: 0x9b3df0, legendary: 0xf2a900 };
 
 /** Cap colour of the ball tube by pack tier (grey, blue, purple, gold). */
-const TUBE_TINT = [0x8d9bb0, 0x1e6bff, 0x9b3df0, 0xf2a900];
+const TUBE_TINT = [0x66768a, 0x1e6bff, 0x9b3df0, 0xf2a900];
 
 const describe = (p: PackDef): string => {
   const parts: string[] = [];
@@ -145,14 +145,14 @@ export class ShopScene extends Phaser.Scene {
       const price = priceOf(def, this.brand ?? undefined);
       const afford = p.coins >= price;
       const b = makeThemeButton(this, 282, cy - 8, 100, 46, `${price}`, () => this.open(buyPack(getSave().profile, def.id, Math.random, this.brand ?? undefined), def.name, def.id), afford ? 'primary' : 'secondary', 18);
-      b.text.setAlpha(afford ? 1 : 0.45);
+      b.text.setAlpha(afford ? 1 : 0.7);
       this.dyn.push(...b.parts);
       this.label(282, cy + 24, 'COINS', 10, TC.sub);
     });
 
     // Boosts: bought here, kept in the bag (two at most) and used one per tournament match.
     const boostTop = top + PACKS.length * (cardH + gap) + 2;
-    this.label(WIDTH / 2, boostTop + 8, T('BOOSTS  (BAG {0}/{1})', p.inventory.boosts.length, MAX_BOOSTS), 13, TC.navy, 0.5, true);
+    this.label(WIDTH / 2, boostTop + 8, T('BOOSTS  (BAG {0}/{1})', p.inventory.boosts.length, MAX_BOOSTS), 13, TC.onBg, 0.5, true);
     CONSUMABLES.forEach((c, i) => {
       const bx = 97 + (i % 2) * 166;
       const by = boostTop + 40 + Math.floor(i / 2) * 50;
@@ -168,7 +168,7 @@ export class ShopScene extends Phaser.Scene {
         this.redraw();
       }, problem ? 'secondary' : 'blue', 10);
       this.dyn.push(...b.parts);
-      const dim = problem ? 0.5 : 1;
+      const dim = problem ? 0.72 : 1;
       // the item (drawn, on a light disc), what it gives, and the price with a coin
       const disc = this.add.graphics().setDepth(9000).setAlpha(dim);
       disc.fillStyle(0xffffff, 1).fillCircle(bx - 58, by, 18);
@@ -182,7 +182,7 @@ export class ShopScene extends Phaser.Scene {
       this.dyn.push(disc, fx, pr, coin);
     });
     const bag = p.inventory.boosts.map((id) => consumableById(id)?.name.toUpperCase() ?? id);
-    this.label(WIDTH / 2, boostTop + 148, T('IN YOUR BAG: {0}', T(bag.length > 0 ? bag.join(', ') : 'EMPTY')), 11, TC.orange);
-    this.label(WIDTH / 2, boostTop + 166, this.note || 'USE ONE BOOST BEFORE EACH TOURNAMENT MATCH', 10, TC.sub);
+    this.label(WIDTH / 2, boostTop + 148, T('IN YOUR BAG: {0}', T(bag.length > 0 ? bag.join(', ') : 'EMPTY')), 11, TC.onBgOrange);
+    this.label(WIDTH / 2, boostTop + 166, this.note || 'USE ONE BOOST BEFORE EACH TOURNAMENT MATCH', 10, TC.onBgSub);
   }
 }

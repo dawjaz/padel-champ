@@ -1,4 +1,5 @@
-import { NET_Z, NET_HEIGHT_M, project, type Projected } from '../camera';
+import { cameraView, NET_Z, NET_HEIGHT_M, project, type Projected } from '../camera';
+import { ARENA_MARGIN } from '../../view';
 import { BACK_WALL, OPENING_HEIGHT, openingsIn, sideWallSegments } from '../walls';
 import { COURT_THEMES, DEFAULT_THEME_ID, type CourtTheme } from './courtThemes';
 import { drawBackdrop, drawBarriers, drawCourtside, drawRunoff, drawStands } from './venueHd';
@@ -18,7 +19,11 @@ export interface HdArena {
 }
 
 const W = 360;
-const H = 640;
+/** The picture reaches `M` px past the screen on both sides (the camera travels, see view.ts): x runs from -M to W + M. */
+const M = ARENA_MARGIN;
+const WW = W + 2 * M;
+/** Height of the picture (depends on the view), set by `renderArena`. */
+let H = 640;
 type Ctx = CanvasRenderingContext2D;
 type At = (u: number, h: number) => Projected;
 
@@ -60,7 +65,7 @@ function drawLightShafts(g: Ctx, theme: CourtTheme): void {
     cone.addColorStop(0.35, `rgba(${theme.spot},0.06)`);
     cone.addColorStop(1, `rgba(${theme.spot},0)`);
     g.fillStyle = cone;
-    g.fillRect(0, 0, W, 210);
+    g.fillRect(-M, 0, WW, 210);
   }
 }
 
@@ -80,13 +85,22 @@ function drawFloor(g: Ctx, rnd: () => number, theme: CourtTheme): void {
     poly(g, [P(sg * 5, 0, 0), P(sg * 5, 20, 0), P(sg * 5, 20, T), P(sg * 5, 0, T)]);
     g.fill();
   }
+  // The apron in front of the court: lit floor with the painted name, so the strip under the court is part of the arena.
+  const a0 = P(0, 20, T).y;
+  if (H > a0 + 20) {
+    const lit = g.createRadialGradient(W / 2, a0, 10, W / 2, a0, 280);
+    lit.addColorStop(0, 'rgba(120,84,84,0.55)');
+    lit.addColorStop(1, 'rgba(120,84,84,0)');
+    g.fillStyle = lit;
+    g.fillRect(-M, a0, WW, H - a0);
+  }
   // Contact shadow under the slab
   const sh = P(0, 20, T);
   const under = g.createRadialGradient(sh.x, sh.y + 3, 10, sh.x, sh.y + 3, 230);
   under.addColorStop(0, 'rgba(11,31,58,0.35)');
   under.addColorStop(1, 'rgba(11,31,58,0)');
   g.fillStyle = under;
-  g.fillRect(0, sh.y - 6, W, 60);
+  g.fillRect(-M, sh.y - 6, WW, 60);
 
   const floor = [P(-5, 0), P(5, 0), P(5, 20), P(-5, 20)];
   const far = floor[0].y;
@@ -108,26 +122,18 @@ function drawFloor(g: Ctx, rnd: () => number, theme: CourtTheme): void {
     g.fill();
   }
   // Ambient occlusion: the floor darkens where it meets the walls
-  const ao = (a: Projected, b: Projected, dx: number, dy: number): void => {
-    const gr = g.createLinearGradient(a.x, a.y, a.x + dx, a.y + dy);
-    gr.addColorStop(0, 'rgba(0,8,40,0.38)');
-    gr.addColorStop(1, 'rgba(0,8,40,0)');
-    g.fillStyle = gr;
-    g.fillRect(Math.min(a.x, b.x) - 40, far - 4, Math.abs(b.x - a.x) + 80, near - far + 8);
-  };
-  ao(P(-5, 10), P(-5, 10), 34, 0);
-  ao(P(5, 10), P(5, 10), -34, 0);
+  g.fillStyle = 'rgba(0,8,30,0.05)';
+  for (const sg of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      poly(g, [P(sg * 5, 0), P(sg * 5, 20), P(sg * (4.9 - i * 0.12), 20), P(sg * (4.9 - i * 0.12), 0)]);
+      g.fill();
+    }
+  }
   const aoBack = g.createLinearGradient(0, far, 0, far + 26);
   aoBack.addColorStop(0, 'rgba(0,8,40,0.4)');
   aoBack.addColorStop(1, 'rgba(0,8,40,0)');
   g.fillStyle = aoBack;
-  g.fillRect(0, far, W, 30);
-  // Cast shadows of the side glass panels (long soft parallelograms)
-  g.fillStyle = 'rgba(0,10,50,0.14)';
-  for (const sg of [-1, 1]) {
-    poly(g, [P(sg * 5, 0), P(sg * 5, 20), P(sg * 4.1, 20), P(sg * 4.1, 0)]);
-    g.fill();
-  }
+  g.fillRect(-M, far, WW, 30);
   // Specular sheen: a broad diagonal highlight on the glossy surface
   const sheen = g.createLinearGradient(40, far, W - 40, near);
   sheen.addColorStop(0, 'rgba(255,255,255,0)');
@@ -135,14 +141,14 @@ function drawFloor(g: Ctx, rnd: () => number, theme: CourtTheme): void {
   sheen.addColorStop(0.5, 'rgba(255,255,255,0.13)');
   sheen.addColorStop(0.58, 'rgba(255,255,255,0)');
   g.fillStyle = sheen;
-  g.fillRect(0, far, W, near - far);
+  g.fillRect(-M, far, WW, near - far);
   // Light pool
   const c = P(0, 10);
   const pool = g.createRadialGradient(c.x, c.y, 8, c.x, c.y + 20, 230);
   pool.addColorStop(0, 'rgba(255,245,225,0.24)');
   pool.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = pool;
-  g.fillRect(0, far, W, near - far);
+  g.fillRect(-M, far, WW, near - far);
   // Net shadow, soft
   const ns = P(0, NET_Z - 0.4);
   const nsg = g.createLinearGradient(0, ns.y - 7, 0, ns.y + 7);
@@ -150,7 +156,7 @@ function drawFloor(g: Ctx, rnd: () => number, theme: CourtTheme): void {
   nsg.addColorStop(0.5, 'rgba(0,10,50,0.34)');
   nsg.addColorStop(1, 'rgba(0,10,50,0)');
   g.fillStyle = nsg;
-  g.fillRect(0, ns.y - 7, W, 14);
+  g.fillRect(-M, ns.y - 7, WW, 14);
   for (let i = 0; i < 900; i++) {
     const q = P(rnd() * 10 - 5, rnd() * 20);
     g.fillStyle = 'rgba(255,255,255,0.05)';
@@ -203,7 +209,7 @@ function glassBand(g: Ctx, at: At, u0: number, u1: number, h0: number, h1: numbe
   const rnd = makeRng(seed);
   for (let k = 0; k < 3; k++) {
     const x0 = bb.x + (0.08 + 0.32 * k + rnd() * 0.12) * bb.w;
-    const wd = bb.w * (0.05 + rnd() * 0.07);
+    const wd = bb.w * (0.035 + rnd() * 0.05);
     const sg = g.createLinearGradient(x0, bb.y, x0 + wd, bb.y);
     sg.addColorStop(0, 'rgba(255,255,255,0)');
     sg.addColorStop(0.5, `rgba(255,255,255,${0.22 + rnd() * 0.12})`);
@@ -358,59 +364,14 @@ function drawWalls(g: Ctx): void {
     });
     for (const z of [0, 2, 4, 6.5, 10, 13.5, 16, 18, 20]) post(g, at, z, z <= 2 || z >= 18 ? 4 : z <= 4 || z >= 16 ? 3 : 3);
   }
-  drawNearWall(g);
-}
-
-/**
- * The near back wall would hide the court, so it is only marked: a faint glass pane up to 3 m, a faint mesh strip
- * up to 4 m, and a dashed gold line where the glass ends and the mesh begins.
- */
-function drawNearWall(g: Ctx): void {
-  const near: At = (x, h) => project(x, 20, h);
-  const G = BACK_WALL.glass;
-  const T = BACK_WALL.glass + BACK_WALL.mesh;
-  g.save();
-  const pane = (h0: number, h1: number): Array<{ x: number; y: number }> => [near(-5, h0), near(5, h0), near(5, h1), near(-5, h1)];
-  g.fillStyle = 'rgba(159,216,255,0.07)';
-  poly(g, pane(0, G));
-  g.fill();
-  g.fillStyle = 'rgba(8,10,28,0.14)';
-  poly(g, pane(G, T));
-  g.fill();
-  g.strokeStyle = 'rgba(201,211,230,0.22)';
-  g.lineWidth = 0.6;
-  for (let x = -5; x <= 5.001; x += 0.5) line(g, near(x, G), near(x, T));
-  for (let h = G; h <= T + 1e-6; h += 0.5) line(g, near(-5, h), near(5, h));
-  g.strokeStyle = 'rgba(223,243,255,0.5)';
-  g.lineWidth = 1.2;
-  line(g, near(-5, 0), near(5, 0));
-  line(g, near(-5, T), near(5, T));
-  g.strokeStyle = 'rgba(255,224,102,0.9)';
-  g.lineWidth = 1.6;
-  g.setLineDash([5, 4]);
-  line(g, near(-5, G), near(5, G));
-  g.setLineDash([]);
-  g.restore();
 }
 
 function drawVignette(g: Ctx): void {
-  const v = g.createRadialGradient(W / 2, 250, 130, W / 2, 250, 430);
+  const v = g.createRadialGradient(W / 2, H * 0.55, 150, W / 2, H * 0.55, H * 0.72);
   v.addColorStop(0, 'rgba(0,0,10,0)');
-  v.addColorStop(1, 'rgba(5,14,36,0.4)');
+  v.addColorStop(1, 'rgba(4,6,16,0.55)');
   g.fillStyle = v;
-  g.fillRect(0, 0, W, 400);
-}
-
-function drawMenuBackdrop(g: Ctx): void {
-  const m = g.createLinearGradient(0, 392, 0, H);
-  m.addColorStop(0, '#0b2a5b');
-  m.addColorStop(1, '#0b2a5b');
-  g.fillStyle = m;
-  g.fillRect(0, 392, W, H - 392);
-  g.fillStyle = 'rgba(255,255,255,0.5)';
-  g.fillRect(0, 392, W, 1.5);
-  g.fillStyle = 'rgba(255,255,255,0.025)';
-  for (let y = 400; y < H; y += 6) g.fillRect(0, y, W, 1);
+  g.fillRect(-M, 0, WW, H);
 }
 
 function drawNet(scale: number): { c: HTMLCanvasElement; y: number } {
@@ -419,9 +380,9 @@ function drawNet(scale: number): { c: HTMLCanvasElement; y: number } {
   const base = P(-5, NET_Z, 0);
   const y0 = Math.floor(left.y - 8);
   const y1 = Math.ceil(base.y + 6);
-  const { c, g } = canvasOf(W * scale, (y1 - y0) * scale);
+  const { c, g } = canvasOf(WW * scale, (y1 - y0) * scale);
   g.scale(scale, scale);
-  g.translate(0, -y0);
+  g.translate(M, -y0);
 
   const q = [P(-5, NET_Z, NET_HEIGHT_M), P(5, NET_Z, NET_HEIGHT_M), P(5, NET_Z, 0), P(-5, NET_Z, 0)];
   const body = g.createLinearGradient(0, q[0].y, 0, q[3].y);
@@ -463,8 +424,10 @@ function drawNet(scale: number): { c: HTMLCanvasElement; y: number } {
 }
 
 export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_THEME_ID], opts: { cheerGroup?: number } = {}): HdArena {
-  const { c: back, g } = canvasOf(W * scale, H * scale);
+  H = cameraView().h;
+  const { c: back, g } = canvasOf(WW * scale, H * scale);
   g.scale(scale, scale);
+  g.translate(M, 0);
   const rnd = makeRng(20261119);
   drawBackdrop(g, theme);
   drawRunoff(g, theme, rnd);
@@ -475,7 +438,6 @@ export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_
   drawCourtside(g, theme);
   drawWalls(g);
   drawVignette(g);
-  drawMenuBackdrop(g);
   const net = drawNet(scale);
   return { back, net: net.c, netY: net.y, scale };
 }

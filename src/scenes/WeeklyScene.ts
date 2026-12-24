@@ -28,9 +28,9 @@ export class WeeklyScene extends Phaser.Scene {
     screenHeader(this, 'Weekly', { onBack: () => this.scene.start('DailyScene'), coins: save.profile.coins });
 
     const left = daysLeft(now);
-    themeText(this, 16, 82, 'THIS WEEK\'S CHALLENGES', { size: 16, font: 'display', origin: [0, 0.5] });
-    themeText(this, WIDTH - 16, 82, left === 0 ? 'LAST DAY' : done(T('{0} DAYS LEFT', left + 1)), { size: 11, color: TC.orange, font: 'display', origin: [1, 0.5] });
-    themeText(this, 16, 102, 'CAREER MATCHES ONLY', { size: 10, color: TC.sub, font: 'display', origin: [0, 0.5] });
+    themeText(this, 16, 82, 'THIS WEEK\'S CHALLENGES', { color: TC.onBg, size: 16, font: 'display', origin: [0, 0.5] });
+    themeText(this, WIDTH - 16, 82, left === 0 ? 'LAST DAY' : done(T('{0} DAYS LEFT', left + 1)), { size: 11, color: TC.onBgOrange, font: 'display', origin: [1, 0.5] });
+    themeText(this, 16, 102, 'CAREER MATCHES ONLY', { size: 10, color: TC.onBgSub, font: 'display', origin: [0, 0.5] });
 
     weeklyViews(weekly, week).forEach((v, i) => {
       const y = 120 + i * 92;

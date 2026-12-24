@@ -10,7 +10,7 @@ import { getSave, updateSave } from '../save';
 import { showTip } from '../tutorial/tips';
 import { applyLightScreen, drawCard, makeArrowButton, screenHeader, TC, themeText } from '../theme';
 
-const RARITY_COLOR: Record<Rarity, number> = { common: 0x8d9bb0, rare: TC.blue, epic: 0x9b3df0, legendary: 0xf2a900 };
+const RARITY_COLOR: Record<Rarity, number> = { common: 0x66768a, rare: 0x2f7fe0, epic: 0x9b3df0, legendary: 0xf2a900 };
 const RARITIES: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 const SHORT: Record<string, string> = { power: 'POW', spin: 'SPIN', technique: 'TECH', accuracy: 'ACC', stamina: 'STA', speed: 'SPD', defense: 'DEF' };
 const FULL: Record<string, string> = { power: 'POWER', spin: 'SPIN', technique: 'TECHNIQUE', accuracy: 'ACCURACY', stamina: 'STAMINA', speed: 'SPEED', defense: 'DEFENSE' };
@@ -77,11 +77,11 @@ export class CollectionScene extends Phaser.Scene {
     const b = FULL[br.set[1]];
     const line = (n: number, y: number, text: string): void => {
       const on = pieces >= n;
-      themeText(this, 16, y, T('{0} PIECES', n), { size: TYPE.label, font: 'display', color: on ? TC.orange : TC.sub, origin: [0, 0.5] });
-      themeText(this, 92, y, text, { size: TYPE.label, font: 'display', color: on ? TC.orange : TC.sub, origin: [0, 0.5] });
-      themeText(this, WIDTH - 16, y, on ? 'ACTIVE' : '', { size: TYPE.label, font: 'display', color: TC.orange, origin: [1, 0.5] });
+      themeText(this, 16, y, T('{0} PIECES', n), { size: TYPE.label, font: 'display', color: on ? TC.onBgOrange : TC.onBgSub, origin: [0, 0.5] });
+      themeText(this, 92, y, text, { size: TYPE.label, font: 'display', color: on ? TC.onBgOrange : TC.onBgSub, origin: [0, 0.5] });
+      themeText(this, WIDTH - 16, y, on ? 'ACTIVE' : '', { size: TYPE.label, font: 'display', color: TC.onBgOrange, origin: [1, 0.5] });
     };
-    themeText(this, 16, 128, T('SET BONUS  (WORN {0}/5)', pieces), { size: TYPE.section, font: 'display', origin: [0, 0.5] });
+    themeText(this, 16, 128, T('SET BONUS  (WORN {0}/5)', pieces), { color: TC.onBg, size: TYPE.section, font: 'display', origin: [0, 0.5] });
     line(SET_PIECES[0], 146, done(`+${SET_BONUS} ${T(a)}`));
     line(SET_PIECES[1], 162, done(`+${SET_BONUS} ${T(a)}  +${SET_BONUS} ${T(b)}`));
 
@@ -89,10 +89,10 @@ export class CollectionScene extends Phaser.Scene {
     const gx = 78;
     const cw = 64;
     const th = 76;
-    RARITIES.forEach((r, c) => themeText(this, gx + c * cw + 29, 184, r.toUpperCase(), { size: TYPE.caption, font: 'display', color: RARITY_COLOR[r] }));
+    RARITIES.forEach((r, c) => themeText(this, gx + c * cw + 29, 184, r.toUpperCase(), { size: TYPE.caption, font: 'display', color: { common: 0xc3ccd9, rare: 0x7cc4ff, epic: 0xcf9bff, legendary: 0xffc21f }[r] }));
     SLOTS.forEach((s, row) => {
       const y = 194 + row * 80;
-      themeText(this, 12, y + th / 2, SLOT_LABEL[s], { size: TYPE.label, font: 'display', origin: [0, 0.5] });
+      themeText(this, 12, y + th / 2, SLOT_LABEL[s], { color: TC.onBg, size: TYPE.label, font: 'display', origin: [0, 0.5] });
       itemsOfBrand(s, br.id).forEach((it, c) => {
         const x = gx + c * cw;
         const own = inv.owned.includes(it.id);
@@ -129,13 +129,13 @@ export class CollectionScene extends Phaser.Scene {
             });
           }
         } else {
-          themeText(this, x + 29, y + 62, T('LVL {0}', it.minLevel), { size: TYPE.caption, font: 'display', color: 0x8896ad });
+          themeText(this, x + 29, y + 62, T('LVL {0}', it.minLevel), { size: TYPE.caption, font: 'display', color: 0x66768a });
         }
       });
     });
     const total = GEAR.filter((g) => inv.owned.includes(g.id)).length;
-    themeText(this, WIDTH / 2, 606, T('COLLECTION  {0} / {1}', total, GEAR.length), { size: TYPE.section, font: 'display' });
-    themeText(this, WIDTH / 2, 626, 'GET MORE IN THE SHOP: PACKS CAN BE BOUGHT PER BRAND', { size: TYPE.caption, font: 'display', color: TC.sub });
+    themeText(this, WIDTH / 2, 606, T('COLLECTION  {0} / {1}', total, GEAR.length), { color: TC.onBg, size: TYPE.section, font: 'display' });
+    themeText(this, WIDTH / 2, 626, 'GET MORE IN THE SHOP: PACKS CAN BE BOUGHT PER BRAND', { size: TYPE.caption, font: 'display', color: TC.onBgSub });
     void STAT_KEYS;
   }
 }

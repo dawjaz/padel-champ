@@ -1,0 +1,73 @@
+/**
+ * Where the camera stands and how the match screen is divided (v0.246). Pure, tested.
+ * The menus keep the 360x640 screen; the match fills a tall phone (up to 360x800), so its camera, its dock and its HUD depend on
+ * the height of the screen. The camp uses the same kind of camera over its instruction panel.
+ */
+export interface CameraView {
+  id: string;
+  /** Logical height of the picture. */
+  h: number;
+  /** Pixels per metre at the near baseline, camera distance (m) from it, screen y of the far and the near baseline. */
+  near: number;
+  dist: number;
+  y0: number;
+  y1: number;
+}
+
+export const MIN_H = 640;
+export const MAX_H = 800;
+/** The arena picture is this much wider than the screen on both sides: room for the camera to travel along the side glass. */
+export const ARENA_MARGIN = 76;
+
+/** The logical height of a match on a screen of this size (CSS px): 9:16 and wider screens keep 640, taller ones get more court. */
+export const matchHeight = (w: number, h: number): number => (w > 0 && h > 0 ? Math.max(MIN_H, Math.min(MAX_H, 2 * Math.round((360 * h) / w / 2))) : MIN_H);
+
+/** Top edge of the camp's instruction panel. */
+export const CAMP_PANEL = 466;
+export const campView = (): CameraView => ({ id: 'camp', h: 640, near: 35, dist: 15.5, y0: 146, y1: 456 });
+
+export const matchView = (h: number): CameraView => ({ id: `match${h}`, h, near: 43, dist: 13.5, y0: Math.round(h * 0.336), y1: h - 86 });
+
+export interface MatchLayout {
+  h: number;
+  /** Top edge of the scoreboard, and its bottom. */
+  hud: number;
+  hudBottom: number;
+  /** Centre lines of the big banner (WINNER!) and the chip under it, between the scoreboard and the far glass. */
+  banner: number;
+  bannerSub: number;
+  /** Lowest line for texts and buttons (above the gesture bar). */
+  bottom: number;
+}
+
+/** `insetTop` / `insetBottom`: the safe areas of the phone in logical px (0 when unknown: tall phones then get a sensible minimum). */
+export function matchLayout(h: number, insetTop = 0, insetBottom = 0): MatchLayout {
+  const tall = (h - MIN_H) / (780 - MIN_H);
+  const hud = Math.round(Math.max(6, insetTop + 4, Math.min(1, tall) * 34));
+  const hudBottom = hud + 42;
+  return { h, hud, hudBottom, banner: hudBottom + 34, bannerSub: hudBottom + 65, bottom: Math.round(h - Math.max(8, insetBottom + 4, Math.min(1, tall) * 20)) };
+}
+
+export const DOCK_GAP = 6;
+/** Columns, rows and button size of the dock for `n` buttons (`dirs`: three ways side by side and BACK). Buttons never get flatter than 38. */
+export function dockGrid(n: number, dirs = false): { cols: number; rows: number; w: number; h: number } {
+  const cols = n <= 2 ? Math.max(1, n) : n === 4 && !dirs ? 2 : 3;
+  const rows = Math.ceil(n / cols);
+  return { cols, rows, w: (360 - 20 - DOCK_GAP * (cols - 1)) / cols, h: rows <= 2 ? 46 : rows === 3 ? 42 : 38 };
+}
+
+/** Height of the dock: the text rows on top (`head`) and the buttons. */
+export const dockHeight = (rows: number, btnH: number, head: number): number => 8 + head + rows * (btnH + DOCK_GAP);
+
+/** How far the picture moves up while a dock is open: the near baseline goes just over it, but the far players stay under the scoreboard. */
+export const courtShift = (v: CameraView, l: MatchLayout, dockTop: number): number => Math.max(0, Math.min(v.y1 + 10 - dockTop, v.y0 - (l.hudBottom + 62)));
+
+/**
+ * Sideways travel of the camera: the player or the ball at `x` (screen px of the resting camera) is brought towards the middle, so a ball
+ * that comes off the side glass is played well inside the screen. Nothing moves for the middle of the court.
+ */
+export function panFor(x: number, max = ARENA_MARGIN - 8): number {
+  const d = x - 180;
+  const off = Math.max(0, Math.abs(d) - 28);
+  return Math.sign(d) * Math.min(max, off * 0.55);
+}

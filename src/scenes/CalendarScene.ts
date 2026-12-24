@@ -157,7 +157,7 @@ export class CalendarScene extends Phaser.Scene {
     }, lockedPartner);
     // a partner the level has opened and the player has not looked at: a pulsing star on the button
     if (!lockedPartner && newPartners(c, level).length > 0) {
-      const st = this.add.graphics().setDepth(10).setPosition(WIDTH - 26 - 4, 96);
+      const st = this.add.graphics().setDepth(10).setPosition(WIDTH - 26 - 3, 113);
       drawIcon(st, 'star', 0, 0, 18, TC.gold);
       this.tweens.add({ targets: st, scale: 1.25, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       this.dyn.push(st);
@@ -181,7 +181,7 @@ export class CalendarScene extends Phaser.Scene {
     let y = mapCard.y + mapH + 10;
     if (c.active) {
       const b = activeBracket(p);
-      this.label(WIDTH / 2, y, 'TOURNAMENT IN PROGRESS', 13, TC.navy, 0.5, true);
+      this.label(WIDTH / 2, y, 'TOURNAMENT IN PROGRESS', 13, TC.onBg, 0.5, true);
       this.button(WIDTH / 2, y + 38, 336, 52, T('CONTINUE: {0}', b ? b.division.name.toUpperCase() : ''), 16, 'primary', () => this.scene.start('BracketScene'));
       y += 90;
     } else {
@@ -206,7 +206,7 @@ export class CalendarScene extends Phaser.Scene {
         });
       });
       y += 54;
-      this.label(WIDTH / 2, y, T('THIS WEEK\'S EVENTS'), 13, TC.navy, 0.5, true);
+      this.label(WIDTH / 2, y, T('THIS WEEK\'S EVENTS'), 13, TC.onBg, 0.5, true);
       y += 12;
       for (const e of eventsOfWeek(c.week)) {
         // the tournament's start shows this city: fetch its picture now, while the player reads the calendar
@@ -242,7 +242,7 @@ export class CalendarScene extends Phaser.Scene {
           enter();
         }, !!problem);
         name.y = y + 12;
-        this.feeRow(y + 28, div.draw, div.fee, problem ? problemText(problem) : 'TAP TO ENTER', problem ? TC.navy : TC.white, problem ? 0.5 : 1);
+        this.feeRow(y + 28, div.draw, div.fee, problem ? problemText(problem) : 'TAP TO ENTER', problem ? TC.navy : TC.white, problem ? 0.75 : 1);
         // the colour of its dot on the map
         const sw = this.add.graphics();
         sw.fillStyle(0xffffff, 1).fillCircle(30, y + 20, 7);
@@ -255,7 +255,7 @@ export class CalendarScene extends Phaser.Scene {
 
     // the last trophies: the cups of the last tournaments won, small, in a row
     if (trophies.length > 0) {
-      this.label(20, y + 22, 'LAST TROPHIES', 11, TC.navy, 0, true);
+      this.label(20, y + 22, 'LAST TROPHIES', 11, TC.onBg, 0, true);
       trophies.forEach((cup, i) => {
         const x = 128 + i * 36;
         const t = bakedShape(this, x, y + 6, 32, 34, (g) => drawCup(g, 16, 19, 32, cup.division, 'gold', cityAccent(cup.city), cup.symbol));

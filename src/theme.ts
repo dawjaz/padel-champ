@@ -15,21 +15,33 @@ import type { ButtonParts } from './ui';
  * config.ts / ui.ts / hd.ts until every screen is converted. Fonts come from the npm packages @fontsource/* (offline).
  */
 export const TC = {
-  navy: 0x0b2a5b,
-  navyDark: 0x06183a,
-  navyLight: 0x123c80,
-  blue: 0x1e6bff,
-  blueLight: 0x4b8bff,
+  /** Ink: text on cards, outlines. */
+  navy: 0x0f2a3d,
+  navyDark: 0x07151f,
+  navyLight: 0x164a5e,
+  /** The second voice: ordinary buttons, bars. The court's own blue-green, calm next to the orange. */
+  blue: 0x1b7488,
+  blueLight: 0x2c93a8,
+  /** The one thing to do next, and what is chosen now. Nothing else is orange. */
   orange: 0xd93f00,
   orangeLight: 0xff5a1f, // the logo's orange (brand C)
-  bg: 0xeaf1fa,
-  sky: 0xbfd8ff,
-  sky2: 0xd7e7fc,
-  gold: 0xffc21f, // between the old gold and the logo's #ffd23f
+  /** The hall around the cards (top, bottom of the gradient). */
+  bg: 0x0f4152,
+  bgDeep: 0x0a1f2c,
+  /** Text that stands on the hall itself, not on a card. */
+  onBg: 0xf2f8fa,
+  onBgSub: 0xb4d0d8,
+  onBgOrange: 0xffa06b,
+  onBgGreen: 0x5fe0a4,
+  sky: 0x9fd3dc,
+  sky2: 0xcfe8ed,
+  gold: 0xffc21f, // coins and rewards only (between the old gold and the logo's #ffd23f)
   goldDark: 0xb47a00,
   white: 0xffffff,
-  sub: 0x44566f,
-  track: 0xdce6f5,
+  /** Card face. */
+  card: 0xf6fafb,
+  sub: 0x47606c,
+  track: 0xd3e2e7,
   green: 0x0e8f5c,
 } as const;
 
@@ -72,14 +84,18 @@ export function themeText(scene: Phaser.Scene, x: number, y: number, str: string
     ...(o.wrap ? { wordWrap: { width: o.wrap } } : {}),
   });
   const [ox, oy] = o.origin ?? [0.5, 0.5];
+  // a centred line never runs off the screen: a longer language is set a little smaller
+  const room = ox === 0.5 ? 2 * Math.min(x, WIDTH - x) - 12 : Infinity;
+  if (!o.wrap && room > 60 && t.width > room) t.setScale(room / t.width);
   return t.setOrigin(ox, oy);
 }
 
-/** Light screen: camera zoom, plain light background, short fade-in. */
+/** A menu screen: camera zoom, the dark hall (light cards stand on it), short fade-in. */
 export function applyLightScreen(scene: Phaser.Scene, fade = true): void {
   applyHd(scene);
-  scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.bg).setDepth(-100);
-  if (fade) scene.cameras.main.fadeIn(160, 234, 241, 250);
+  const g = scene.add.graphics().setDepth(-100);
+  g.fillGradientStyle(TC.bg, TC.bg, TC.bgDeep, TC.bgDeep, 1).fillRect(0, 0, WIDTH, HEIGHT);
+  if (fade) scene.cameras.main.fadeIn(160, 10, 31, 44);
 }
 
 /** Rounded card with a navy outline and a hard offset shadow, drawn with its top-left corner at (0, 0). */
@@ -93,7 +109,7 @@ export function drawCard(g: Phaser.GameObjects.Graphics, w: number, h: number, o
     g.fillStyle(stroke, 1);
     g.fillRoundedRect(0, sh, w, h, r);
   }
-  g.fillStyle(o.fill ?? TC.white, 1);
+  g.fillStyle(o.fill ?? TC.card, 1);
   g.fillRoundedRect(0, dy, w, h, r);
   g.lineStyle(2.5, stroke, 1);
   g.strokeRoundedRect(0, dy, w, h, r);
@@ -110,7 +126,7 @@ function drawFaceButton(g: Phaser.GameObjects.Graphics, w: number, h: number, to
   }
   g.fillGradientStyle(top, top, bottom, bottom, 1);
   g.fillRoundedRect(0, dy, w, h, r);
-  g.fillStyle(0xffffff, 0.22);
+  g.fillStyle(0xffffff, 0.1);
   g.fillRoundedRect(4, dy + 3, w - 8, h * 0.28, { tl: r - 4, tr: r - 4, bl: 4, br: 4 });
   g.lineStyle(2.5, TC.navy, 1);
   g.strokeRoundedRect(0, dy, w, h, r);
@@ -144,7 +160,8 @@ export function bakedShape(scene: Phaser.Scene, x: number, y: number, w: number,
   return { rt, repaint };
 }
 
-export type ThemeButtonKind = 'primary' | 'secondary' | 'blue';
+/** 'dark': over the match (the scoreboard's dark, no outline). */
+export type ThemeButtonKind = 'primary' | 'secondary' | 'blue' | 'dark';
 
 /** Rounded button centred on (x, y): primary (orange), blue, or secondary (white card). Plays the select beep. */
 export function makeThemeButton(scene: Phaser.Scene, x: number, y: number, w: number, h: number, label: string, onClick: () => void, kind: ThemeButtonKind = 'primary', size = 20): ButtonParts {
@@ -152,12 +169,25 @@ export function makeThemeButton(scene: Phaser.Scene, x: number, y: number, w: nu
   const paint = (g: Phaser.GameObjects.Graphics): void => {
     if (kind === 'primary') drawFaceButton(g, w, h, TC.orangeLight, TC.orange, pressed);
     else if (kind === 'blue') drawFaceButton(g, w, h, TC.blueLight, TC.blue, pressed);
+    else if (kind === 'dark') g.clear().fillStyle(0x0a0812, 0.82).fillRoundedRect(0, pressed ? 1.5 : 0, w, h, 11).lineStyle(1.5, 0xffffff, 0.25).strokeRoundedRect(0, pressed ? 1.5 : 0, w, h, 11);
     else drawCard(g, w, h, { radius: 14, pressed });
   };
   const baked = bakedShape(scene, x - w / 2, y - h / 2, w, h, paint);
   const gfx = baked.rt;
   const draw = (): void => baked.repaint(paint);
   const text = themeText(scene, x, y + 2, label, { size, color: kind === 'secondary' ? TC.navy : TC.white, font: 'display' });
+  // a label never touches the edge of its button, in any language, also when it changes
+  const fit = (): void => {
+    text.setScale(1);
+    if (text.width > w - 14) text.setScale((w - 14) / text.width);
+  };
+  fit();
+  const setText = text.setText.bind(text);
+  text.setText = (v: string | string[]): Phaser.GameObjects.Text => {
+    setText(v);
+    fit();
+    return text;
+  };
   const zone = scene.add.zone(x, y, w, h).setInteractive({ useHandCursor: true });
   zone.on('pointerdown', () => {
     pressed = true;
@@ -293,8 +323,16 @@ export function screenHeader(scene: Phaser.Scene, title: string, o: { onBack?: (
     });
     tx = 62;
   }
-  themeText(scene, tx, 31, T(title).toUpperCase(), { size: 26, color: TC.white, font: 'display', origin: [0, 0.5] }).setDepth(6);
-  if (o.coins !== undefined) for (const c of coinPill(scene, WIDTH - 12, 29, o.coins)) (c as Phaser.GameObjects.Graphics).setDepth?.(6);
+  const head = themeText(scene, tx, 31, T(title).toUpperCase(), { size: 26, color: TC.white, font: 'display', origin: [0, 0.5] }).setDepth(6);
+  let right = WIDTH - 12;
+  if (o.coins !== undefined) {
+    const pill = coinPill(scene, WIDTH - 12, 29, o.coins);
+    for (const c of pill) (c as Phaser.GameObjects.Graphics).setDepth?.(6);
+    // (the amount stands 31 px inside the pill, the touch area reaches 4 px past it)
+    right = (pill[1] as Phaser.GameObjects.Text).x - 31 - 12;
+  }
+  // a long title (Spanish) gets smaller instead of running into the coins
+  if (head.width > right - tx) head.setScale((right - tx) / head.width);
   return 58;
 }
 

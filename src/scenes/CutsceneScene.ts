@@ -92,7 +92,7 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   create(data: { occasion: CutOccasion; variant: string; short: boolean; cast: CutCast; under: string }): void {
-    applyHd(this);
+    applyHd(this, HEIGHT, 0x000000);
     // a new start: the fade-out that ended the last cutscene must not carry over
     this.cameras.main.resetFX();
     this.cameras.main.setAlpha(1);
@@ -167,7 +167,7 @@ export class CutsceneScene extends Phaser.Scene {
       .text(WIDTH / 2, 498, text, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '34px', color, align: 'center' })
       .setOrigin(0.5)
       .setDepth(60)
-      .setStroke('#0b2a5b', 8)
+      .setStroke('#0f2a3d', 8)
       .setScale(1.5)
       .setAlpha(0);
     if (t.width > WIDTH - 24) t.setFontSize(Math.floor((34 * (WIDTH - 24)) / t.width));
@@ -370,7 +370,7 @@ export class CutsceneScene extends Phaser.Scene {
   private band(title: string, sub: string): void {
     const g = this.add.graphics().setDepth(50);
     g.fillStyle(0xff8a1a, 1).fillRect(0, 92, WIDTH, 50);
-    g.fillStyle(0x0b2a5b, 1).fillRect(0, 142, WIDTH, 24);
+    g.fillStyle(0x0f2a3d, 1).fillRect(0, 142, WIDTH, 24);
     g.x = -WIDTH;
     this.tweens.add({ targets: g, x: 0, duration: 260, ease: 'Cubic.easeOut' });
     const t = this.add.text(16, 117, T(title), { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '22px', color: '#ffffff' }).setOrigin(0, 0.5).setDepth(51).setAlpha(0);
