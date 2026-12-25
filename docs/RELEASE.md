@@ -11,7 +11,7 @@ which commit a store build was made from.
   `MARKETING_VERSION` (`ios/App/App.xcodeproj/project.pbxproj`, twice). `npm run build:app` stops when they differ (`src/version.test.ts`).
   Players see only this number; test-ads and web builds add `GAME_VERSION` in brackets.
 - **`main` = the 1.0 line.** Only fixes from the closed test and the RC list (policy date, `versionName` 1.0.0, a higher `versionCode`,
-  the build with live ads: `npm run build:app`). Every later build uploaded to Play gets a higher `versionCode` (the next one is 2) and its own tag.
+  the build with live ads: `npm run build:app`). Every later build uploaded to Play gets a higher `versionCode` (1.0.2 is 3, the next one is 4) and its own tag.
 - **New things go on a branch**, not on `main`: online rankings (1.1) on `online`, anything else that must not be in 1.0 on its own branch.
   Merge into `main` only after the 1.0 release.
 - **Tester feedback is collected and shipped together after the test.** An urgent fix during the test goes on `main` and ships as build 2.
