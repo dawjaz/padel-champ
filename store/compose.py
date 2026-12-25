@@ -1,5 +1,5 @@
 # Builds the store screenshots and the Google Play feature graphic from raw game captures.
-# Raw captures (720 x 1280, the game's canvas) go in store/raw/; run: python3 store/compose.py
+# Raw captures (720 x 1280, tall ones 720 x 1560) go in store/raw/; take them with: node store/capture.mjs; then: python3 store/compose.py
 # Fonts: Anton and Baloo 2 TTFs (OFL), paths below; the brand images come from public/assets/brand/.
 import pathlib
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -10,21 +10,21 @@ BRAND = ROOT.parent / 'public' / 'assets' / 'brand'
 ANTON = '/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf'
 BALOO = '/home/claude/brand/ttf/baloo-2-latin-800-normal.ttf'
 
-NAVY = (10, 15, 46)
-NAVY2 = (20, 32, 90)
+NAVY = (10, 31, 44)   # the dark hall of the menus
+NAVY2 = (15, 65, 82)
 GOLD = (255, 194, 31)
 ORANGE = (255, 90, 31)
 
 # (raw file, caption, sub-caption, footer mask colour or None)
 SHOTS = [
-    ('prod_start.png', 'TACTICAL PADEL', 'Shot by shot, point by point', True),
-    ('q_menu.png', 'CALL EVERY SHOT', 'Bandeja, víbora, smashes and specials', False),
-    ('m_aim_4.png', 'FIND THE GAP', 'Tap the spot where the ball lands', False),
-    ('r_special_3.png', 'UNLEASH SPECIALS', 'Sky Rocket, Venom, Corner Lock, Freeze', False),
-    ('r_ring.png', 'TIME IT RIGHT', 'A clean hit is safer and stronger', False),
-    ('r_special_7.png', 'WIN THE BIG POINTS', 'The crowd rises with you', False),
-    ('s_CharacterScene.png', 'BUILD YOUR PLAYER', 'Level up, train and gear up', False),
-    ('prod_title.png', 'YOUR PADEL CAREER', 'From the Club Cup to the Season Finals', True),
+    ('start.png', 'TACTICAL PADEL', 'Shot by shot, point by point', True),
+    ('menu.png', 'CALL EVERY SHOT', 'Bandeja, víbora, smashes and specials', False),
+    ('aim.png', 'FIND THE GAP', 'Tap the spot where the ball lands', False),
+    ('special.png', 'UNLEASH SPECIALS', 'Sky Rocket, Venom, Corner Lock, Freeze', False),
+    ('ring.png', 'TIME IT RIGHT', 'A clean hit is safer and stronger', False),
+    ('winner.png', 'WIN THE BIG POINTS', 'The crowd rises with you', False),
+    ('hero.png', 'BUILD YOUR PLAYER', 'Level up, train and gear up', False),
+    ('title.png', 'YOUR PADEL CAREER', 'From the Club Cup to the Season Finals', False),
 ]
 
 SIZES = {
@@ -76,8 +76,9 @@ def rounded(im: Image.Image, radius: int) -> Image.Image:
     return out
 
 
-def load_capture(name: str, mask_footer: bool) -> Image.Image:
-    im = Image.open(RAW / name).convert('RGB')
+def load_capture(name: str, mask_footer: bool, tall: bool = False) -> Image.Image:
+    path = RAW / 'tall' / name
+    im = Image.open(path if tall and path.exists() else RAW / name).convert('RGB')
     if mask_footer:
         # the build label at the very bottom ("v0.161 (dev)") is covered with the colour next to it
         d = ImageDraw.Draw(im)
@@ -92,19 +93,21 @@ def compose(name: str, title: str, sub: str, mask: bool, size: tuple[int, int]) 
     band = int(h * 0.2)
     # caption
     tf = fit_font(ANTON, title, int(w * 0.86), int(w * 0.115))
-    ti = italic_text(title, tf, (255, 255, 255), 0.18, stroke=max(2, w // 270), stroke_fill=(10, 15, 46))
+    ti = italic_text(title, tf, (255, 255, 255), 0.18, stroke=max(2, w // 270), stroke_fill=NAVY)
     bg.paste(ti, ((w - ti.width) // 2, int(band * 0.2)), ti)
     sf = fit_font(BALOO, sub, int(w * 0.86), int(w * 0.052))
     si = italic_text(sub, sf, GOLD, 0.0)
     bg.paste(si, ((w - si.width) // 2, int(band * 0.2) + ti.height + int(h * 0.006)), si)
-    # the game screen
+    # the game screen (the App Store sizes show the match as it looks on a tall phone)
+    cap = load_capture(name, mask, tall=h / w > 2)
+    ratio = cap.width / cap.height
     top = band + int(h * 0.01)
     sh = h - top - int(h * 0.03)
-    sw = int(sh * 720 / 1280)
+    sw = int(sh * ratio)
     if sw > w * 0.9:
         sw = int(w * 0.9)
-        sh = int(sw * 1280 / 720)
-    shot = load_capture(name, mask).resize((sw, sh), Image.LANCZOS)
+        sh = int(sw / ratio)
+    shot = cap.resize((sw, sh), Image.LANCZOS)
     radius = int(sw * 0.05)
     bezel = int(sw * 0.018)
     x0 = (w - sw) // 2
@@ -133,7 +136,7 @@ def feature_graphic() -> Image.Image:
     logo = logo.crop(bbox)
     bg.paste(logo, (44, (h - logo.height) // 2 - 10), logo)
     # a slice of the match on the right, tilted like a phone
-    shot = load_capture('r_special_7.png', False).crop((0, 0, 720, 1000))
+    shot = load_capture('winner.png', False).crop((0, 0, 720, 1000))
     sw = 300
     shot = shot.resize((sw, int(shot.height * sw / 720)), Image.LANCZOS)
     card = Image.new('RGBA', (sw + 16, shot.height + 16), (0, 0, 0, 0))
