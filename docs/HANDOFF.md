@@ -4,7 +4,13 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 
 ## Release 1.0.2 (25.12.2026): approved by the owner, merged into `main` and `ios`
 - Game v0.254, Android 1.0.2 (`versionCode` 3), iOS `MARKETING_VERSION` 1.0.2. `build:app` checked in the cloud (live ad ids, 604 tests). The owner builds the AAB on Windows and starts `ios-release-live-ads` in Codemagic on the branch `ios`; tag `v1.0.2` on `main` (owner).
-- Store: new screenshots and feature graphic (`node store/capture.mjs`, then `python3 store/compose.py`), texts in `store/whats-new-1.0.2.md`. The clips of the social queue still show the old look.
+- Store: new screenshots and feature graphic (`node store/capture.mjs`, then `python3 store/compose.py`), texts in `store/whats-new-1.0.2.md`.
+- **26.12:** Android and iOS 1.0.2 are out (Google Play published 25.12 12:30, App Store "Ready for Distribution" 26.12). The social queue (`dawjaz/portres-social`, `main` `58456a8`) and the website (below) now show the 1.0.2 look.
+
+## Website refreshed for the 1.0.2 look (26.12.2026, `main`, `public/landing/` only; the owner redeploys the site in Coolify)
+- Screenshots: the eight store shots (`store/screenshots/play`, resized to 720 x 1280 JPEG), `03`, `05`, `06` are new in the strip. Clips (540 x 960, with sound, muted until the viewer unmutes): `1_sky_rocket`, `2_use_the_glass` (now the Contrapared clip), `3_time_the_smash` (Por Tres), `4_corner_lock`, recorded for the social queue (`portres-social/tools/README.md`). The header film `gameplay.mp4` is Sky Rocket + Rulo + Por Tres in a row, 720 x 1280, so the video box is 9:16 now (was 720/1160). `poster.jpg` is a frame of it.
+- `og:image` is a new `og.jpg` (feature graphic at 1024 x 537) with an absolute address; added `og:url`, `og:image:width/height` and `twitter:card`. Before, `og:image` was the relative `poster.jpg`, which link previews often ignore.
+- `public/landing` is dropped from the store build (`build:app`), so the apps do not grow. Page weight went from 6.1 MB to 3.9 MB. Checked in headless Chrome at 390 and 1200 px wide: all files load, no sideways scroll, nothing overlaps.
 
 ## v0.254 (25.12.2026), branch `test/1.0.2`: a new player starts dressed
 - Owner: a new player owned the five basic Adaro items but wore nothing, and nothing said so. `newInventory` now wears them (+9 points: 5 from the items, 4 from the full set). Saves that have an inventory keep what they wear, also nothing (`sanitizeInventory`). CPU v CPU, 1500 matches per round of the first Club Cup: wins 50 / 31 / 18% -> 65 / 47 / 32%.
