@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>PorTres 1.1 test</title>
+<meta name="claude:search" content="Prywatna strona testowa gry w padla PorTres w wersji 1.1: cała gra w przeglądarce oraz lista rzeczy do sprawdzenia, z której każdą scenę, ekran i sytuację meczową uruchamia się jednym przyciskiem. Przy każdej pozycji można zaznaczyć, że działa, albo opisać problem i skopiować raport. Ciemna, morska strona z pomarańczowymi przyciskami.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0a1f2c">
+<style>
+:root{color-scheme:dark;--bg:#0a1f2c;--deep:#07151f;--hall:#0f4152;--ink:#f2f8fa;--sub:#b4d0d8;--or:#d93f00;--gold:#ffc21f;--red:#ff9a7a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,"Segoe UI",sans-serif;overflow:hidden}
+h1,h2,h3,button,#count{font-family:"Baloo 2","Trebuchet MS",sans-serif;line-height:1.1;margin:0}
+p{margin:0;max-width:64ch}
+button{font-size:16px;font-weight:800;min-height:44px;padding:8px 16px;border:0;border-radius:13px;background:#1b5566;color:#fff;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.main,.run{background:var(--or);box-shadow:inset 0 -3px 0 #0003}
+button[aria-pressed=true]{background:var(--gold);color:#14202a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* the game and its bar */
+#bar{position:fixed;inset:0 0 auto;height:48px;display:flex;align-items:center;gap:6px;padding:0 6px;background:var(--deep);z-index:2}
+#bar button{min-height:38px;padding:4px 11px;font-size:14px;border-radius:10px}#b-name{flex:1;font-size:13px;line-height:1.15;max-height:2.3em;overflow:hidden}
+#game{position:fixed;inset:48px 0 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.sheet{position:fixed;inset:auto 0 0;z-index:3;background:var(--deep);padding:18px 18px 26px;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px #000a;display:grid;gap:14px;justify-items:start}
+#picture{inset:48px 0 0;border-radius:0;justify-items:center;align-content:center;text-align:center}#p-img{max-height:62vh;max-width:86vw;border-radius:14px;user-select:auto;-webkit-touch-callout:default}
+</style></head><body>
+<div id="bar"><button id="b-back">Lista</button><span id="b-name"></span><button id="b-what" aria-label="Co sprawdzić">?</button><button id="b-ok">Działa</button><button id="b-bad">Problem</button></div>
+<div id="game"></div>
+<div id="what" class="sheet" hidden><p id="w-text"></p><button id="w-close">Zamknij</button></div>
+<div id="end" class="sheet" hidden><h3>Koniec tej sceny</h3><div class="acts"><button id="e-again" class="main">Jeszcze raz</button><button id="e-list">Lista</button></div></div>
+<div id="picture" class="sheet" hidden><img id="p-img" alt="Karta tytułu gotowa do udostępnienia"><p>Taki obrazek pójdzie do znajomych. W aplikacji otworzy się teraz menu udostępniania telefonu.</p><button id="p-close" class="main">Zamknij</button></div>
+
+<style>
+#hub{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:hidden auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+header{position:relative;background:var(--deep);isolation:isolate}header img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;z-index:-2}
+header::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#07151f66,#07151fd9 55%,#0a1f2c)}
+.in{max-width:1080px;margin:auto;padding:0 18px}header .in{padding-top:clamp(90px,24vh,200px);padding-bottom:22px;display:grid;gap:14px}
+h1{font-size:clamp(34px,9vw,50px);font-weight:800}.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#normal{font-size:19px;min-height:52px;padding:10px 24px}body:not(.ready) #normal,body:not(.ready) .run{opacity:.45;pointer-events:none}
+.track{height:12px;border-radius:6px;background:#ffffff26;overflow:hidden}#fill{height:100%;background:var(--gold);width:0}#count{font-size:20px;font-weight:800}
+</style>
+<div id="hub">
+<header><img src="assets/brand/start_bg.jpg" alt=""><div class="in"><h1>PorTres 1.1: test</h1>
+<p>Cała gra i lista rzeczy do sprawdzenia. Dotknij Uruchom, a od razu znajdziesz się we właściwym miejscu. Potem zaznacz, czy działa.</p>
+<div class="acts"><button id="normal" class="main">Zagraj normalnie</button><span id="load">Gra się wczytuje…</span></div>
+<div><p id="count"></p><div class="track"><div id="fill"></div></div></div></div></header>
+
+<style>
+#opts{padding-block:16px;display:grid;gap:12px}.seg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.seg span{width:86px;color:var(--sub)}
+#jump{display:flex;gap:8px;overflow-x:auto;padding:4px 18px 14px;touch-action:pan-x;scrollbar-width:none}#jump a{flex:none;color:var(--ink);background:var(--hall);text-decoration:none;padding:10px 14px;border-radius:12px;font-size:15px}
+section{padding:26px 0 6px}h2{font-size:28px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline;gap:12px}.n{font:700 15px Nunito,sans-serif;color:var(--sub);white-space:nowrap}.note{color:var(--sub);margin-top:6px}
+.rows{margin-top:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));column-gap:40px}
+article{padding:16px 0;border-top:1px solid #ffffff24;display:grid;gap:8px;align-content:start}h3{font-size:19px;font-weight:800}article p{color:#d3e4e9;font-size:15px}
+.mark{background:#17404f}article.bad .bad{background:var(--red)}article.ok h3{color:var(--gold)}article.bad h3{color:var(--red)}
+textarea{width:100%;font:600 16px/1.4 Nunito,sans-serif;color:var(--ink);background:var(--deep);border:1px solid #ffffff3d;border-radius:12px;padding:10px 12px;user-select:text;-webkit-user-select:text}article textarea{display:none}article.bad textarea{display:block}
+#last{background:var(--hall);margin-top:34px;padding:30px 0 60px}#last .in{display:grid;gap:14px}#app{margin:0;padding-left:20px}#app li{margin:6px 0}#report{height:180px}
+</style>
+<div class="in" id="opts"><div class="seg"><span>Język gry</span><button data-lang="en">Angielski</button><button data-lang="es">Hiszpański</button></div><div class="seg"><span>Bohater</span><button data-gender="male">Mężczyzna</button><button data-gender="female">Kobieta</button></div>
+<p class="note">Testy używają gotowego gracza. Twoja własna kariera na tej stronie jest zapisywana osobno.</p></div>
+<nav id="jump" aria-label="Części listy"></nav>
+<div class="in" id="list"></div>
+<div id="last"><div class="in"><h2>Tego nie sprawdzisz w przeglądarce</h2><ul id="app"></ul>
+<h2>Raport</h2><p>Kopiuje problemy, uwagi i listę niesprawdzonych pozycji.</p><div class="acts"><button id="copy" class="main">Skopiuj raport</button><span id="copied" role="status"></span></div><textarea id="report" readonly hidden aria-label="Treść raportu"></textarea></div></div>
+</div>
+<script type="module" src="/src/testhub/hub.ts"></script>
+</body></html>

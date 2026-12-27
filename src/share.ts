@@ -25,11 +25,18 @@ export const wasCancelled = (e: unknown): boolean => {
 export const fileNameOf = (...parts: string[]): string =>
   `${['portres', ...parts].join('-').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}.jpg`;
 
+/** The test page (src/testhub) runs in a frame that may neither share nor download: it shows the picture instead. */
+export const shareStandIn: { show: ((image: Blob, text: string) => void) | null } = { show: null };
+
 export async function shareImage(image: Blob, name: string, text: string): Promise<ShareResult> {
   try {
     if (Capacitor.isNativePlatform()) {
       const { uri } = await Filesystem.writeFile({ path: name, data: await base64(image), directory: Directory.Cache });
       await Share.share({ text, files: [uri], dialogTitle: text });
+      return 'shared';
+    }
+    if (shareStandIn.show) {
+      shareStandIn.show(image, text);
       return 'shared';
     }
     const file = new File([image], name, { type: image.type });

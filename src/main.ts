@@ -56,7 +56,7 @@ import { StartScene } from './scenes/StartScene';
 enforceMinHitArea();
 
 // Portrait layout (360 px wide, as tall as the phone: 640 to 800 logical px), drawn on a canvas HD_SCALE times bigger and scaled to fit any screen.
-const game = new Phaser.Game({
+export const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: WIDTH * HD_SCALE,
