@@ -40,7 +40,7 @@ export class LooksScene extends Phaser.Scene {
     const p = getSave().profile;
     const own = heroLook({ gender: p.gender, inventory: p.inventory });
     screenHeader(this, 'Shop', { onBack: () => this.scene.start(this.from) });
-    shopTabs(this, 66, 'looks', this.from, (msg) => toast(this, msg, 612));
+    shopTabs(this, 66, 'looks', this.from);
 
     // the Starter pack: the hero wears it and lives in it
     const starter = this.card(12, 102, WIDTH - 24, 134, PRODUCT.starter, true);

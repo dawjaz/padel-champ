@@ -410,13 +410,13 @@ export class MinigameScene extends Phaser.Scene {
     this.ballZ = z;
     const p = project(x, z, h);
     const g = project(x, z);
-    // a little larger than in the match, so that its turning can be seen
-    const d = Math.max(9, p.scale * 0.45);
+    // the size of the match
+    const d = Math.max(8, p.scale * 0.29);
     this.ball.setPosition(p.x, p.y).setDisplaySize(d, d);
     this.trail.push({ x: p.x, y: p.y, d: d * 0.8 });
     if (this.trail.length > 12) this.trail.shift();
     this.trailMoved = true;
-    this.ballShadow.setPosition(g.x, g.y).setDisplaySize(Math.max(5, g.scale * 0.35), Math.max(2, g.scale * 0.12));
+    this.ballShadow.setPosition(g.x, g.y).setDisplaySize(Math.max(8, g.scale * 0.29) * 1.15, Math.max(8, g.scale * 0.29) * 0.4);
   }
 
   // ---------- target practice and serve zones ----------

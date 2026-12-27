@@ -134,10 +134,11 @@ export class BracketScene extends Phaser.Scene {
     const gap = draw === 16 ? 9 : 12;
     const w = (WIDTH - margin * 2 - gap * roundsN) / (roundsN + 1);
     const h = pitch - 3;
+    const mate = partnerById(getSave().profile.career.partnerId);
     const names = new Map(bracket.entries.map((e) => [e.id, e.name]));
     const short = (id: string | undefined): string => {
       if (!id) return '';
-      if (id === HERO_ID) return 'YOU';
+      if (id === HERO_ID) return mate ? `${T('YOU')}/${mate.name}` : 'YOU';
       const per = Math.max(3, Math.floor(((w - 10) / ((draw === 16 ? 9 : 11) * 0.6) - 1) / 2));
       return (names.get(id) ?? id)
         .split(' / ')
@@ -158,8 +159,10 @@ export class BracketScene extends Phaser.Scene {
       boxes.fillRoundedRect(colX(r), y - h / 2, w, h, 4);
       boxes.lineStyle(hero ? 2 : 1.5, hero ? TC.orange : id && state !== 'lose' ? TC.navy : 0xb9c8e0, 1);
       boxes.strokeRoundedRect(colX(r), y - h / 2, w, h, 4);
-      if (id)
+      if (!id) return;
+      const t =
         themeText(this, colX(r) + w / 2, y + 0.5, short(id), { size: draw === 16 ? 9 : 11, color: hero ? TC.orange : state === 'lose' ? 0x66768a : TC.navy, font: 'body', origin: [0.5, 0.5] });
+      if (t.width > w - 5) t.setScale((w - 5) / t.width);
     };
 
     for (let r = 0; r <= roundsN; r++) {

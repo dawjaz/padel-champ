@@ -162,8 +162,8 @@ describe('rewards during a tournament', () => {
 });
 
 describe('partners', () => {
-  it('there are 10, the default is the weakest and free, and they get better and dearer in order', () => {
-    expect(PARTNERS).toHaveLength(10);
+  it('there are 12, the default is the weakest and free, and they get better and dearer in order', () => {
+    expect(PARTNERS).toHaveLength(12);
     const rating = (i: number): number => Object.values(PARTNERS[i].stats).reduce((a, b) => a + b, 0);
     expect(PARTNERS[0].price).toBe(0);
     for (let i = 1; i < PARTNERS.length; i++) {

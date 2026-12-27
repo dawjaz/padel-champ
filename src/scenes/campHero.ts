@@ -90,7 +90,7 @@ export class CampHero {
       return;
     }
     const shuffle = Math.abs(dx) >= Math.abs(dz) && dist < 2.2;
-    const profile = !shuffle && Math.abs(dx) >= Math.abs(dz) * 1.1;
+    const profile = !shuffle && Math.abs(dx) >= Math.abs(dz) * (dz > 0 ? 0.45 : 1.1);
     this.setView(profile ? 'side' : this.base, profile && dx < 0);
     kickBody(this.body, -0.9);
     const start = this.stride;
@@ -107,7 +107,7 @@ export class CampHero {
         this.stride = walked;
         if (t < 0.97 && this.scene.time.now >= this.busyUntil) {
           if (shuffle) this.rig.drive(shuffleFrame((walked / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, dx > 0 ? 1 : -1));
-          else this.rig.drive(runFrame((walked / RUN_CYCLE_M) * RUN_FRAMES, profile));
+          else this.rig.drive(runFrame((walked / RUN_CYCLE_M) * RUN_FRAMES * (!profile && dz > 0 ? -1 : 1), profile));
         }
       },
       onComplete: () => {

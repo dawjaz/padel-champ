@@ -6,6 +6,14 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 - `npm run build:testpage` writes `dist-test/` (`testpage.html`, `src/testhub`): the whole game under a list of 89 things to check, each started with one touch in a prepared state (match point, last round of a Club Cup, every cutscene, ceremony and screen), with a verdict, notes and a report to copy. Tests use made-up players; the tester's own career is kept in `portres-test:my-save` meanwhile. New thing to test: one entry in `src/testhub/tests.ts`.
 - Published as a private page for the owner ("PorTres 1.1 test"); not in the website or app builds. The frame allows neither sharing nor downloads, so `shareStandIn` (`src/share.ts`) shows the picture instead.
 
+## v0.305 (27.12.2026), branch `release/1.1`: the owner's first test round (85 of 89 checked, 10 remarks)
+- **Running**: nobody turns away from the net (`runFacing` in MatchScene): profile, or dropping back with the face to the ball and the steps reversed. The hero is never seen from the front in a rally. The camp follows the same rule.
+- **Ball size** in one place (`ballSize`): 0.29 of a metre in the match and in the camp (was 0.34 and 0.45), 0.19 in a replay, where the camera comes close.
+- **Rackets are 38 mm deep** (`RACKET.depth`, `racketBody` in `src/art/human/draw.ts`): the frame's side with a seam in the accent colour, everywhere the hero is drawn. The far arm, its hand and racket go behind the body and the legs (legs used to lie under every arm). Serenade: the strumming arm lies wholly in front of the racket.
+- **Menus**: a bubble under the PACKS tab while a tournament is on; backspace sign instead of DEL, and it no longer wipes the whole name on the first touch; YOU/partner in the draw; achievements on a gold plate on the upper edge of the result panel, one after another, with sound and vibration.
+- **Two partners**: Theo (level 26, 7500) and Nora (level 30, 12000, the strongest), 12 in all.
+- **Test page**: `RETEST` in `src/testhub/tests.ts` (25 items) on top, the first list folded below; every round keeps its verdicts under its own key.
+
 ## v0.304 (27.12.2026), branch `release/1.1`: the title card to share, clips for the two small cups (1.1, step 4)
 - **Title card** (`src/art/titleCard.ts` paints it, 1080 x 1920 JPEG; `src/scenes/TitleCardScene.ts` shows it): the hero in what he wears, the cup of that city and division in his hand, the city's backdrop, level, titles, season, `@portresgame`. It flies in with one turn round itself, tilts under the finger and shines when it is turned (Phaser `Plane`, so WebGL). `showTitleCard(scene, { division, city, season }, after)` pauses the scene under it.
 - **Where:** by itself after the ceremony of the first title of a rank; from SHARE on the summary of a won tournament; from SHARE on a golden cup in the cabinet, so older titles have their card too. With CUTSCENES off only the two buttons.

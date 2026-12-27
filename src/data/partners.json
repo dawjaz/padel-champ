@@ -248,6 +248,34 @@
       "nick": "El Toro"
     },
     {
+      "id": "theo",
+      "name": "Theo",
+      "stats": {
+        "power": 8,
+        "spin": 8,
+        "technique": 9,
+        "accuracy": 9,
+        "stamina": 10,
+        "speed": 8,
+        "defense": 10
+      },
+      "price": 7500,
+      "appearance": {
+        "gender": "male",
+        "skin": "#ffdbac",
+        "hairStyle": "short",
+        "hairColor": "#d8d8de",
+        "shirt": "#1f8a8c",
+        "bottom": "#15151c",
+        "bottomStyle": "shorts",
+        "shoes": "#f4f4f4",
+        "racket": "#f4f4f4",
+        "headband": "#1f8a8c"
+      },
+      "minLevel": 26,
+      "nick": "Clockwork"
+    },
+    {
       "id": "ana",
       "name": "Ana",
       "stats": {
@@ -274,6 +302,34 @@
       },
       "minLevel": 27,
       "nick": "Ace"
+    },
+    {
+      "id": "nora",
+      "name": "Nora",
+      "stats": {
+        "power": 9,
+        "spin": 10,
+        "technique": 10,
+        "accuracy": 9,
+        "stamina": 10,
+        "speed": 10,
+        "defense": 9
+      },
+      "price": 12000,
+      "appearance": {
+        "gender": "female",
+        "skin": "#5a3620",
+        "hairStyle": "afro",
+        "hairColor": "#1a0f0a",
+        "shirt": "#f4f4f4",
+        "bottom": "#c62f7b",
+        "bottomStyle": "skirt",
+        "shoes": "#c62f7b",
+        "racket": "#c62f7b",
+        "headband": "#f8b800"
+      },
+      "minLevel": 30,
+      "nick": "Queen"
     }
   ]
 }

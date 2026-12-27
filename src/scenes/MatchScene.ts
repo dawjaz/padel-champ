@@ -813,7 +813,7 @@ export class MatchScene extends Phaser.Scene {
       sh.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.1, p.scale * 0.4);
     }
     const b = project(this.ballFloor.x, this.ballFloor.z);
-    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(Math.max(7, b.scale * 0.4), Math.max(3, b.scale * 0.14)).setVisible(!this.cele);
+    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(this.ballSize(b.scale) * 1.15, this.ballSize(b.scale) * 0.4).setVisible(!this.cele);
     if (this.activeId) {
       const p = project(this.pos[this.activeId].x, this.pos[this.activeId].z);
       this.ring.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.5 + 4, p.scale * 0.6 + 4).setVisible(true);
@@ -836,13 +836,18 @@ export class MatchScene extends Phaser.Scene {
     this.setBall(pos.x + dx, pos.z + dz, this.ballH, false);
   }
 
+  /** Diameter of the ball in the picture: a few times the real one, or it would be lost on a phone. A replay comes close with the camera, so there it can be nearer to life. */
+  private ballSize(scale: number): number {
+    return this.replay?.playing ? Math.max(3.6, scale * 0.19) : Math.max(8, scale * 0.29);
+  }
+
   /** Places the ball. `trail` = false puts it down without a trail (a new serve). */
   private setBall(x: number, z: number, h: number, trail = true): void {
     const p = project(x, z, h);
     const prev = this.ballFloor;
     this.ballFloor = { x, z };
     this.drawnH = h;
-    const d = Math.max(9, p.scale * 0.34);
+    const d = this.ballSize(p.scale);
     const now = this.time.now;
     if (trail) {
       const dt = Math.min(0.05, Math.max(0, (now - this.ballTurnedAt) / 1000));
@@ -1620,10 +1625,14 @@ export class MatchScene extends Phaser.Scene {
     this.showSprite(id);
   }
 
-  /** A runner looks where he runs: sideways in profile, otherwise towards or away from the camera. */
-  private runFacing(dx: number, dz: number): Facing {
-    if (Math.abs(dx) >= Math.abs(dz) * 1.1) return dx > 0 ? 'right' : 'left';
-    return dz > 0 ? 'front' : 'back';
+  /**
+   * A player never turns away from the net, however he runs for the ball: across the court he runs in profile, forward he sees the net, and
+   * towards his own glass he turns sideways or, straight back, drops back with his face to the ball. So the hero is seen from the side or from behind.
+   */
+  private runFacing(id: string, dx: number, dz: number): Facing {
+    const back = this.views[id].side === 0 ? dz > 0 : dz < 0;
+    if (Math.abs(dx) >= Math.abs(dz) * (back ? 0.45 : 1.1)) return dx > 0 ? 'right' : 'left';
+    return this.defaultFacing(id);
   }
 
   /** The stroke: contact pose, follow-through, then back to ready. Overhead shots are played with a jump. */
@@ -1698,7 +1707,7 @@ export class MatchScene extends Phaser.Scene {
       if (this.time.now >= this.views[id].busyUntil) {
         // Only a player running for the ball turns to run (sideways in profile); everybody else (a partner covering, a pair
         // going back to its place, a player returning after a shot) shuffles with the face to the court and never turns his back on the ball.
-        this.setFacing(id, chasers.includes(id) ? this.runFacing(targets[id].x - starts[id].x, targets[id].z - starts[id].z) : this.defaultFacing(id));
+        this.setFacing(id, chasers.includes(id) ? this.runFacing(id, targets[id].x - starts[id].x, targets[id].z - starts[id].z) : this.defaultFacing(id));
       }
     }
     for (const id of running) if (chasers.includes(id)) kickBody(this.views[id].body, -0.9);
@@ -1716,7 +1725,8 @@ export class MatchScene extends Phaser.Scene {
             const mx = targets[id].x - starts[id].x;
             const mz = targets[id].z - starts[id].z;
             if (!chasers.includes(id) && Math.abs(mx) >= Math.abs(mz)) this.setShuffleFrame(id, (v.body.stride / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, mx > 0 ? 1 : -1);
-            else this.setRunFrame(id, (v.body.stride / RUN_CYCLE_M) * RUN_FRAMES);
+            // (dropping back: the steps run the other way)
+            else this.setRunFrame(id, (v.body.stride / RUN_CYCLE_M) * RUN_FRAMES * (toonViewOf(v.facing, v.side) !== 'side' && (v.side === 0 ? mz > 0 : mz < 0) ? -1 : 1));
             v.lift = 0;
           }
           this.placeView(id);

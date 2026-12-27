@@ -16,6 +16,7 @@ import { rivalTalk } from '../speech';
 import type { Appearance } from '../game/types';
 import { levelOf, levelProgress, type Reward } from '../career/profile';
 import { sfx } from '../audio';
+import { rhythm } from '../haptics';
 import { playBurst, playCutBurst } from '../fxVideo';
 import { SPORT } from '../theme';
 import { cupById as cupOf } from '../career/cups';
@@ -84,7 +85,7 @@ export class ResultScene extends Phaser.Scene {
       const cup = fin.cup;
       bakedShape(this, 262, 156, 86, 76, (g) => drawCup(g, 43, 42, 66, cup.division, cup.kind, cityAccent(cup.city), cupOf(cup.id)?.symbol ?? 'star'));
       if (cup.kind === 'gold') shareButton(this, 56, 194, () => showTitleCard(this, { division: cup.division, city: cup.city, season: getSave().profile.cups[cup.id]?.season ?? getSave().profile.career.season }));
-      themeText(this, 305, 238, T('{0} CUP', cup.kind.toUpperCase()), { size: 10, color: cup.kind === 'gold' ? TC.goldDark : TC.sub, font: 'display' });
+      themeText(this, 305, 238, T('{0} CUP', T(cup.kind.toUpperCase())), { size: 10, color: cup.kind === 'gold' ? TC.goldDark : TC.sub, font: 'display' });
     }
     const summary = fin
       ? `${fin.event.toUpperCase()}\n${fin.champion ? 'CHAMPION!' : `OUT AFTER ${fin.roundsWon} ROUND${fin.roundsWon === 1 ? '' : 'S'} WON`}`
@@ -177,17 +178,6 @@ export class ResultScene extends Phaser.Scene {
       const packs = Object.entries(b.packs).map(([id, n]) => T('{0} {1} PACK{2}', n, id.toUpperCase(), T(n > 1 ? 'S' : ''))).join(' + ');
       text(257, `CUP SET: ${b.name.toUpperCase()}  +${b.coins} COINS + ${packs}${bonuses.length > 1 ? ` (+${bonuses.length - 1} MORE)` : ''}`, 10, TC.orange);
     }
-    const trophies = this.outcome.trophies ?? [];
-    if (trophies.length > 0) {
-      if (fin) text(shift > 0 ? 630 : 626, `ACHIEVEMENT: ${trophies[0]}${trophies.length > 1 ? ` (+${trophies.length - 1} MORE)` : ''}`, 11, TC.orange);
-      else {
-        // two lines at most, so the text stays inside the card on every screen: the first trophy, then the second with the count of the rest
-        const rest = trophies.length > 2 ? ` (+${trophies.length - 2} MORE)` : '';
-        const second = trophies.length > 1 ? `\n${trophies[1]}${rest}` : '';
-        text(596, `ACHIEVEMENT: ${trophies[0]}${second}`, 11, TC.orange).setOrigin(0.5, 0);
-      }
-    }
-
     // The end of a tournament is the one place with a forced ad (limits in monetization.ts): it plays when the player leaves this screen.
     const adDue = fin ? noteTournamentEnd() : false;
     const go = (to: string): void => {
@@ -220,6 +210,43 @@ export class ResultScene extends Phaser.Scene {
       makeThemeButton(this, WIDTH / 2 + 64, 510, 120, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 15);
     }
     spread(this, PANEL_TOP);
+    this.achievements(this.outcome.trophies ?? []);
+  }
+
+  /** What the match unlocked: a gold plate on the upper edge of the panel, one achievement after another. It lands after the result, with a sound of its own. */
+  private achievements(list: string[]): void {
+    if (list.length === 0) return;
+    const W = 296, H = 40;
+    const plate = bakedShape(this, 0, 0, W, H, (g) => {
+      drawCard(g, W, H, { radius: 14, fill: TC.gold, shadow: 3 });
+      g.fillStyle(0xffffff, 0.35).fillRoundedRect(5, 4, W - 10, 11, 7);
+      g.fillStyle(TC.white, 1).fillCircle(24, H / 2, 14).lineStyle(2, TC.navy, 1).strokeCircle(24, H / 2, 14);
+      drawIcon(g, 'trophy', 24, H / 2, 19, TC.gold);
+    }).rt;
+    plate.setPosition(plate.x - W / 2, plate.y - H / 2);
+    const cx = 18; // the words are centred in what the icon leaves free
+    const head = themeText(this, cx, -9, '', { size: 11, font: 'display', color: TC.navy });
+    const name = themeText(this, cx, 8, '', { size: 15, font: 'display', color: TC.navy });
+    const put = (i: number): void => {
+      head.setText(list.length > 1 ? `${T('ACHIEVEMENT')} ${i + 1}/${list.length}` : T('ACHIEVEMENT'));
+      name.setText(list[i]).setScale(1);
+      if (name.width > W - 60) name.setScale((W - 60) / name.width);
+    };
+    put(0);
+    const c = this.add.container(WIDTH / 2, 131, [plate, head, name]).setDepth(20).setAlpha(0).setScale(1.5);
+    this.tweens.add({
+      targets: c, alpha: 1, scale: 1, delay: 650, duration: 240, ease: 'Back.easeOut',
+      onStart: () => { sfx('win'); rhythm([[0, 'medium'], [110, 'light']]); },
+      onComplete: () => this.tweens.add({ targets: c, scale: 1.035, duration: 700, yoyo: true, repeat: 5, ease: 'Sine.easeInOut' }),
+    });
+    if (list.length < 2) return;
+    let i = 0;
+    this.time.addEvent({
+      delay: 2600, loop: true, callback: () => {
+        i = (i + 1) % list.length;
+        this.tweens.add({ targets: [head, name], alpha: 0, duration: 110, onComplete: () => { put(i); this.tweens.add({ targets: [head, name], alpha: 1, duration: 140 }); } });
+      },
+    });
   }
 
   /**

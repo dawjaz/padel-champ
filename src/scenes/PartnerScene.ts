@@ -166,7 +166,7 @@ export class PartnerScene extends Phaser.Scene {
     const lvlOk = level >= def.minLevel;
     const label = chosen ? 'PLAYING' : owned ? 'SELECT' : lvlOk ? T('BUY {0}', def.price) : T('LEVEL {0}', def.minLevel);
     const can = !chosen && (owned || (lvlOk && p.coins >= def.price));
-    const act = makeThemeButton(this, 262, 606, 172, 44, `${def.name.toUpperCase()}: ${label}`, () => {
+    const act = makeThemeButton(this, 262, 606, 172, 44, `${def.name.toUpperCase()}: ${T(label)}`, () => {
       if (!can) return;
       updateSave((d) => ({ ...d, profile: (owned ? choosePartner(d.profile, def.id) : buyPartner(d.profile, def.id)) ?? d.profile }));
       this.redraw();

@@ -275,6 +275,62 @@ export const GROUPS: Group[] = [
   },
 ];
 
+const old = (id: string): Test => GROUPS.flatMap((g) => g.tests).find((t) => t.id === id)!;
+const again = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r2-${id}`, name, look, run });
+
+/** The second round (v0.305): what was reported in the first one and has been changed, what was left unchecked, and what the changes could have touched. */
+export const RETEST: Group[] = [
+  {
+    id: 'r2match', name: 'Mecz i obóz', note: 'Poprawki do Twoich zgłoszeń z meczu, powtórek i obozu.',
+    tests: [
+      again('full', 'Zagraj kilka wymian i patrz na graczy, którzy gonią piłkę do szyby. Twoja para biegnie bokiem albo cofa się tyłem do Ciebie, nigdy przodem. Przeciwnicy tak samo: bokiem albo twarzą do siatki.', 'Bieganie do szyby (cały szybki mecz)'),
+      again('mp', 'Piłka jest trochę mniejsza niż była. Czy przy obu końcach kortu wygląda naturalnie i nadal łatwo ją śledzić?', 'Wielkość piłki w meczu'),
+      again('replay', 'Łatwa piłka: wygraj punkt. W powtórce piłka jest dużo mniejsza: przy rakiecie i przy lądowaniu pasuje do graczy i kortu, a jej lot nadal widać.', 'Wielkość piłki w powtórce'),
+      again('celematch', 'Łatwa piłka: wygraj punkt. To samo w powtórce po ostatnim punkcie, potem Maestro.', 'Powtórka po meczu i Maestro'),
+      again('camp2', 'Piłka ma teraz taką samą wielkość jak w meczu. Przy serwisie i returnie nadal łatwo ją trafić w tempo.', 'Obóz: Serve and return, wielkość piłki'),
+      again('camp1', 'Ta sama mniejsza piłka w drugim ćwiczeniu.', 'Obóz: Target practice, wielkość piłki'),
+    ],
+  },
+  {
+    id: 'r2room', name: 'Szatnia i rakiety',
+    tests: [
+      again('room1', 'Obróć bohatera powoli dookoła. Z prawego boku lewa ręka chowa się za korpusem i spodenkami, z lewego boku prawa ręka razem z rakietą. Po drodze nic nie przeskakuje.', 'Ręce przy obracaniu'),
+      again('room2', 'Rakiety mają grubość 38 mm, jak prawdziwe. Obróć bohatera: z boku widać ramę z paskiem na środku, z przodu rakieta wygląda jak wcześniej. Sprawdź Ola, Feria, Voltio i Debut.', 'Grubość rakiet'),
+      again('room4', 'Wybierz Serenade: cała ręka gra przed rakietą, nic przez nią nie przechodzi. Potem szybko obejrzyj resztę celebracji.', 'Celebracje: Serenade', locker('cele', 'serenade')),
+      again('room3', 'Smecz w szatni: gruba rakieta trafia w piłkę.', 'Ślady piłki w szatni'),
+    ],
+  },
+  {
+    id: 'r2menu', name: 'Menu i sklep',
+    tests: [
+      again('shop4', 'Dotknij SHOP, potem PACKS. Pod zakładką wyskakuje żółty dymek: najpierw skończ turniej. Drugie dotknięcie sprawia, że dymek podskakuje.'),
+      again('scr-name', 'Zamiast DEL jest znak backspace. Kasuje po jednej literze także za pierwszym razem (wcześniej pierwsze dotknięcie czyściło całe słowo). Litera wpisana na początku nadal zaczyna nowe imię.'),
+      { id: 'r2-partner', name: 'Partner: dwóch nowych', look: 'Druga strona jest pełna. Theo (poziom 26, 7500 monet) i Nora (poziom 30, 12000 monet, najlepsza w grze). Kup Norę i zobacz, że gra z Tobą.', run: screen('PartnerScene', {}, { level: 30, change: (p) => ({ ...p, career: { ...p.career, partners: [...p.career.partners, 'diego'], partnerId: 'diego' } }) }) },
+      again('scr-bracket', 'W Twoich polach jest YOU i imię partnera, w każdej rundzie. Napis mieści się w polu.'),
+      { id: 'r2-bracketwide', name: 'Drabinka z długim imieniem partnera', look: 'YOU/Claire w drabince na większym turnieju. Napis mieści się w polu.', run: screen('BracketScene', { fresh: false }, { level: 24, change: (p) => {
+        const q = { ...p, career: { ...p.career, rankPoints: 20000, partners: [...p.career.partners, 'kasia'], partnerId: 'kasia' } };
+        const e = eventsOfWeek(q.career.week).find((ev) => divisionById(ev.division)?.draw === 16 && entryCheck(q, ev) === null);
+        return (e && enterEvent(q, e.id, 7)) || inTournament(q);
+      } }) },
+      again('scr-win', 'Osiągnięcia lądują jako złota tabliczka z pucharem na górnej krawędzi panelu, z dźwiękiem i wibracją. Gdy jest ich kilka, pokazują się po kolei.'),
+      { id: 'r2-achfin', name: 'Osiągnięcie po turnieju', look: 'Ta sama tabliczka na podsumowaniu turnieju. Niczego nie zasłania, przycisk SHARE działa.', run: screen('ResultScene', result({ trophies: ['First title +300'], finished: { event: 'Regional Open Warsaw', roundsWon: 3, champion: true, prize: { coins: 420, xp: 600, rank: 90 }, matches: { xp: 300, coins: 180 }, cup: { id: 'Warsaw|regional', city: 'Warsaw', division: 'regional', kind: 'gold' } } })) },
+    ],
+  },
+  {
+    id: 'r2open', name: 'Niesprawdzone w pierwszej rundzie',
+    tests: ['title', 'shop2', 'scr-campm', 'scr-campg'].map((id) => again(id, old(id).look)),
+  },
+  {
+    id: 'r2side', name: 'Mogło się zmienić przy okazji', note: 'Gruba rakieta i nowa kolejność rąk działają w całej grze. Wystarczy rzut oka.',
+    tests: [
+      again('home1', 'Bohater podbija piłkę grubą rakietą, ręce wyglądają naturalnie.'),
+      again('cut-preMatch-versus', 'Rakiety i ręce graczy wyglądają naturalnie.'),
+      again('cer6', 'Gracze z pucharem: ręce, rakiety i puchar we właściwej kolejności.'),
+      again('trailfire', 'Ślad Fuego pasuje do mniejszej piłki.'),
+    ],
+  },
+];
+
 /** What a browser cannot show. */
 export const APP_ONLY: string[] = [
   'Menu udostępniania po dotknięciu SHARE (Instagram, WhatsApp, zapis zdjęcia)',

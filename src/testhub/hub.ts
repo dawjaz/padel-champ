@@ -1,11 +1,14 @@
 // The private test page: the whole game under a list of what to check (tests.ts). The list lies over the game; a bar above the game
 // leads back and takes the verdict. The tester's own career is kept apart from the players the tests make up.
+import { GAME_VERSION } from '../config';
 import '@fontsource/baloo-2/latin-ext-800.css';
 import '@fontsource/nunito/latin-ext-600.css';
 import '@fontsource/nunito/latin-ext-700.css';
 const KEY = 'padel-champ-26:save';
 const MINE = 'portres-test:my-save';
-const STATE = 'portres-test:1.1';
+/** Every round has its own verdicts. */
+const STATE = 'portres-test:1.1-r2';
+const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };
 
@@ -19,22 +22,23 @@ if (left !== null) {
 type Verdict = 'ok' | 'bad';
 interface State { done: Record<string, Verdict>; notes: Record<string, string>; lang: 'en' | 'es'; gender: 'male' | 'female' }
 const state: State = { done: {}, notes: {}, lang: 'en', gender: 'male' };
+try { const o = JSON.parse(read(FIRST) ?? '{}'); state.lang = o.lang ?? 'en'; state.gender = o.gender ?? 'male'; } catch { /* the defaults */ }
 try { Object.assign(state, JSON.parse(read(STATE) ?? '{}')); } catch { /* a fresh list */ }
 const keep = (): void => write(STATE, JSON.stringify(state));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
-  const [{ game }, { GROUPS, APP_ONLY, stopAll }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
+  const [{ game }, { GROUPS, RETEST, APP_ONLY, stopAll }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
     import('../main'), import('./tests'), import('./stage'), import('../share'), import('../save'), import('../save'),
   ]);
   type Test = (typeof GROUPS)[number]['tests'][number];
-  const all = GROUPS.flatMap((g) => g.tests);
+  const all = RETEST.flatMap((g) => g.tests);
+  const first = GROUPS.flatMap((g) => g.tests);
   Object.assign(window, { __game: game }); // for automated checks
   let now: Test | null = null;
   let own = false;
 
   // ---------- the list ----------
-  const list = $('list');
   const row = (t: Test): HTMLElement => {
     const el = document.createElement('article');
     el.id = `t-${t.id}`;
@@ -74,7 +78,7 @@ async function start(): Promise<void> {
     };
     return b;
   };
-  for (const g of GROUPS) {
+  for (const g of [...RETEST, ...GROUPS]) {
     const s = document.createElement('section');
     s.id = g.id;
     const h = document.createElement('h2');
@@ -93,7 +97,8 @@ async function start(): Promise<void> {
     box.className = 'rows';
     box.append(...g.tests.map(row));
     s.append(box);
-    list.append(s);
+    if (GROUPS.includes(g)) { $('list1').append(s); continue; }
+    $('list').append(s);
     const a = document.createElement('a');
     a.textContent = g.name;
     a.href = `#${g.id}`;
@@ -103,17 +108,17 @@ async function start(): Promise<void> {
   $('app').append(...APP_ONLY.map((x) => { const li = document.createElement('li'); li.textContent = x; return li; }));
 
   function paint(): void {
-    for (const t of all) {
+    for (const t of [...all, ...first]) {
       const el = $(`t-${t.id}`);
       const v = state.done[t.id];
       el.className = v ?? '';
       el.querySelector('.ok')!.setAttribute('aria-pressed', String(v === 'ok'));
       el.querySelector('.bad')!.setAttribute('aria-pressed', String(v === 'bad'));
     }
-    for (const g of GROUPS) $(g.id).querySelector('.n')!.textContent = `${g.tests.filter((t) => state.done[t.id]).length} z ${g.tests.length}`;
+    for (const g of [...RETEST, ...GROUPS]) $(g.id).querySelector('.n')!.textContent = `${g.tests.filter((t) => state.done[t.id]).length} z ${g.tests.length}`;
     const n = all.filter((t) => state.done[t.id]).length;
     const bad = all.filter((t) => state.done[t.id] === 'bad').length;
-    $('count').textContent = `Sprawdzone ${n} z ${all.length}${bad ? `, problemy: ${bad}` : ''}`;
+    $('count').textContent = `Retest: sprawdzone ${n} z ${all.length}${bad ? `, problemy: ${bad}` : ''}`;
     $('fill').style.width = `${(n / all.length) * 100}%`;
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-gender]')) b.setAttribute('aria-pressed', String(b.dataset.gender === state.gender));
@@ -193,10 +198,10 @@ async function start(): Promise<void> {
   // ---------- the report ----------
   $('copy').onclick = () => {
     const line = (t: Test): string => `- ${t.name}${state.notes[t.id] ? `: ${state.notes[t.id].trim()}` : ''}`;
-    const bad = all.filter((t) => state.done[t.id] === 'bad');
-    const noted = all.filter((t) => state.done[t.id] !== 'bad' && state.notes[t.id]?.trim());
+    const bad = [...all, ...first].filter((t) => state.done[t.id] === 'bad');
+    const noted = [...all, ...first].filter((t) => state.done[t.id] !== 'bad' && state.notes[t.id]?.trim());
     const open = all.filter((t) => !state.done[t.id]);
-    const text = [`Test PorTres 1.1: sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, navigator.userAgent].join('\n');
+    const text = [`Retest PorTres 1.1 (v${GAME_VERSION}): sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, navigator.userAgent].join('\n');
     const say = (m: string): void => { $('copied').textContent = m; };
     const area = $<HTMLTextAreaElement>('report');
     area.value = text;

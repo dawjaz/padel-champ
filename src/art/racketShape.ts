@@ -26,6 +26,8 @@ export const RACKET = {
   rim: 1.0,
   /** Width of each throat arm (cm). */
   arm: 1.9,
+  /** How deep the frame is (the profile, cm): 38 mm is both the limit of the rules and what nearly every racket has. */
+  depth: 3.8,
   /** Radius of a hole (cm): 11 mm holes. */
   holeR: 0.55,
 } as const;

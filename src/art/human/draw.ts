@@ -1,6 +1,7 @@
 // Draws the skeleton as the game's own hero: the same outline, colours, clothes, hair and racket, but the limbs taper like limbs, bend at
 // the joints of the skeleton and get shorter when they point at the viewer. The view can be any angle, not only front, back and side.
 import { racketOps, OUTLINE, type ToonLook } from '../toon/character';
+import { RACKET, racketGeom, TOON_CM } from '../racketShape';
 import { ellipsePath, luma, rotateAbout, shadeHex, translate, type Mat, type Op, type PathOp } from '../toon/ops';
 import { add, apply, clamp, len, norm, sub, type Joints, type M3, type V3 } from './skeleton';
 
@@ -225,6 +226,10 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
   if (h.behind.length) put(zC - 0.09, [{ k: 'g', m: mh, ops: h.behind }]);
   put(max(zC + 0.03, dir(J.head).z + 0.02), [{ k: 'g', m: mh, ops: h.ops }]);
 
+  // What hangs behind the hips (the arm on the far side in a side view, a hand held in front of him seen from the back) goes under the legs too,
+  // which lie half a metre deeper than the rest in this list. Measured along the floor: the camera's tilt does not count.
+  const deep = (...v: V3[]): number => v.reduce((a, q) => a + turn(q)[2], 0) / v.length, hips = min(deep(J.pelvis), deep(J.chest)), under = (...v: V3[]): number => deep(...v) * ct + 0.07 - 0.5;
+  let farR = false;
   const zRack = (zOf(J.haR, add(J.haR, J.R, 0.33)) + dir(J.haR).z) / 2 + 0.02;
   // ---- arms: sleeve and upper arm, forearm and hand (sorted apart: a hand can be in front of a chest that hides the elbow)
   for (const s of [-1, 1]) {
@@ -263,21 +268,38 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
     const rack: Op[] = [];
     if (s < 0 && o.racket !== false) {
       const Rv = dir(J.R), X3 = norm([J.R[1] * J.n[2] - J.R[2] * J.n[1], J.R[2] * J.n[0] - J.R[0] * J.n[2], J.R[0] * J.n[1] - J.R[1] * J.n[0]]), X = dir(X3), kR = 0.90;
-      let ax = X.x, ay = X.y; const cr2 = ax * -Rv.y - ay * -Rv.x, need = 0.16; // never thinner than its frame
+      let ax = X.x, ay = X.y; const cr2 = ax * -Rv.y - ay * -Rv.x, need = 0.05; // edge on: only the frame is left (racketBody)
       if (abs(cr2) < need) { const l = hypot(Rv.x, Rv.y) || 1, sg = cr2 < 0 ? -1 : 1; ax += (-Rv.y / l) * sg * (need - abs(cr2)); ay += (Rv.x / l) * sg * (need - abs(cr2)); }
       const m: Mat = [ax * kR, ay * kR, -Rv.x * kR, -Rv.y * kR, 0, 0]; m[4] = Hn[0] - m[2] * -12; m[5] = Hn[1] - m[3] * -12;
+      // the face lies on the side of the frame that looks at the viewer, half a thickness from the middle
+      const Nv = dir(J.n), T2 = (RACKET.depth / 2) * TOON_CM * kR * (Nv.z < 0 ? -1 : 1), off: P2 = [Nv.x * T2, Nv.y * T2];
+      rack.push(...racketBody(L, m, off, fine));
+      m[4] += off[0]; m[5] += off[1];
       rack.push({ k: 'g', m, ops: [], bake: { make: () => racketOps(L), key: `racket|${L.racket}|${L.racketShape}|${L.racketFace}|${L.racketAccent}|${L.faceArt?.id ?? ''}|${L.faceArt?.bg ?? ''}`, x: -40, y: -114, w: 80, h: 140, unit: 2.4 } });
     }
     let zF = zOf(el, wr) + 0.05; const zU = zOf(sh, el) + 0.045, zR = s < 0 ? zOf(ha3, add(ha3, J.R, 0.33)) : 0;
     // a free hand that lies on the face of the racket is seen in front of it
-    const over = s > 0 && o.racket !== false && (() => { const f = p2(add(J.haR, J.R, 0.34)); return hypot(f[0] - Hn[0], f[1] - Hn[1]) < 44 && dir(ha3).z > dir(add(J.haR, J.R, 0.34)).z - 0.01; })();
+    const over = s > 0 && !farR && o.racket !== false && (() => {
+      const q = add(J.haR, J.R, 0.34), f = p2(q), l = hypot(f[0] - Hn[0], f[1] - Hn[1]), n = dir(J.n), d = dir(sub(ha3, q)), out = (d.x * n.x + d.y * n.y + d.z * n.z) * (n.z < 0 ? -1 : 1);
+      return (l < 44 && d.z > -0.01) || (l < 62 && out > 0.02 && abs(n.z) > 0.5);
+    })();
     if (over) zF = max(zF, zRack + 0.002);
-    const foreFront = zF >= zU - 0.02, one = !folded(S, E, Wp) && (zU > zC) === (zF > zC), upper = [...bare, ...cuff];
-    if (one) { put(foreFront ? zU : min(zU, zF), [...jointed(dU, dF, sk), shade(uc, ur, skd), shade(fc, frd, skd), ...cuff, ...(zU > zC ? [seam] : [])]); fore.length = 0; } else put(zU, [...upper, ...(zU > zC ? [seam] : []), ...(foreFront ? [] : [ePatch])]);
+    // the near arm goes behind him only when it reaches well past him, and a straight one is not cut at the elbow for a little
+    const farU = deep(sh, el) < hips - 0.05, gap = deep(sh) > deep(J.chest) + 0.02 ? 0.17 : 0.05, bent = folded(S, E, Wp), reach = bent || farU ? gap : max(gap, 0.12);
+    const far: boolean = s > 0 && J.grip > 0.5 ? farR : deep(el, wr) < hips - reach && deep(ha3) < hips - reach;
+    if (s < 0) farR = far;
+    const foreFront = zF >= zU - 0.02, one = !bent && !over && (zU > zC) === (zF > zC) && (!far || farU), upper = [...bare, ...cuff];
+    if (one) { put(far ? under(sh, el, wr) : foreFront ? zU : min(zU, zF), [...jointed(dU, dF, sk), shade(uc, ur, skd), shade(fc, frd, skd), ...cuff, ...(zU > zC ? [seam] : [])]); fore.length = 0; } else put(zU, [...upper, ...(zU > zC ? [seam] : []), ...(foreFront ? [] : [ePatch])]);
     const lowerArm = one ? [] : foreFront ? [...fore, ePatch] : fore;
     // the racket hangs with the hand: in front of it or behind it, never sorted away from it by the body alone
     const zH = zF + (over ? 0.03 : 0.004), handOps = zR >= dir(ha3).z ? [...hand] : hand;
-    if (rack.length) { const inFront = (zR + dir(ha3).z) / 2; put(abs(inFront - zC) < 0.03 ? zC + 0.031 : inFront + 0.02, [...rack, ...handOps]); put(zF, lowerArm); }
+    if (far) {
+      const zA = under(el, wr), rFar = deep(add(ha3, J.R, 0.33)) < hips + 0.03;
+      put(zA, lowerArm);
+      if (rack.length && rFar) put(zR >= dir(ha3).z ? zA + 0.002 : zA - 0.002, [...rack, ...hand]);
+      else if (rack.length) put(zRack, [...rack, ...hand]);
+      else put(zA + (over || J.grip > 0.5 ? 0.02 : 0.002), hand);
+    } else if (rack.length) { const inFront = (zR + dir(ha3).z) / 2; put(abs(inFront - zC) < 0.03 ? zC + 0.031 : inFront + 0.02, [...rack, ...handOps]); put(zF, lowerArm); }
     else { put(zF, lowerArm); put(max(zH, (zF + dir(ha3).z) / 2 + 0.006 + (J.grip > 0.5 ? 0.08 : 0)), handOps); }
   }
 
@@ -285,6 +307,26 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
   const out: Op[] = [];
   if (o.shadow) out.push(pth(ellipsePath(100, 334, 58, 8), { fill: 'rgba(11,31,58,0.22)' }));
   for (const i of items) out.push(...i.ops);
+  return out;
+}
+
+/** The body of the racket behind its face: the frame is 38 mm deep, so seen at an angle its side shows, and edge on it is a bar and not a line. */
+function racketBody(L: ToonLook, m: Mat, off: P2, fine: boolean): Op[] {
+  const g = racketGeom(L.racketShape), k = TOON_CM, at = (x: number, y: number, u: number): P2 => [m[0] * x * k + m[2] * y * k + m[4] + off[0] * u, m[1] * x * k + m[3] * y * k + m[5] + off[1] * u];
+  const poly = (q: P2[]): string => { let a = 0; q.forEach((v, i) => { const w = q[(i + 1) % q.length]; a += v[0] * w[1] - w[0] * v[1]; }); return 'M' + (a < 0 ? [...q].reverse() : q).map((v) => `${r1(v[0])} ${r1(v[1])}`).join('L') + 'Z'; };
+  // the grip is as deep as it is wide: the same bar from every side
+  const g0 = at(0, 0, 0), g1 = at(0, -RACKET.gripTo - 0.6, 0), gd = `M${r1(g0[0])} ${r1(g0[1])}L${r1(g1[0])} ${r1(g1[1])}`, gw = RACKET.gripW * k * 0.9;
+  const out: Op[] = [pth(gd, { stroke: OUTLINE, sw: gw + 1.4 }), pth(gd, { stroke: '#262b36', sw: gw - 1.2 })];
+  if (hypot(off[0], off[1]) < 0.7) return out;
+  let d = '';
+  for (const part of [g.head, g.arms[0], g.arms[1]]) {
+    const step = part.length > 24 ? (fine ? 2 : 3) : 1, q = part.filter((_, i) => i % step === 0);
+    for (const u of [1, -1]) d += poly(q.map(([x, y]) => at(x, y, u)));
+    q.forEach((a, i) => { const b = q[(i + 1) % q.length]; d += poly([at(a[0], a[1], 1), at(b[0], b[1], 1), at(b[0], b[1], -1), at(a[0], a[1], -1)]); });
+  }
+  out.push(pth(d, { stroke: OUTLINE, sw: 2.8 }), pth(d, { fill: shadeHex(L.racket, 0.62) }));
+  // the seam that runs round the middle of the frame
+  if (fine) out.push(pth('M' + g.outline.map(([x, y]) => at(x, y, 0)).map((v) => `${r1(v[0])} ${r1(v[1])}`).join('L'), { stroke: shadeHex(L.racketAccent, 0.9), sw: 1.5, a: 0.9 }));
   return out;
 }
 
