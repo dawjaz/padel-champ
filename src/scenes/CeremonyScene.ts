@@ -4,8 +4,8 @@
 import Phaser from 'phaser';
 import { drawCrown } from '../art/crown';
 import { cityAccent, drawCup } from '../art/cupArt';
-import { celebrateSteps, easeOut, fistSteps, highFiveSteps, skySaluteSteps, type Step } from '../art/rig';
-import { POSES, type PoseSpec } from '../art/toon/character';
+import { celebrateSteps, easeOut, fistSteps, highFiveSteps, skySaluteSteps, type Step, pose } from '../art/rig';
+import { type PoseSpec } from '../art/toon/character';
 import { HEADBANDS, kitLook, type CeremonyKind } from '../career/honours';
 import { fadeCelebration, loadCelebrationAudio, playCue } from '../celebrationAudio';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
@@ -71,9 +71,9 @@ export function playCeremony(scene: Phaser.Scene, info: CeremonyInfo, after: () 
 
 const HEADLINES: Record<string, string> = { rise: 'ON THE RISE!', bronze: 'BRONZE ARMOUR!', silver: 'SILVER STORM!', gold: 'GOLDEN PAIR!' };
 
-const ARMS_UP: PoseSpec = { ...POSES.ready, hand: [124, 6], racket: -8, off: [76, 6], crouch: -6, lean: 0 };
+const ARMS_UP: PoseSpec = pose({ hand: [152, 4], racket: 6, off: [48, 4], crouch: -6, lean: 0 });
 /** Standing proud: the racket hangs low, so it never covers the face. */
-const PROUD: PoseSpec = { ...POSES.ready, hand: [150, 196], racket: 168, off: [56, 188], crouch: 0, lean: 0 };
+const PROUD: PoseSpec = pose({ hand: [150, 196], racket: 168, off: [56, 188], crouch: 0, lean: 0 });
 const GOLDS = [0xffd23f, 0xf5c542, 0xffeb9a, 0xffffff];
 const PARTY = [0xffd23f, 0xff6b4a, 0x4ade80, 0x5db4ff, 0xffffff, 0xc77dff];
 
@@ -635,7 +635,7 @@ export function beatsOf(i: CeremonyInfo, clip: string | null = null): Beat[] {
         s.beam(110, 0xfff0b0, 0.14, 0);
         const r = s.actor(RIVAL, 100, 520, 260);
         const h = s.actor(HERO, 270, 520, 240);
-        s.later(200, () => r.play([[400, { ...POSES.ready, hand: [150, 150], racket: 150, off: [64, 190] }, easeOut]]));
+        s.later(200, () => r.play([[400, pose({ hand: [150, 150], racket: 150, off: [64, 190] }), easeOut]]));
         s.later(1700, () => s.move(h, fistSteps(false)));
         s.bubble(180, 150, T('"Today you were the best pair on the planet. See you next season."'), 400);
         s.text(WIDTH / 2, 570, T('{0}, YOUR BEATEN FINALIST', i.rival.name.toUpperCase()), 14, '#a9c6ff');

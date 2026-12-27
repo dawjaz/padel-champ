@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { project } from '../art/camera';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
-import { easeOut, inOut, loadPose, lungePose, poseSignature, Rig, smashSteps, splitSteps, strokeSteps, type Step } from '../art/rig';
-import { buildToon } from '../art/toon/character';
+import { easeOut, inOut, loadPose, lungePose, Rig, smashSteps, splitSteps, strokeSteps, type Step, pose } from '../art/rig';
+import { Painter, yawOf } from '../art/human/figure';
 import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
-import { drawOps, VIEW } from '../art/toon/ops';
+import { VIEW } from '../art/toon/ops';
 import { placeToonSprite } from '../art/toonTexture';
 import type { PoseName } from '../art/pose';
 import type { Appearance } from '../game/types';
@@ -29,7 +29,7 @@ export class CampHero {
   z: number;
   private rig = new Rig();
   private canvas: Phaser.Textures.CanvasTexture;
-  private drawn = '';
+  private painter: Painter;
   private view: 'back' | 'front' | 'side' = 'back';
   /** Which way he faces when not running sideways: the hero (near half) from behind, a far-side opponent from the front. */
   private base: 'back' | 'front';
@@ -44,7 +44,7 @@ export class CampHero {
   /** Screen x of the ball (the head follows it while he waits), or null. */
   watch: number | null = null;
 
-  constructor(private scene: Phaser.Scene, private appearance: Appearance, x: number, z: number, opts: { key?: string; front?: boolean } = {}) {
+  constructor(private scene: Phaser.Scene, appearance: Appearance, x: number, z: number, opts: { key?: string; front?: boolean } = {}) {
     this.x = x;
     this.z = z;
     this.base = opts.front ? 'front' : 'back';
@@ -52,7 +52,8 @@ export class CampHero {
     const key = opts.key ?? 'rig:camphero';
     if (scene.textures.exists(key)) scene.textures.remove(key);
     this.canvas = scene.textures.createCanvas(key, Math.round(VIEW.w * UNIT), Math.round(VIEW.h * UNIT))!;
-    this.sprite = scene.add.image(0, 0, key).setFlipX(this.base === 'front');
+    this.painter = new Painter(this.canvas, UNIT, appearance, yawOf(this.base), scene.time.now);
+    this.sprite = scene.add.image(0, 0, key);
     this.redraw(true);
     this.place();
   }
@@ -169,7 +170,7 @@ export class CampHero {
 
   /** A fist pump after a great shot. */
   cheer(): void {
-    const fist = { ...POSES.ready, hand: [128, 96] as [number, number], racket: -40, crouch: -4 };
+    const fist = pose({ hand: [128, 96], racket: -40, crouch: -4 });
     this.react([
       [140, fist, easeOut],
       [260, fist, inOut],
@@ -185,11 +186,9 @@ export class CampHero {
   }
 
   private setView(view: 'back' | 'front' | 'side', flip: boolean): void {
-    if (view === this.view && flip === this.flip && this.drawn !== '') return;
+    if (view === this.view && flip === this.flip) return;
     this.view = view;
     this.flip = flip;
-    // the front view is drawn as seen from behind and mirrored (as in a match)
-    this.sprite.setFlipX(view === 'front' ? !flip : flip);
     this.redraw(true);
   }
 
@@ -215,16 +214,9 @@ export class CampHero {
   }
 
   private redraw(force: boolean): void {
-    const pose = this.rig.pose;
-    const sig = `${this.view}|${poseSignature(pose)}`;
-    if (!force && sig === this.drawn) return;
-    this.drawn = sig;
-    const ctx = this.canvas.getContext();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(UNIT, 0, 0, UNIT, -VIEW.x * UNIT, -VIEW.y * UNIT);
-    drawOps(ctx, buildToon(this.appearance, this.view, pose, false));
-    this.canvas.refresh();
+    const now = this.scene.time.now;
+    const swing = now < this.busyUntil;
+    this.painter.paint(this.rig.pose, yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true });
   }
 
   /**

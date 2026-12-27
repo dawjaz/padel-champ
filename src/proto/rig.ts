@@ -5,7 +5,8 @@
 
 import playersData from '../data/players.json';
 import type { Appearance } from '../game/types';
-import { FIG, POSES, buildToon, mixPose, runFrame, type PoseSpec, type ToonView } from '../art/toon/character';
+import { buildToon } from '../art/human/figure';
+import { FIG, POSES, mixPose, runFrame, type PoseSpec, type ToonView } from '../art/toon/character';
 import { drawOps } from '../art/toon/ops';
 import { kickBody, newBody, runEase, stepBody, type BodyPose } from '../art/bodyDynamics';
 import { loadPose, smashSteps, strokeSteps, type Step } from '../art/rig';

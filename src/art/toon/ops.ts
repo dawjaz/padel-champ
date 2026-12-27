@@ -21,6 +21,10 @@ export interface GroupOp {
   k: 'g';
   m: Mat;
   ops: Op[];
+  /** Only what falls inside this path is drawn (a print on a shirt). */
+  clip?: string;
+  /** Never changes for this key: painted once into a picture of its own (box in the group's units) and stamped from then on. */
+  bake?: { key: string; x: number; y: number; w: number; h: number; unit: number; make: () => Op[] };
 }
 export type Op = PathOp | GroupOp;
 
@@ -62,11 +66,27 @@ function setPaint(ctx: CanvasRenderingContext2D, o: PathOp): void {
   }
 }
 
+const baked = new Map<string, HTMLCanvasElement>();
+function stamp(o: GroupOp): HTMLCanvasElement {
+  const b = o.bake!; let c = baked.get(b.key);
+  if (!c) {
+    c = document.createElement('canvas'); c.width = Math.ceil(b.w * b.unit); c.height = Math.ceil(b.h * b.unit);
+    const g = c.getContext('2d')!; g.setTransform(b.unit, 0, 0, b.unit, -b.x * b.unit, -b.y * b.unit); drawOps(g, b.make());
+    if (baked.size > 40) baked.delete(baked.keys().next().value!);
+    baked.set(b.key, c);
+  }
+  return c;
+}
+
 export function drawOps(ctx: CanvasRenderingContext2D, ops: Op[]): void {
   for (const o of ops) {
     ctx.save();
     if (o.m) ctx.transform(...o.m);
-    if (o.k === 'g') drawOps(ctx, o.ops);
+    if (o.k === 'g') {
+      if (o.clip) ctx.clip(new Path2D(o.clip));
+      if (o.bake) ctx.drawImage(stamp(o), o.bake.x, o.bake.y, o.bake.w, o.bake.h);
+      else drawOps(ctx, o.ops);
+    }
     else setPaint(ctx, o);
     ctx.restore();
   }
@@ -89,7 +109,7 @@ const matStr = (m: Mat): string => `matrix(${m.map(n).join(' ')})`;
 
 function opSvg(o: Op): string {
   const t = o.m ? ` transform="${matStr(o.m)}"` : '';
-  if (o.k === 'g') return `<g${t}>${o.ops.map(opSvg).join('')}</g>`;
+  if (o.k === 'g') return `<g${t}>${(o.bake ? o.bake.make() : o.ops).map(opSvg).join('')}</g>`;
   const f = `fill="${o.fill ?? 'none'}"`;
   const s = o.stroke && o.sw ? ` stroke="${o.stroke}" stroke-width="${n(o.sw)}" stroke-linecap="${o.cap ?? 'butt'}" stroke-linejoin="round"` : '';
   const a = o.a !== undefined && o.a !== 1 ? ` opacity="${n(o.a)}"` : '';

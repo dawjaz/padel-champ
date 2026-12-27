@@ -3,8 +3,8 @@ import { T } from '../i18n';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import { cityAccent, drawCup } from '../art/cupArt';
 import { CUT_FULL_MS, CUT_SHORT_MS, cutDecision, type CutOccasion } from '../art/cutscenes';
-import { disappointSteps, easeOut, fistSteps, frustrationSteps, highFiveSteps, inOut, type Step } from '../art/rig';
-import { POSES, type PoseSpec } from '../art/toon/character';
+import { disappointSteps, easeOut, fistSteps, frustrationSteps, highFiveSteps, inOut, type Step, pose } from '../art/rig';
+import { POSES } from '../art/toon/character';
 import type { Appearance } from '../game/types';
 import { applyHd } from '../hd';
 import { getSave, updateSave } from '../save';
@@ -69,11 +69,9 @@ export function playCutscene(scene: Phaser.Scene, occasion: CutOccasion, cast: C
   go();
 }
 
-type P = Partial<PoseSpec>;
-const pose = (p: P): PoseSpec => ({ ...POSES.ready, ...p });
 const WAVE_A = pose({ hand: [156, 34], racket: 18, off: [60, 190], crouch: 2 });
 const WAVE_B = pose({ hand: [176, 46], racket: 40, off: [60, 190], crouch: 2 });
-const ARMS_UP = pose({ hand: [124, 6], racket: -8, off: [76, 6], crouch: -6, lean: 0 });
+const ARMS_UP = pose({ hand: [152, 4], racket: 6, off: [48, 4], crouch: -6, lean: 0 });
 const HOLD_LOW = pose({ hand: [118, 120], racket: 170, off: [82, 120], crouch: 2 });
 const CLAP_A = pose({ hand: [112, 136], racket: 170, off: [90, 134], crouch: 4 });
 const CLAP_B = pose({ hand: [124, 140], racket: 170, off: [76, 138], crouch: 4 });

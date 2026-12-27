@@ -4,7 +4,8 @@ import { GAME_SUBTITLE, GAME_TITLE, versionLabel, HEIGHT, WIDTH } from '../confi
 import { applyHd } from '../hd';
 import { heroLook } from '../career/profile';
 import { getSave } from '../save';
-import { buildToon, FIG } from '../art/toon/character';
+import { buildToon } from '../art/human/figure';
+import { FIG } from '../art/toon/character';
 import { renderOpsCanvas, VIEW } from '../art/toon/ops';
 import { sfx } from '../audio';
 import { SPORT, themeText, TC } from '../theme';

@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { buildToon } from '../src/art/toon/character';
+import { buildToon } from '../src/art/human/figure';
 import { toSvg } from '../src/art/toon/ops';
 import players from '../src/data/players.json';
 const a = { ...(players.you[0].appearance as never as Record<string, unknown>), racket: '#d8352a', racketShape: process.argv[3] ?? 'diamond', racketFace: 'carbon', racketAccent: '#f6d743' } as never;

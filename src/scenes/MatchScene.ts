@@ -9,9 +9,9 @@ import { buzz } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
 import { placeToonSprite } from '../art/toonTexture';
-import { buildToon } from '../art/toon/character';
-import { drawOps, VIEW } from '../art/toon/ops';
-import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, poseSignature, racketEnds, Rig, smashSteps, strokeSteps } from '../art/rig';
+import { Painter, yawOf } from '../art/human/figure';
+import { VIEW } from '../art/toon/ops';
+import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, Rig, smashSteps, strokeSteps } from '../art/rig';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
 import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
 import { chooseStance, standingSpot } from '../art/stance';
@@ -174,13 +174,9 @@ interface PlayerView {
   /** The rig: the pose drawn every frame (rig.ts). */
   rig: Rig;
   /** The player's own picture, drawn again whenever the pose or the view changes (`drawRig`). */
-  canvas: Phaser.Textures.CanvasTexture;
-  unit: number;
-  drawn: string;
+  painter: Painter;
   /** A reaction (after a point) plays until then (ms): a plain return to ready does not cut it short. */
   reactUntil: number;
-  /** Recent racket positions for the smear (figure units), newest last. */
-  trail: Array<[[number, number], [number, number]]>;
   /** Width in pixels of the guts bar as last drawn (-1: not drawn yet). */
   barShown: number;
   /** Lean, squash, step bob and breathing (see bodyDynamics.ts), stepped every frame in `update`. */
@@ -675,7 +671,7 @@ export class MatchScene extends Phaser.Scene {
           .setDepth(7900);
         const baked = bakedShape(this, 0, 0, GUTS_BAR_W, GUTS_BAR_H, () => undefined, 3);
         const bar = baked.rt.setDepth(7900);
-        this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, busyUntil: 0, rig: new Rig(), canvas, unit, drawn: '', trail: [], reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
+        this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, busyUntil: 0, rig: new Rig(), painter: new Painter(canvas, unit, player.appearance, yawOf(toonViewOf(facing, side), false), this.time.now), reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
         this.showSprite(player.id);
         this.placeView(player.id);
       });
@@ -950,7 +946,7 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     const p = project(this.pos[id].x, this.pos[id].z);
     const h = p.scale * VISUAL_HEIGHT_M;
-    const x = p.x + (v.sprite.flipX ? -1 : 1) * h * 0.22;
+    const x = p.x + (toonViewOf(v.facing, v.side) === 'front' || v.facing === 'left' ? -1 : 1) * h * 0.22;
     const y = p.y - v.lift - h * (this.stance[id] === 'smash' ? 1.05 : 0.55);
     const r = Math.max(3, h * (0.06 + 0.08 * power));
     this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
@@ -1003,48 +999,14 @@ export class MatchScene extends Phaser.Scene {
    * Puts the right picture on the sprite for the player's pose and facing: front, back, or profile for a player running or turned sideways.
    */
   private showSprite(id: string): void {
-    const v = this.views[id];
-    const view = toonViewOf(v.facing, v.side);
-    // The front view is mirrored (the racket is on the picture's right and everybody is right-handed); the profile faces right and is mirrored for a runner going left.
-    v.sprite.setFlipX(view === 'front' || (view === 'side' && v.facing === 'left'));
     this.drawRig(id, true);
   }
 
-  /**
-   * Draws the player's picture from his rig when it changed (a new pose or view). `force`: now, even beyond the frame's budget.
-   * Returns whether it drew. While the racket moves fast a smear of its last positions is drawn behind it.
-   */
+  /** Draws the player's picture from his rig when it changed (a new pose, or he turns). `force`: now, even beyond the frame's budget. */
   private drawRig(id: string, force = false): boolean {
     const v = this.views[id];
-    const view = toonViewOf(v.facing, v.side);
-    const pose = v.rig.pose;
-    const sig = `${view}|${v.trail.length}|${poseSignature(pose)}`;
-    if (!force && sig === v.drawn) return false;
-    v.drawn = sig;
-    const ctx = v.canvas.getContext();
-    const u = v.unit;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
-    ctx.setTransform(u, 0, 0, u, -VIEW.x * u, -VIEW.y * u);
-    if (view !== 'side' && v.trail.length > 1) {
-      for (let i = 1; i < v.trail.length; i++) {
-        const [a1, b1] = v.trail[i - 1];
-        const [a2, b2] = v.trail[i];
-        ctx.globalAlpha = (i / v.trail.length) * 0.45;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(a1[0], a1[1]);
-        ctx.lineTo(b1[0], b1[1]);
-        ctx.lineTo(b2[0], b2[1]);
-        ctx.lineTo(a2[0], a2[1]);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    drawOps(ctx, buildToon(v.player.appearance, view, pose, false));
-    v.canvas.refresh();
-    return true;
+    const swing = this.time.now < v.busyUntil;
+    return v.painter.paint(v.rig.pose, yawOf(toonViewOf(v.facing, v.side), v.facing === 'left'), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id });
   }
 
   /** Moves every rig on and draws the pictures that changed, within a budget of milliseconds per frame (the rest wait a frame, in turn). */
@@ -1059,30 +1021,21 @@ export class MatchScene extends Phaser.Scene {
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
       const v = this.views[id];
-      const before = v.rig.pose;
       // eyes on the ball: the head turns towards it while the player waits (not in a stroke, a run or a reaction)
       const view = toonViewOf(v.facing, v.side);
       if (view !== 'side' && this.time.now >= v.busyUntil && this.time.now >= v.reactUntil && !v.rig.playing(now)) {
         const look = Math.round(Math.max(-1, Math.min(1, (this.ballFloor.x - this.pos[id].x) / 3)) * 2) / 2;
         v.rig.setLook(view === 'front' ? -look : look);
       } else v.rig.setLook(null);
-      const pose = v.rig.update(now, dt);
-      // the smear: racket ends while the racket moves fast during a stroke
-      if (this.time.now < v.busyUntil && pose !== before) {
-        const [n1, f1] = racketEnds(before);
-        const [n2, f2] = racketEnds(pose);
-        const speed = Math.hypot(f2[0] - f1[0], f2[1] - f1[1]) / Math.max(1, dt);
-        if (speed > 0.9) v.trail.push([n2, f2]);
-        else if (v.trail.length) v.trail.shift();
-        if (v.trail.length > 6) v.trail.shift();
-        void n1;
-      } else if (v.trail.length) v.trail.shift();
+      v.rig.update(now, dt);
       if (drawn >= RIGS_PER_FRAME || (performance.now() - t0 > RIG_BUDGET_MS && drawn > 0)) continue;
       if (this.drawRig(id)) drawn++;
     }
   }
 
   private rigTurn = 0;
+  /** The player who is shown big (the cut-in of a special shot): drawn with every detail. */
+  private closeUp: string | null = null;
 
   /**
    * A player who has to run far sideways for the ball ends the run in a lunge (`minReach`: at least this far, 1 for a ball he cannot reach).
@@ -1337,7 +1290,6 @@ export class MatchScene extends Phaser.Scene {
     const stance: Stance = smashing ? 'smash' : grounded ? 'ov' : shot?.downward === true ? (prep === 'smash' ? 'ov' : side === 'bh' ? 'bhv' : 'fhv') : prep === undefined || prep === 'smash' || prep === 'ov' ? 'fh' : side;
     v.busyUntil = this.time.now + 520;
     kickBody(v.body, stance === 'smash' ? 0.6 : 1);
-    v.trail = [];
     const lunge = this.lungeOf(id);
     const legs = lunge && stance !== 'smash' ? lungePose(POSES.ready, lunge.dir, lunge.reach) : null;
     delete this.lunge[id];
@@ -2695,6 +2647,7 @@ export class MatchScene extends Phaser.Scene {
   private specialCutIn(player: PlayerDef, shot: ShotDef, done: () => void): void {
     this.clearBanner();
     this.cutIn = true;
+    this.closeUp = player.id;
     const v = this.views[player.id];
     // he winds up for it (the cut-in shows his live picture): the racket over the head for an overhead, back for a drop shot
     const overhead = ['smash_x4', 'smash_x3', 'vibora', 'bandeja'].includes(baseId(shot));
@@ -2723,7 +2676,7 @@ export class MatchScene extends Phaser.Scene {
     }
     lines.setAlpha(0);
     // the player, big, in the pose he is in (his own picture updates live)
-    const fig = this.add.image(96, y0 + h - 6, v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803).setFlipX(v.sprite.flipX);
+    const fig = this.add.image(96, y0 + h - 6, v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803);
     fig.setScale((h * 1.05) / Math.max(1, fig.height));
     fig.x = -120;
     objs.push(fig);
@@ -2770,6 +2723,7 @@ export class MatchScene extends Phaser.Scene {
         onComplete: () => {
           for (const o of objs) o.destroy();
           this.cutIn = false;
+          this.closeUp = null;
           done();
         },
       });

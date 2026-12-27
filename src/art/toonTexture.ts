@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { Appearance } from '../game/types';
-import { buildToon, FIG, type PoseSpec, type ToonPose, type ToonView } from './toon/character';
+import { buildToon } from './human/figure';
+import { FIG, type ToonView } from './toon/character';
 import { renderOpsCanvas, VIEW } from './toon/ops';
 
 /** Pixels per character unit of the stored texture (the figure is ~340 units tall, so ~510 px). */
@@ -38,31 +39,15 @@ export function addToon(
  * centred on `cx`. The picture is cropped from the same texture as the full figure.
  */
 export function addToonHead(scene: Phaser.Scene, cx: number, top: number, width: number, appearance: Appearance, view: ToonView = 'front', heightFrac = 1): Phaser.GameObjects.Image {
-  const u0 = 28; // region in character units: x 28..172, y -8..122
-  const v0 = -32;
-  const wu = 144;
-  const hu = 150;
+  const u0 = 44; // region in figure units: x 44..156, y -2..115 (head, hair and the top of the shoulders)
+  const v0 = -2;
+  const wu = 112;
+  const hu = 117;
   const k = width / (wu * TEXTURE_UNIT);
   const img = scene.add.image(cx - width / 2 - (u0 - VIEW.x) * TEXTURE_UNIT * k, top - (v0 - VIEW.y) * TEXTURE_UNIT * k, ensureToonTexture(scene, appearance, view));
   img.setOrigin(0, 0).setScale(k);
   img.setCrop((u0 - VIEW.x) * TEXTURE_UNIT, (v0 - VIEW.y) * TEXTURE_UNIT, wu * TEXTURE_UNIT, hu * heightFrac * TEXTURE_UNIT);
   return img;
-}
-
-/** Pixels per character unit of the match textures (many are kept: 4 players x 12 poses x 2 views). */
-const MATCH_UNIT = 0.55;
-
-/** The texture key of a pose (see `ensureToonPoseTexture`): lets the caller check whether the picture exists without drawing it. */
-export function toonPoseKey(appearance: Appearance, view: ToonView, pose: ToonPose | { key: string; spec: PoseSpec }): string {
-  return `toonm:${view}:${typeof pose === 'string' ? pose : pose.key}:${JSON.stringify(appearance)}`;
-}
-
-/** Texture of one pose of a player in the match (no shadow: the scene draws it under the feet). */
-export function ensureToonPoseTexture(scene: Phaser.Scene, appearance: Appearance, view: ToonView, pose: ToonPose | { key: string; spec: PoseSpec }): string {
-  const key = toonPoseKey(appearance, view, pose);
-  if (scene.textures.exists(key)) return key;
-  scene.textures.addCanvas(key, renderOpsCanvas(buildToon(appearance, view, typeof pose === 'string' ? pose : pose.spec, false), MATCH_UNIT));
-  return key;
 }
 
 /**

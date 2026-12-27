@@ -1,7 +1,8 @@
 // Writes /tmp/poses.html: every toon pose of a few characters, for a visual check. Run: npx vite-node scripts/poseSheet.ts
 import { writeFileSync } from 'node:fs';
 import playersData from '../src/data/players.json';
-import { buildToon, RUN_FRAMES, runFrame, TOON_POSES, type ToonView } from '../src/art/toon/character';
+import { buildToon } from '../src/art/human/figure';
+import { RUN_FRAMES, runFrame, TOON_POSES, type ToonView } from '../src/art/toon/character';
 import { toSvg } from '../src/art/toon/ops';
 import type { Appearance } from '../src/game/types';
 
