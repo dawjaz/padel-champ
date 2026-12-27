@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { HERO_DEFAULTS } from '../career/profile';
@@ -80,6 +81,7 @@ export class NameEditScene extends Phaser.Scene {
     });
     this.time.addEvent({ delay: 450, loop: true, callback: () => { this.cursorOn = !this.cursorOn; this.refresh(); } });
     this.refresh();
+    spread(this);
   }
 
   private type(ch: string): void {

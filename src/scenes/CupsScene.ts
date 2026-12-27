@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -66,6 +67,7 @@ export class CupsScene extends Phaser.Scene {
     makeArrowButton(this, 116, 614, 'right', () => { this.page = (this.page + 1) % pages; this.selected = null; this.render(); });
     makeThemeButton(this, 202, 614, 84, 36, MODE_LABEL[this.mode], () => { this.mode = NEXT_MODE[this.mode]; this.page = 0; this.selected = null; this.render(); }, 'blue', 13);
     makeThemeButton(this, 300, 614, 96, 36, 'ACHIEVEMENTS', () => this.scene.start('AchievementsScene', { from: this.from }), 'secondary', 9);
+    spread(this);
   }
 
   private pageCount(): number {

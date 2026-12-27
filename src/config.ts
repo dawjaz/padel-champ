@@ -9,15 +9,12 @@ export const GAME_SUBTITLE = 'PADEL CAREER';
 /** The version in the stores (Android `versionName`, iOS `MARKETING_VERSION`): the one players see. `version.test.ts` keeps the three equal. */
 export const APP_VERSION = '1.0.2';
 /** Our own running number: goes up with every visible change. Shown in brackets in test builds and on the web, never in a store build. */
-export const GAME_VERSION = '0.301';
+export const GAME_VERSION = '0.302';
 /** Set by `npm run build:app`; the test-ads build made from it counts as a test build. */
 const STORE_BUILD = import.meta.env.VITE_STORE === '1' && import.meta.env.VITE_TEST_ADS !== '1';
 export const versionLabel = (store = STORE_BUILD): string => (store ? `v${APP_VERSION}` : `v${APP_VERSION} (${GAME_VERSION})`);
 declare const __BUILD__: string;
 /** Short git hash of the deployed build (set by vite.config.ts), or 'dev' when running locally. */
-/** Free Practice (a tuning tool) is hidden from the title menu; set to true to show it again. */
-export const SHOW_FREE_PRACTICE = false;
-
 export const BUILD_ID: string = typeof __BUILD__ !== 'undefined' ? __BUILD__ : 'dev';
 
 /**

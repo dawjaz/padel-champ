@@ -1,3 +1,4 @@
+import { spread, spreadAt } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { showTip } from '../tutorial/tips';
@@ -104,7 +105,8 @@ export class CalendarScene extends Phaser.Scene {
   private tip: Phaser.GameObjects.GameObject[] = [];
 
   /** A speech bubble above a trophy; it goes away after a moment or with the next touch on a trophy. */
-  private trophyTip(cx: number, bottom: number, text: string): void {
+  private trophyTip(cx: number, on640: number, text: string): void {
+    const bottom = spreadAt(this, on640);
     for (const o of this.tip) o.destroy();
     const t = themeText(this, 0, 0, text, { size: 11, color: TC.white, font: 'display', align: 'center' }).setDepth(9501);
     const w = t.width + 20;
@@ -266,5 +268,6 @@ export class CalendarScene extends Phaser.Scene {
         this.dyn.push(hit);
       });
     }
+    spread(this);
   }
 }

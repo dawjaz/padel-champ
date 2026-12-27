@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { claimGoal, GOAL_COINS, goalViews, type Period } from '../career/campGoals';
@@ -45,6 +46,7 @@ export class CampGoalsScene extends Phaser.Scene {
       y += 8;
     }
     themeText(this, WIDTH / 2, 612, 'Goals count camp trials played from now on. Rewards: coins.', { size: 10, color: TC.onBgSub });
+    spread(this);
   }
 
   private claim(period: Period, id: string): void {

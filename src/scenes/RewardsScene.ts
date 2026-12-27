@@ -1,4 +1,5 @@
 // What the hero wears of his title rewards (reached from TROPHIES). Looks only; what is not won yet says how to win it.
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { addToon } from '../art/toonTexture';
 import { HEADBANDS, HEADBAND_IDS, unlockedHonours, type Honours, type Kit } from '../career/honours';
@@ -80,5 +81,6 @@ export class RewardsScene extends Phaser.Scene {
     themeText(this, 24, 580, 'SKY SALUTE', { size: 13, font: 'display', color: u.salute ? TC.navy : TC.sub, origin: [0, 0.5] });
     themeText(this, 24, 598, u.salute ? 'In matches, after a game you win' : 'Win a Platinum or Premier title', { size: 10, color: TC.sub, origin: [0, 0.5] });
     if (u.salute) makeThemeButton(this, WIDTH - 60, 588, 80, 30, h.salute ? 'ON' : 'OFF', () => this.wear({ salute: !h.salute }), h.salute ? 'primary' : 'secondary', 12);
+    spread(this);
   }
 }

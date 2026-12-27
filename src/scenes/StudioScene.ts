@@ -1,3 +1,4 @@
+import { menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
@@ -25,7 +26,7 @@ export class StudioScene extends Phaser.Scene {
     // the bars above and below the picture (tall screens, system bars of the app) are black too, not the navy of the page
     setPageColor('#000000');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => setPageColor(null));
-    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000);
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(this).h, 0x000000);
     if (!this.textures.exists('studio_mark')) this.textures.addCanvas('studio_mark', drawStudioMark(512));
     const cx = WIDTH / 2, cy = HEIGHT / 2;
     const mark = this.add.image(cx - 40, cy - 40, 'studio_mark').setDisplaySize(MARK_H, MARK_H).setAlpha(0);

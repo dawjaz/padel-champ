@@ -1,3 +1,4 @@
+import { menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { ASSETS, assetUrl, INTRO_VIDEO, START_VIDEO } from '../assets';
@@ -20,7 +21,7 @@ export class BootScene extends Phaser.Scene {
     const cx = WIDTH / 2, cy = HEIGHT / 2;
     const bg = this.add.graphics();
     bg.fillGradientStyle(0x080818, 0x080818, 0x15367a, 0x1b4a96, 1);
-    bg.fillRect(0, 0, WIDTH, HEIGHT);
+    bg.fillRect(0, menuFrame(this).top, WIDTH, menuFrame(this).h);
     // A court line under the ball, a ball hopping on it (squashing its shadow), a rounded progress bar and the percentage.
     bg.lineStyle(2, 0xffffff, 0.18);
     bg.lineBetween(cx - 120, cy + 30, cx + 120, cy + 30);

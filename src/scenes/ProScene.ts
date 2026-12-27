@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { isNative } from '../native';
@@ -70,5 +71,6 @@ export class ProScene extends Phaser.Scene {
       }, 'secondary', 15);
     }
     themeText(this, WIDTH / 2, 600, 'Nothing in the game needs a purchase:\nPro only saves you time and ads.', { size: 10, color: TC.onBgSub, align: 'center' });
+    spread(this);
   }
 }

@@ -1,3 +1,4 @@
+import { spreadAt } from './layout';
 import Phaser from 'phaser';
 import { WIDTH } from './config';
 import { interstitialAd, rewardedAd } from './ads';
@@ -9,7 +10,7 @@ let busy = false;
 
 /** A short note over the screen that fades away. */
 export function toast(scene: Phaser.Scene, text: string, y = 600): void {
-  const t = themeText(scene, WIDTH / 2, y, text, { size: 11, color: TC.orange, font: 'display', align: 'center' }).setDepth(9500);
+  const t = themeText(scene, WIDTH / 2, spreadAt(scene, y), text, { size: 11, color: TC.orange, font: 'display', align: 'center' }).setDepth(9500);
   scene.tweens.add({ targets: t, alpha: 0, delay: 1600, duration: 400, onComplete: () => t.destroy() });
 }
 

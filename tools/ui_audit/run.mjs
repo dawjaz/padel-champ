@@ -1,5 +1,5 @@
 // Every menu screen in English and Spanish: a picture of each and a list of texts that touch a button, another text or the edge.
-// node tools/ui_audit/run.mjs [out dir] ; exits with 1 when something overlaps.
+// H=640 LANGS=es node tools/ui_audit/run.mjs [out dir] ; exits with 1 when something overlaps.
 import fs from 'fs';
 import { midCareer, open } from './lib.mjs';
 const out = process.argv[2] ?? '/tmp/ui';
@@ -19,7 +19,7 @@ const SCREENS = [
 ];
 let bad = 0;
 for (const lang of (process.env.LANGS ?? 'en,es').split(',')) {
-  const { browser, page, shot } = await open({ lang });
+  const { browser, page, shot } = await open({ lang, h: Number(process.env.H ?? 780) });
   await page.evaluate(async () => { window.__gear = (await import('/src/career/gear.ts')).GEAR; });
   for (const [name, key, data, over, then] of SCREENS) {
     if (process.argv[3] && !process.argv[3].split(',').includes(name)) continue;

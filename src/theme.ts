@@ -3,7 +3,9 @@ import { T } from './i18n';
 import { drawIcon, type IconKind } from './art/icons';
 import { drawBallArrow, drawTileIcon, type TileIcon } from './art/uiArt';
 import { sfx } from './audio';
-import { HD_SCALE, HEIGHT, WIDTH } from './config';
+import { HD_SCALE, WIDTH } from './config';
+import { pin } from './layout';
+import { menuFrame, shifted, type MenuFrame } from './screen';
 import { applyHd } from './hd';
 import { tournamentActive } from './career/careerFlow';
 import { getSave } from './save';
@@ -91,11 +93,12 @@ export function themeText(scene: Phaser.Scene, x: number, y: number, str: string
 }
 
 /** A menu screen: camera zoom, the dark hall (light cards stand on it), short fade-in. */
-export function applyLightScreen(scene: Phaser.Scene, fade = true): void {
-  applyHd(scene);
+export function applyLightScreen(scene: Phaser.Scene, fade = true): MenuFrame {
+  const f = applyHd(scene);
   const g = scene.add.graphics().setDepth(-100);
-  g.fillGradientStyle(TC.bg, TC.bg, TC.bgDeep, TC.bgDeep, 1).fillRect(0, 0, WIDTH, HEIGHT);
+  g.fillGradientStyle(TC.bg, TC.bg, TC.bgDeep, TC.bgDeep, 1).fillRect(0, f.top, WIDTH, f.h);
   if (fade) scene.cameras.main.fadeIn(160, 10, 31, 44);
+  return f;
 }
 
 /** Rounded card with a navy outline and a hard offset shadow, drawn with its top-left corner at (0, 0). */
@@ -297,8 +300,17 @@ export function coinPill(scene: Phaser.Scene, right: number, y: number, amount: 
   return out;
 }
 
-/** Navy title bar across the top (58 px). Returns the bottom edge. */
+/** Navy title bar across the top, up to the edge of the screen; its words and the back button stand clear of the notch. Returns the bottom edge. */
 export function screenHeader(scene: Phaser.Scene, title: string, o: { onBack?: () => void; coins?: number } = {}): number {
+  const f = menuFrame(scene);
+  const before = new Set(scene.children.list);
+  if (f.safeTop > f.top) scene.add.rectangle(0, f.top, WIDTH, f.safeTop - f.top + 1, TC.navyLight).setOrigin(0, 0).setDepth(5);
+  const edge = shifted(scene, f.safeTop, () => titleBar(scene, title, o)) + f.safeTop;
+  pin(...scene.children.list.filter((c) => !before.has(c)));
+  return edge;
+}
+
+function titleBar(scene: Phaser.Scene, title: string, o: { onBack?: () => void; coins?: number }): number {
   const g = scene.add.graphics().setDepth(5);
   g.fillGradientStyle(TC.navyLight, TC.navyLight, TC.navy, TC.navy, 1);
   g.fillRect(0, 0, WIDTH, 58);

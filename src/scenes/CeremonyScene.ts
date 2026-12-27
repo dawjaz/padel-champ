@@ -1,6 +1,7 @@
 // Title ceremonies: after a won tournament from PT Rise up, a short show that grows with the rank (club and regional keep the usual
 // champion cutscene). A show is a list of pictures ("beats"); each is a fresh start of the scene, a touch goes to the next one, SKIP
 // ends it. The first title that unlocks a reward gets the full show, a repeat the short one. Sounds: celebrationAudio.ts.
+import { coverSize, menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { drawCrown } from '../art/crown';
 import { cityAccent, drawCup } from '../art/cupArt';
@@ -94,7 +95,7 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   create(data: CeremonyData): void {
-    applyHd(this, HEIGHT, 0x03060f);
+    applyHd(this);
     // a new start: no fade or shake carried over
     this.cameras.main.resetFX();
     this.cameras.main.setAlpha(1).setRotation(0);
@@ -104,7 +105,7 @@ export class CeremonyScene extends Phaser.Scene {
     this.clipVideo = null;
     this.clipCues = [];
     this.data0 = data;
-    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x03060f).setOrigin(0, 0);
+    this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, 0x03060f).setOrigin(0, 0);
     if (data.clip === undefined) {
       // the first picture waits for its sounds and its clip (never longer than a moment)
       let started = false;
@@ -136,13 +137,13 @@ export class CeremonyScene extends Phaser.Scene {
       else this.finish();
     };
     const hint = last ? T(data.under ? 'TAP TO CONTINUE' : 'TAP TO REPLAY') : `${T('TAP: NEXT')}  ${index + 1}/${beats.length}`;
-    this.text(WIDTH - 10, HEIGHT - 10, done(hint), 10, '#ffffff').setOrigin(1, 1).setAlpha(0.7).setDepth(100);
+    this.text(WIDTH - 10, menuFrame(this).safeBottom - 10, done(hint), 10, '#ffffff').setOrigin(1, 1).setAlpha(0.7).setDepth(100);
     if (!last) {
-      const skip = this.text(34, HEIGHT - 16, T('SKIP'), 12, '#ffffff').setAlpha(0.7).setDepth(103);
+      const skip = this.text(34, menuFrame(this).safeBottom - 16, T('SKIP'), 12, '#ffffff').setAlpha(0.7).setDepth(103);
       this.add.zone(skip.x, skip.y, 70, 36).setDepth(104).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.finish());
     }
     this.time.delayedCall(700, () => {
-      this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(102).setInteractive().once('pointerdown', next);
+      this.add.zone(0, menuFrame(this).top, WIDTH, menuFrame(this).h).setOrigin(0, 0).setDepth(102).setInteractive().once('pointerdown', next);
     });
     if (!last) this.time.delayedCall(b.ms, next);
   }
@@ -173,7 +174,7 @@ export class CeremonyScene extends Phaser.Scene {
     if (!this.clipMoving) {
       if (t > 0.05) {
         this.clipMoving = true;
-        v.setDisplaySize(WIDTH, HEIGHT);
+        v.setDisplaySize(...coverSize(menuFrame(this)));
       } else if (performance.now() - this.clipAt > 1500) {
         this.clipFallback?.();
         return;
@@ -201,7 +202,7 @@ export class CeremonyScene extends Phaser.Scene {
       drawn();
     };
     this.clipFallback = fallback;
-    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(...coverSize(menuFrame(this))));
     v.on(Phaser.GameObjects.Events.VIDEO_ERROR, fallback);
     v.on(Phaser.GameObjects.Events.VIDEO_LOCKED, fallback);
     v.loadURL(url, true);
@@ -227,7 +228,7 @@ export class CeremonyScene extends Phaser.Scene {
   /** Broadcast-style lower third over a clip (and the main titles): Anton in a gold gradient, wiped in, a gold rule, a glint. */
   goldTitle(main: string, sub: string, line: string, y: number): void {
     const scrim = this.add.graphics().setDepth(40).setAlpha(0);
-    scrim.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.72, 0.72).fillRect(0, y - 90, WIDTH, HEIGHT - y + 90);
+    scrim.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.72, 0.72).fillRect(0, y - 90, WIDTH, menuFrame(this).bottom - y + 90);
     this.tweens.add({ targets: scrim, alpha: 1, duration: 350 });
     const t = this.add.text(WIDTH / 2, y, main, { fontFamily: SPORT, fontSize: '60px', fontStyle: 'italic', color: '#f5c542', resolution: HD_SCALE, padding: { x: 12, y: 6 } })
       .setOrigin(0.5).setDepth(60);
@@ -335,9 +336,9 @@ export class CeremonyScene extends Phaser.Scene {
 
   backdrop(top: number, bottom: number, floor: number): void {
     const g = this.add.graphics().setDepth(0);
-    g.fillGradientStyle(top, top, bottom, bottom, 1).fillRect(0, 0, WIDTH, HEIGHT);
-    g.fillStyle(floor, 1).fillRect(0, 430, WIDTH, HEIGHT - 430);
-    g.lineStyle(2, 0xffffff, 0.25).lineBetween(WIDTH / 2, 430, WIDTH / 2, HEIGHT).lineBetween(0, 520, WIDTH, 520);
+    g.fillGradientStyle(top, top, bottom, bottom, 1).fillRect(0, menuFrame(this).top, WIDTH, menuFrame(this).h);
+    g.fillStyle(floor, 1).fillRect(0, 430, WIDTH, menuFrame(this).bottom - 430);
+    g.lineStyle(2, 0xffffff, 0.25).lineBetween(WIDTH / 2, 430, WIDTH / 2, menuFrame(this).bottom).lineBetween(0, 520, WIDTH, 520);
   }
 
   /** Stands full of people who jump in waves, with camera flashes. */
@@ -364,8 +365,8 @@ export class CeremonyScene extends Phaser.Scene {
 
   confetti(n: number, cols: number[] = PARTY, spread = 1400): void {
     for (let i = 0; i < n; i++) {
-      const c = this.add.rectangle(Math.random() * WIDTH, -12, 5, 9, cols[i % cols.length]).setDepth(40);
-      this.tweens.add({ targets: c, y: HEIGHT + 20, x: c.x + (Math.random() - 0.5) * 100, angle: 360 + Math.random() * 600, scaleX: { from: 1, to: -1 }, delay: Math.random() * spread, duration: 2200 + Math.random() * 1400, repeat: 1, onComplete: () => c.destroy() });
+      const c = this.add.rectangle(Math.random() * WIDTH, menuFrame(this).top - 12, 5, 9, cols[i % cols.length]).setDepth(40);
+      this.tweens.add({ targets: c, y: menuFrame(this).bottom + 20, x: c.x + (Math.random() - 0.5) * 100, angle: 360 + Math.random() * 600, scaleX: { from: 1, to: -1 }, delay: Math.random() * spread, duration: 2200 + Math.random() * 1400, repeat: 1, onComplete: () => c.destroy() });
     }
   }
 
@@ -388,8 +389,9 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   beam(x: number, color: number, alpha: number, sway: number, toX = x): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics({ x, y: -20 }).setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = 4; i >= 1; i--) g.fillStyle(color, alpha / 3).fillTriangle(0, 0, toX - x - 22 * i, 500, toX - x + 22 * i, 500);
+    const top = menuFrame(this).top - 20;
+    const g = this.add.graphics({ x, y: top }).setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
+    for (let i = 4; i >= 1; i--) g.fillStyle(color, alpha / 3).fillTriangle(0, 0, toX - x - 22 * i, 480 - top, toX - x + 22 * i, 480 - top);
     if (sway) this.tweens.add({ targets: g, angle: { from: -sway, to: sway }, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return g;
   }
@@ -460,7 +462,7 @@ export class CeremonyScene extends Phaser.Scene {
 
   podium(): void {
     const g = this.add.graphics().setDepth(8);
-    const step = (x: number, y: number, w: number, c: number): void => void g.fillStyle(c, 1).fillRect(x, y, w, HEIGHT - y).fillStyle(0xffffff, 0.35).fillRect(x, y, w, 8);
+    const step = (x: number, y: number, w: number, c: number): void => void g.fillStyle(c, 1).fillRect(x, y, w, menuFrame(this).bottom - y).fillStyle(0xffffff, 0.35).fillRect(x, y, w, 8);
     step(8, 520, 66, 0x8a99ad);
     step(286, 540, 66, 0x9a6a3a);
     step(74, 482, 212, 0xc99a1e);

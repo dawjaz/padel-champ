@@ -9,7 +9,8 @@ import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/anton/latin-400.css';
-import { COLORS, css, HD_SCALE, HEIGHT, WIDTH } from './config';
+import { COLORS, css, HD_SCALE, WIDTH } from './config';
+import { screenHeight } from './screen';
 import { enforceMinHitArea } from './hitArea';
 import { initNative } from './native';
 import { BootScene } from './scenes/BootScene';
@@ -51,12 +52,12 @@ import { StartScene } from './scenes/StartScene';
 
 enforceMinHitArea();
 
-// Portrait layout (360x640 logical), drawn on a canvas HD_SCALE times bigger and scaled to fit any screen.
+// Portrait layout (360 px wide, as tall as the phone: 640 to 800 logical px), drawn on a canvas HD_SCALE times bigger and scaled to fit any screen.
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: WIDTH * HD_SCALE,
-  height: HEIGHT * HD_SCALE,
+  height: screenHeight() * HD_SCALE,
   backgroundColor: css(COLORS.bg),
   // Smooth rendering (the 128-bit look): no pixel-art mode.
   pixelArt: false,

@@ -57,7 +57,7 @@ function showCard(scene: Phaser.Scene, card: Card): void {
   sfx('win');
   scene.tweens.add({ targets: box, scale: 1, alpha: 1, duration: 280, ease: 'Back.easeOut' });
   // a touch anywhere (below the card) closes it
-  const zone = scene.add.zone(0, 0, WIDTH, 640).setOrigin(0, 0).setDepth(49).setInteractive();
+  const zone = scene.add.zone(0, -100, WIDTH, 840).setOrigin(0, 0).setDepth(49).setInteractive();
   const hide = (): void => {
     if (zone.active) zone.destroy();
     if (box.active) scene.tweens.add({ targets: box, alpha: 0, duration: 250, onComplete: () => box.destroy() });

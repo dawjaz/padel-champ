@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { claimWeeklyBonus, claimWeeklyTask, daysLeft, WEEKLY_BONUS_COINS, WEEKLY_TASK_COINS, weekKey, weeklyBonusReady, weeklyViews } from '../career/weekly';
@@ -72,5 +73,6 @@ export class WeeklyScene extends Phaser.Scene {
     }
 
     makeThemeButton(this, WIDTH / 2, 606, 270, 38, 'DAILY TASKS', () => this.scene.start('DailyScene'), 'blue', 14);
+    spread(this);
   }
 }

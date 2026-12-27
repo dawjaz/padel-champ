@@ -4,7 +4,7 @@ import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
 import { cameraView, project, setCameraView, unproject } from '../art/camera';
 import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, PLAYER_HEIGHT_M, servePanFor, type MatchLayout } from '../view';
-import { fillScreen, resetScreen, safeInsets, wantsLessMotion } from '../screen';
+import { fillScreen, safeInsets, wantsLessMotion } from '../screen';
 import { buzz, rhythm } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
@@ -485,7 +485,6 @@ export class MatchScene extends Phaser.Scene {
       this.mood.stop();
       this.time.timeScale = 1;
       this.tweens.timeScale = 1;
-      resetScreen(this);
     });
 
     this.refreshScore();

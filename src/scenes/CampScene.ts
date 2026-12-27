@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { showTip } from '../tutorial/tips';
@@ -69,6 +70,7 @@ export class CampScene extends Phaser.Scene {
     }
     themeText(this, WIDTH / 2, 612, 'Rewards: coins, basic boosts and Gear Pack fragments.', { size: 10, color: TC.onBgSub });
     this.time.delayedCall(250, () => showTip(this, 'camp'));
+    spread(this);
   }
 
   private play(game: CampGameId): void {

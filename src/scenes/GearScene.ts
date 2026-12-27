@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { showTip } from '../tutorial/tips';
@@ -143,9 +144,9 @@ export class GearScene extends Phaser.Scene {
     // Sheet: brand tabs and the four models of this brand in this slot.
     const sheet = this.add.graphics().setPosition(0, 316);
     sheet.fillStyle(TC.white, 1);
-    sheet.fillRoundedRect(0, 0, WIDTH, 340, { tl: 20, tr: 20, bl: 0, br: 0 });
+    sheet.fillRoundedRect(0, 0, WIDTH, 415, { tl: 20, tr: 20, bl: 0, br: 0 });
     sheet.lineStyle(3, TC.navy, 1);
-    sheet.strokeRoundedRect(0, 0, WIDTH, 340, { tl: 20, tr: 20, bl: 0, br: 0 });
+    sheet.strokeRoundedRect(0, 0, WIDTH, 415, { tl: 20, tr: 20, bl: 0, br: 0 });
     this.dyn.push(sheet);
     BRANDS.forEach((br, i) => {
       const x = 12 + i * 56;
@@ -223,5 +224,6 @@ export class GearScene extends Phaser.Scene {
       void g;
     });
     this.label(WIDTH / 2, 626, 'TAP A MODEL TO TRY IT ON, THEN WEAR IT', 10, TC.sub);
+    spread(this, undefined, [{ y0: 66, y1: 314 }]);
   }
 }

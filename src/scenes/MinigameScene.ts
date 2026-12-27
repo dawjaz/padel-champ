@@ -5,7 +5,7 @@ import { openLessons, showTip } from '../tutorial/tips';
 import { HD_SCALE, WIDTH } from '../config';
 import { project, setCameraView, unproject } from '../art/camera';
 import { campPanel, campView, panFor } from '../view';
-import { fillScreen, resetScreen, safeInsets, wantsLessMotion } from '../screen';
+import { fillScreen, safeInsets, wantsLessMotion } from '../screen';
 import { buzz } from '../haptics';
 import { hitKind } from '../sfxKind';
 import { HIT_STOP } from '../art/rig';
@@ -120,7 +120,6 @@ export class MinigameScene extends Phaser.Scene {
     this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
     this.trail = [];
     this.calm = wantsLessMotion();
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => resetScreen(this));
     const p = getSave().profile;
     this.hero = heroFrom((playersData.you as unknown as PlayerDef[])[0], p);
     setCameraView(campView(this.H, this.P));

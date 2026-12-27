@@ -1,3 +1,4 @@
+import { coverSize, menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { sfx } from '../audio';
@@ -34,7 +35,7 @@ export class PackScene extends Phaser.Scene {
 
   create(): void {
     applyLightScreen(this);
-    themeText(this, WIDTH / 2, 44, this.opened.packName.toUpperCase(), { size: 28, color: TC.onBg, font: 'display' });
+    themeText(this, WIDTH / 2, menuFrame(this).safeTop + 44, this.opened.packName.toUpperCase(), { size: 28, color: TC.onBg, font: 'display' });
     const cardH = 84;
     const top = 90;
     const step = cardH + 10;
@@ -42,10 +43,10 @@ export class PackScene extends Phaser.Scene {
       themeText(this, x, y, s, { size, color: c, origin: [ox, 0.5], font: bold ? 'display' : 'body' });
 
     // A bouncing ball tells you to tap (no words).
-    const hint = this.add.graphics().setPosition(WIDTH / 2, HEIGHT - 92);
+    const hint = this.add.graphics().setPosition(WIDTH / 2, menuFrame(this).safeBottom - 92);
     drawBall(hint, 0, 0, 11);
-    this.tweens.add({ targets: hint, y: HEIGHT - 104, duration: 380, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
-    const done = makeThemeButton(this, WIDTH / 2, HEIGHT - 48, 200, 46, 'DONE', () => this.scene.start('ShopScene'), 'primary', 20);
+    this.tweens.add({ targets: hint, y: menuFrame(this).safeBottom - 104, duration: 380, yoyo: true, repeat: -1, ease: 'Quad.easeOut' });
+    const done = makeThemeButton(this, WIDTH / 2, menuFrame(this).safeBottom - 48, 200, 46, 'DONE', () => this.scene.start('ShopScene'), 'primary', 20);
     const doneParts = done.parts as Array<Phaser.GameObjects.GameObject & { setVisible: (v: boolean) => unknown }>;
     doneParts.forEach((o) => o.setVisible(false));
     done.bg.disableInteractive();
@@ -159,9 +160,9 @@ export class PackScene extends Phaser.Scene {
     const url = packClip(this.opened.packId);
     if (!url || this.opened.drops.length === 0) return;
     this.clipOn = true;
-    const cover = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x02040c, 1).setDepth(1000);
+    const cover = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(this).h, 0x02040c, 1).setDepth(1000);
     const v = this.add.video(WIDTH / 2, HEIGHT / 2).setDepth(1001);
-    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(...coverSize(menuFrame(this))));
     let over = false;
     const finish = (): void => {
       if (over) return;
@@ -176,7 +177,7 @@ export class PackScene extends Phaser.Scene {
     // the tear (frame 52): a boom from the house sounds
     this.time.delayedCall(1730, () => { if (!over) playCue('firework', 1.6); });
     this.time.delayedCall(4000, finish);
-    const skip = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(1002).setInteractive();
+    const skip = this.add.zone(0, menuFrame(this).top, WIDTH, menuFrame(this).h).setOrigin(0, 0).setDepth(1002).setInteractive();
     skip.once('pointerdown', finish);
     v.loadURL(url, true);
     v.play(false);

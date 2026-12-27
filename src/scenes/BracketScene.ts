@@ -1,3 +1,5 @@
+import { spread } from '../layout';
+import { menuFrame } from '../screen';
 import { withNick } from '../game/names';
 import { T } from '../i18n';
 import Phaser from 'phaser';
@@ -117,6 +119,7 @@ export class BracketScene extends Phaser.Scene {
         round: roundName.toUpperCase(),
       }, () => undefined);
     }
+    spread(this);
   }
 
   /**
@@ -203,16 +206,16 @@ export class BracketScene extends Phaser.Scene {
   /** The face-off before a match: the rival's head and a speech bubble with his line, typed letter by letter. A tap skips the typing, the next tap starts the match. */
   private faceOff(players: PlayerDef[], line: string, career: CareerMatch): void {
     const depth = 20000;
-    const veil = this.add.rectangle(WIDTH / 2, 320, WIDTH, 640, TC.navyDark, 1).setDepth(depth).setInteractive();
+    const veil = this.add.rectangle(WIDTH / 2, 320, WIDTH, menuFrame(this).h, TC.navyDark, 1).setDepth(depth).setInteractive();
     // the match is coming: a slow rise under the face-off (faded when the player taps to start)
     playCue('faceoff', 0.85);
     // the players' tunnel behind the rival (rendered), darkened so the names and the bubble read; drifting slowly closer
     if (this.textures.exists('cut_tunnel')) {
       const bg = this.add.image(WIDTH / 2, 320, 'cut_tunnel').setDepth(depth);
-      const cover = Math.max(WIDTH / bg.width, 640 / bg.height);
+      const cover = Math.max(WIDTH / bg.width, menuFrame(this).h / bg.height);
       bg.setScale(cover);
       this.tweens.add({ targets: bg, scale: cover * 1.06, duration: 9000, ease: 'Sine.easeOut' });
-      this.add.rectangle(WIDTH / 2, 320, WIDTH, 640, 0x050b1a, 0.5).setDepth(depth);
+      this.add.rectangle(WIDTH / 2, 320, WIDTH, menuFrame(this).h, 0x050b1a, 0.5).setDepth(depth);
     }
     const title = themeText(this, WIDTH / 2, 70, 'YOUR NEXT OPPONENT', { size: 15, color: TC.gold, font: 'display' }).setDepth(depth + 1);
     const names = players.map((pl, i) => themeText(this, WIDTH / 2, 94 + i * 20, withNick(pl).toUpperCase(), { size: 16, color: TC.white, font: 'display' }).setDepth(depth + 1));

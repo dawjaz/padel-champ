@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -184,5 +185,6 @@ export class ShopScene extends Phaser.Scene {
     const bag = p.inventory.boosts.map((id) => consumableById(id)?.name.toUpperCase() ?? id);
     this.label(WIDTH / 2, boostTop + 148, T('IN YOUR BAG: {0}', T(bag.length > 0 ? bag.join(', ') : 'EMPTY')), 11, TC.onBgOrange);
     this.label(WIDTH / 2, boostTop + 166, this.note || 'USE ONE BOOST BEFORE EACH TOURNAMENT MATCH', 10, TC.onBgSub);
+    spread(this);
   }
 }

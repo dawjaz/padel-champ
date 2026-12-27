@@ -564,6 +564,11 @@ export const heartbeatSound = (strength: number): void => quiet((c) => void play
 /** The hit and the bounce of a slow-motion replay: the same recordings, slowed. */
 export const replaySound = (what: 'hit' | 'floor'): void => quiet((c) => void playSample(c, what === 'hit' ? 'hit_flat' : 'floor', 1, what === 'hit' ? 0.85 : 1.1, what === 'hit' ? 0.55 : 0.5));
 
+/** The ball the hero keeps up in the main menu: the racket's own sound, very quiet. */
+export const juggleSound = (): void => quiet((c) => void playSample(c, 'hit_volley', 0.02, 0.28, 1.2));
+/** The stands cheer for a moment (he celebrates in the main menu). */
+export const cheerSound = (): void => quiet((c) => void playSample(c, 'crowd_game', 0.25, 1, 1, 0, { at: 1.1, len: 1.2 }, 0.25));
+
 let hall: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 let hallAt = 0;
 let watching = false;

@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -83,5 +84,6 @@ export class MapScene extends Phaser.Scene {
     });
 
     add(themeText(this, WIDTH / 2, 618, 'THE DOT COLOUR IS THE COLOUR OF THE COURT THERE', { size: 10, color: TC.onBgSub, font: 'display' }));
+    spread(this);
   }
 }

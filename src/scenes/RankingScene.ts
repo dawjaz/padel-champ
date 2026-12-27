@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -67,6 +68,7 @@ export class RankingScene extends Phaser.Scene {
     else if (this.tab === 'seasons') this.seasons(add);
     else if (this.tab === 'records') this.records(add);
     else this.online(add);
+    spread(this);
   }
 
   private world(add: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {

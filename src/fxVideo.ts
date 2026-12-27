@@ -1,6 +1,7 @@
 // Rendered effect videos (Blender, tools/blender/portres_packs.py, public/assets/packs/): the pack opening clips and the reveal
 // bursts. They are fetched at boot (introVideo.ts, outside the Phaser loader) and played only when already there; without them the
 // scenes keep their drawn effects.
+import { coverSize, menuFrame } from './screen';
 import Phaser from 'phaser';
 import { HD_SCALE, HEIGHT, WIDTH } from './config';
 import { assetUrl } from './assets';
@@ -37,7 +38,7 @@ export const packClip = (pack: string): string | null => readyVideo(packClipUrl(
 export function playBurst(scene: Phaser.Scene, name: BurstName, x: number, y: number, size: number, above: Phaser.GameObjects.GameObject[] = []): boolean {
   const url = readyVideo(burstUrl(name));
   if (!url) return false;
-  const scrim = scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x02040c, 1).setDepth(40).setAlpha(0);
+  const scrim = scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(scene).h, 0x02040c, 1).setDepth(40).setAlpha(0);
   scene.tweens.add({ targets: scrim, alpha: name === 'rare' ? 0.45 : 0.62, duration: 110 });
   for (const o of above) (o as Phaser.GameObjects.GameObject & { setDepth: (d: number) => unknown }).setDepth(42);
   const v = scene.add.video(x, y).setDepth(41).setBlendMode(Phaser.BlendModes.ADD);
@@ -88,9 +89,9 @@ export function playSeasonIntro(scene: Phaser.Scene, season: number, cities: num
   const url = readyVideo(seasonClipUrl());
   if (!url) return false;
   void loadCelebrationAudio();
-  const cover = scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000, 1).setDepth(1000);
+  const cover = scene.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(scene).h, 0x000000, 1).setDepth(1000);
   const v = scene.add.video(WIDTH / 2, HEIGHT / 2).setDepth(1001);
-  v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+  v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(...coverSize(menuFrame(scene))));
   const parts: Phaser.GameObjects.GameObject[] = [cover, v];
   let over = false;
   let titled = false;
@@ -104,7 +105,7 @@ export function playSeasonIntro(scene: Phaser.Scene, season: number, cities: num
   };
   const title = (): void => {
     const scrim = scene.add.graphics().setDepth(1002).setAlpha(0);
-    scrim.fillGradientStyle(0, 0, 0, 0, 0, 0, 0.6, 0.6).fillRect(0, HEIGHT * 0.62, WIDTH, HEIGHT * 0.38);
+    scrim.fillGradientStyle(0, 0, 0, 0, 0, 0, 0.6, 0.6).fillRect(0, HEIGHT * 0.62, WIDTH, menuFrame(scene).bottom - HEIGHT * 0.62);
     scene.tweens.add({ targets: scrim, alpha: 1, duration: 300 });
     const t = scene.add.text(WIDTH / 2, HEIGHT * 0.8, T('SEASON {0}', season), { fontFamily: SPORT, fontStyle: 'italic', fontSize: '50px', color: '#f5c542', resolution: HD_SCALE, padding: { x: 10, y: 4 } })
       .setOrigin(0.5).setDepth(1003).setShadow(0, 3, '#000000', 10, false, true);
@@ -141,7 +142,7 @@ export function playSeasonIntro(scene: Phaser.Scene, season: number, cities: num
   v.once(Phaser.GameObjects.Events.VIDEO_ERROR, finish);
   v.once(Phaser.GameObjects.Events.VIDEO_LOCKED, finish);
   scene.time.delayedCall(9000, finish);
-  const zone = scene.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(1004).setInteractive();
+  const zone = scene.add.zone(0, menuFrame(scene).top, WIDTH, menuFrame(scene).h).setOrigin(0, 0).setDepth(1004).setInteractive();
   zone.once('pointerdown', finish);
   v.loadURL(url, true);
   v.play(false);
