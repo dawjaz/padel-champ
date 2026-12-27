@@ -492,6 +492,11 @@ export function crowdSound(moment: CrowdMoment): void {
   sfx('point');
 }
 
+/** One more wave of the same applause, for as long as something is being celebrated: each swells in while the last one dies away, so it never starts again from the beginning. */
+export const crowdWave = (power: number): void => quiet((c) => {
+  if (playSample(c, 'crowd_game', power, 1, 1, 0, { at: 1.2, len: 1.3 }, 0.7, 0.4 + Math.random() * 0.5)) lastCrowdAt = c.currentTime;
+});
+
 let oohUntil = 0;
 let oohGain: GainNode | null = null;
 let oohEnds = 0;

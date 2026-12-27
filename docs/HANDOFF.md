@@ -6,6 +6,13 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 - `npm run build:testpage` writes `dist-test/` (`testpage.html`, `src/testhub`): the whole game under a list of 89 things to check, each started with one touch in a prepared state (match point, last round of a Club Cup, every cutscene, ceremony and screen), with a verdict, notes and a report to copy. Tests use made-up players; the tester's own career is kept in `portres-test:my-save` meanwhile. New thing to test: one entry in `src/testhub/tests.ts`.
 - Published as a private page for the owner ("PorTres 1.1 test"); not in the website or app builds. The frame allows neither sharing nor downloads, so `shareStandIn` (`src/share.ts`) shows the picture instead.
 
+## v0.306 (27.12.2026), branch `release/1.1`: second test round (25 of 25 checked, 6 remarks)
+- **Replay**: the ball is sorted by its place on the court, and at the blow it is behind the hero's racket with its rim showing (`ballBehind`, `Painter.rim`).
+- **Serenade**: the pose itself pushed the forearm through the racket. New pose (racket at the body, elbow outside); the free arm is sorted by the racket's plane and cut where it goes round the edge (`drawHuman`); `reach.test.ts` checks every clip.
+- **Locker room**: the hero cannot be turned on the TRAIL tab. **Shop**: the bubble goes after 2 s.
+- **Crowd**: the applause and the stands go on through the replay, the celebration and the confetti (`stepCheer`, `crowdWave`): full after a match, quieter after a game, a little after a point worth a replay.
+- **Open decision: how players turn while running.** Not changed in the game. `src/testhub/runDemo.ts` (test page) compares today's three views with 8, 16 and any angle. The drawing already takes any `yaw`; only `Facing` / `toonViewOf` in MatchScene limit it.
+
 ## v0.305 (27.12.2026), branch `release/1.1`: the owner's first test round (85 of 89 checked, 10 remarks)
 - **Running**: nobody turns away from the net (`runFacing` in MatchScene): profile, or dropping back with the face to the ball and the steps reversed. The hero is never seen from the front in a rally. The camp follows the same rule.
 - **Ball size** in one place (`ballSize`): 0.29 of a metre in the match and in the camp (was 0.34 and 0.45), 0.19 in a replay, where the camera comes close.

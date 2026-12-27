@@ -23,6 +23,8 @@ export function buildToon(a: Appearance, view: ToonView = 'front', pose: ToonPos
 /** The middle and the ends of the racket of a pose, in figure units (soles at 100, 334). */
 export const racketOf = (s: PoseSpec, yaw: number, female = false): { face: P2; near: P2; far: P2 } => racketAt(solve(toPose(s), { female }), yaw);
 
+const rimOf = (k: { face: P2; far: P2 }): P2 => [k.face[0] + (k.far[0] - k.face[0]) * 0.7, k.face[1] + (k.far[1] - k.face[1]) * 0.7];
+
 /** Fraction of the way he turns per ms: a quarter turn is over in about an eighth of a second. */
 const TURN = 0.016;
 /** Speed of the racket's tip (figure units per ms) from which it leaves a smear. */
@@ -42,6 +44,8 @@ export class Painter {
   yaw: number;
   /** The middle of the racket's face in the last picture (figure units). */
   face: P2 = [100, 200];
+  /** Near the top of its face: where a ball behind the racket still shows. */
+  rim: P2 = [100, 180];
   private look: ToonLook;
   private drawn = '';
   private at: number;
@@ -79,7 +83,9 @@ export class Painter {
     this.drawn = '';
     this.smear = [];
     this.tip = null;
-    this.face = racketAt(m.joints, this.yaw).face;
+    const k = racketAt(m.joints, this.yaw);
+    this.face = k.face;
+    this.rim = rimOf(k);
     const c = this.canvas.getContext();
     const u = this.unit;
     c.setTransform(1, 0, 0, 1, 0, 0);
@@ -109,6 +115,7 @@ export class Painter {
     const J = solve(toPose(spec), { female: this.look.female });
     const k = racketAt(J, this.yaw);
     this.face = k.face;
+    this.rim = rimOf(k);
     const speed = this.tip ? Math.hypot(k.far[0] - this.tip[0], k.far[1] - this.tip[1]) / Math.max(8, dt) : 0;
     this.tip = k.far;
     if (o.swing && speed > FAST) this.smear.push(k);

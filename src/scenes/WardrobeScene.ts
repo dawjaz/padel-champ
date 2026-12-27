@@ -177,7 +177,8 @@ export class WardrobeScene extends Phaser.Scene {
       rhythm([[0, 'light']]);
     });
     z.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown) return;
+      // the smash that shows a trail is played one way only: nothing to turn on that tab
+      if (!p.isDown || this.tab === 'trail') return;
       const d = (p.x - x0) / HD_SCALE;
       if (Math.abs(d) > 8) moved = true;
       if (!moved) return;
@@ -187,7 +188,7 @@ export class WardrobeScene extends Phaser.Scene {
         rhythm([[0, 'light']]);
       }
     });
-    z.on('pointerup', () => { if (!moved) this.react('cele'); });
+    z.on('pointerup', () => { if (!moved) this.react(this.tab === 'trail' ? 'trail' : 'cele'); });
   }
 
   // ---------- the panel ----------

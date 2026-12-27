@@ -20,6 +20,7 @@ import { playCeremony, type CeremonyInfo } from '../scenes/CeremonyScene';
 import { MatchScene } from '../scenes/MatchScene';
 import { showTitleCard } from '../scenes/TitleCardScene';
 import { openLessons } from '../tutorial/tips';
+import { runDemo } from './runDemo';
 import { HubStage } from './stage';
 
 export interface Options { lang: Lang; gender: Gender }
@@ -279,7 +280,7 @@ const old = (id: string): Test => GROUPS.flatMap((g) => g.tests).find((t) => t.i
 const again = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r2-${id}`, name, look, run });
 
 /** The second round (v0.305): what was reported in the first one and has been changed, what was left unchecked, and what the changes could have touched. */
-export const RETEST: Group[] = [
+export const ROUND2: Group[] = [
   {
     id: 'r2match', name: 'Mecz i obóz', note: 'Poprawki do Twoich zgłoszeń z meczu, powtórek i obozu.',
     tests: [
@@ -327,6 +328,35 @@ export const RETEST: Group[] = [
       again('cut-preMatch-versus', 'Rakiety i ręce graczy wyglądają naturalnie.'),
       again('cer6', 'Gracze z pucharem: ręce, rakiety i puchar we właściwej kolejności.'),
       again('trailfire', 'Ślad Fuego pasuje do mniejszej piłki.'),
+    ],
+  },
+];
+
+/** The third round (v0.306). */
+const third = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r3-${id}`, name, look, run });
+export const RETEST: Group[] = [
+  {
+    id: 'r3run', name: 'Do decyzji: bieganie', note: 'To tylko pokaz. W samej grze bieganie jest na razie bez zmian.',
+    tests: [
+      { id: 'r3-run', name: 'Bieganie: teraz, 8, 16 kierunków i płynnie', look: 'Gracz biega w kółko po tych samych miejscach: do siatki, za lobem, w bok i po skosie. Przyciski na dole zmieniają sposób obracania, u góry widać go z bliska. Napisz mi, który sposób wybierasz.', run: (o) => { const p = player(o); onStage((s) => runDemo(s, heroLook(p))); } },
+    ],
+  },
+  {
+    id: 'r3fix', name: 'Poprawki',
+    tests: [
+      third('replay', 'Łatwa piłka: wygraj punkt. Przy odbiciu rakieta zasłania piłkę, wystaje tylko jej górny brzeg. Potem piłka leci za graczami i za siatką, tak jak powinna.', 'Piłka za rakietą w powtórce'),
+      third('room4', 'Wybierz Serenade i obracaj bohatera w trakcie. Ręka gra przed rakietą i nie przechodzi przez nią z żadnej strony.', 'Serenade przy obracaniu', locker('cele', 'serenade')),
+      third('room3', 'Na zakładce TRAIL bohatera nie da się obrócić. Dotknięcie go powtarza smecz. Na innych zakładkach obraca się jak wcześniej.', 'Ślady piłki: bez obracania'),
+      third('shop4', 'Dotknij SHOP, potem PACKS. Dymek gaśnie po 2 sekundach.'),
+      third('title', 'Dotknij PLAY MATCH i wygraj łatwą piłkę. Publiczność wiwatuje przez całą powtórkę, konfetti i celebrację, aż do klipu pucharu.', 'Finał Club Cup: publiczność'),
+    ],
+  },
+  {
+    id: 'r3side', name: 'Mogło się zmienić przy okazji',
+    tests: [
+      third('celegame', 'Łatwa piłka: wygraj punkt. Po gemie publiczność też wiwatuje dłużej, ale ciszej niż po meczu. Gdy zaczyna się następny punkt, cichnie.', 'Publiczność po wygranym gemie'),
+      third('celematch', 'Łatwa piłka: wygraj punkt. Publiczność nie urywa się i nie zaczyna od nowa w słyszalny sposób.', 'Publiczność po wygranym meczu'),
+      third('room6', 'Obejrzyj resztę celebracji z różnych stron, także kobietą.', 'Pozostałe celebracje przy obracaniu', locker('cele', 'archer')),
     ],
   },
 ];

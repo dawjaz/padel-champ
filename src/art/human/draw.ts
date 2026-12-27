@@ -229,7 +229,7 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
   // What hangs behind the hips (the arm on the far side in a side view, a hand held in front of him seen from the back) goes under the legs too,
   // which lie half a metre deeper than the rest in this list. Measured along the floor: the camera's tilt does not count.
   const deep = (...v: V3[]): number => v.reduce((a, q) => a + turn(q)[2], 0) / v.length, hips = min(deep(J.pelvis), deep(J.chest)), under = (...v: V3[]): number => deep(...v) * ct + 0.07 - 0.5;
-  let farR = false;
+  let farR = false, zRk = 0;
   const zRack = (zOf(J.haR, add(J.haR, J.R, 0.33)) + dir(J.haR).z) / 2 + 0.02;
   // ---- arms: sleeve and upper arm, forearm and hand (sorted apart: a hand can be in front of a chest that hides the elbow)
   for (const s of [-1, 1]) {
@@ -277,18 +277,27 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
       m[4] += off[0]; m[5] += off[1];
       rack.push({ k: 'g', m, ops: [], bake: { make: () => racketOps(L), key: `racket|${L.racket}|${L.racketShape}|${L.racketFace}|${L.racketAccent}|${L.faceArt?.id ?? ''}|${L.faceArt?.bg ?? ''}`, x: -40, y: -114, w: 80, h: 140, unit: 2.4 } });
     }
+    let atRacket = false;
     let zF = zOf(el, wr) + 0.05; const zU = zOf(sh, el) + 0.045, zR = s < 0 ? zOf(ha3, add(ha3, J.R, 0.33)) : 0;
-    // a free hand that lies on the face of the racket is seen in front of it
-    const over = s > 0 && !farR && o.racket !== false && (() => {
-      const q = add(J.haR, J.R, 0.34), f = p2(q), l = hypot(f[0] - Hn[0], f[1] - Hn[1]), n = dir(J.n), d = dir(sub(ha3, q)), out = (d.x * n.x + d.y * n.y + d.z * n.z) * (n.z < 0 ? -1 : 1);
-      return (l < 44 && d.z > -0.01) || (l < 62 && out > 0.02 && abs(n.z) > 0.5);
-    })();
-    if (over) zF = max(zF, zRack + 0.002);
+    // The free arm at the racket: the racket's plane decides. What is on the viewer's side of it is seen in front, the rest behind; an arm that
+    // reaches round the edge is cut where it goes through the plane, so nothing jumps while he turns.
+    let over = false, split = 0;
+    if (s > 0 && !farR && J.grip <= 0.5 && o.racket !== false) {
+      const q = add(J.haR, J.R, 0.34), f = p2(q), n = dir(J.n), v = n.z < 0 ? -1 : 1, side = (w: V3): number => { const t = sub(w, q); return (t[0] * J.n[0] + t[1] * J.n[1] + t[2] * J.n[2]) * v; };
+      const tip = add(ha3, sub(ha3, wr), 0.8), dE = side(el), dH = side(tip), near = min(...[0, 0.33, 0.66, 1].map((u) => { const g = mid(E, p2(tip), u); return hypot(g[0] - f[0], g[1] - f[1]); })) < 46;
+      if (near) {
+        over = dH > 0;
+        if (over && dE < 0) split = clamp(dE / (dE - dH), 0, 1);
+        if (over) zF = max(zF, zRk + 0.002);
+        else zF = min(zF, zRk - 0.002);
+        atRacket = true;
+      }
+    }
     // the near arm goes behind him only when it reaches well past him, and a straight one is not cut at the elbow for a little
     const farU = deep(sh, el) < hips - 0.05, gap = deep(sh) > deep(J.chest) + 0.02 ? 0.17 : 0.05, bent = folded(S, E, Wp), reach = bent || farU ? gap : max(gap, 0.12);
     const far: boolean = s > 0 && J.grip > 0.5 ? farR : deep(el, wr) < hips - reach && deep(ha3) < hips - reach;
     if (s < 0) farR = far;
-    const foreFront = zF >= zU - 0.02, one = !bent && !over && (zU > zC) === (zF > zC) && (!far || farU), upper = [...bare, ...cuff];
+    const foreFront = zF >= zU - 0.02, one = !bent && !atRacket && (zU > zC) === (zF > zC) && (!far || farU), upper = [...bare, ...cuff];
     if (one) { put(far ? under(sh, el, wr) : foreFront ? zU : min(zU, zF), [...jointed(dU, dF, sk), shade(uc, ur, skd), shade(fc, frd, skd), ...cuff, ...(zU > zC ? [seam] : [])]); fore.length = 0; } else put(zU, [...upper, ...(zU > zC ? [seam] : []), ...(foreFront ? [] : [ePatch])]);
     const lowerArm = one ? [] : foreFront ? [...fore, ePatch] : fore;
     // the racket hangs with the hand: in front of it or behind it, never sorted away from it by the body alone
@@ -299,7 +308,16 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
       if (rack.length && rFar) put(zR >= dir(ha3).z ? zA + 0.002 : zA - 0.002, [...rack, ...hand]);
       else if (rack.length) put(zRack, [...rack, ...hand]);
       else put(zA + (over || J.grip > 0.5 ? 0.02 : 0.002), hand);
-    } else if (rack.length) { const inFront = (zR + dir(ha3).z) / 2; put(abs(inFront - zC) < 0.03 ? zC + 0.031 : inFront + 0.02, [...rack, ...handOps]); put(zF, lowerArm); }
+    } else if (rack.length) { const inFront = (zR + dir(ha3).z) / 2; zRk = abs(inFront - zC) < 0.03 ? zC + 0.031 : inFront + 0.02; put(zRk, [...rack, ...handOps]); put(zF, lowerArm); }
+    else if (atRacket) {
+      if (split > 0) {
+        // the part behind the racket first, then the same arm once more, only from where it comes round
+        const a = p2(el), b = p2(ha3), l = hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, c = mid(a, b, min(split * 1.1, 1)), w = 90;
+        const cut = `M${r1(c[0] - uy * w)} ${r1(c[1] + ux * w)}L${r1(c[0] + uy * w)} ${r1(c[1] - ux * w)}L${r1(c[0] + uy * w + ux * w)} ${r1(c[1] - ux * w + uy * w)}L${r1(c[0] - uy * w + ux * w)} ${r1(c[1] + ux * w + uy * w)}Z`;
+        put(min(zOf(el, wr) + 0.05, zRk - 0.002), [...lowerArm, ...hand]);
+        put(zF, [{ k: 'g', m: [1, 0, 0, 1, 0, 0], clip: cut, ops: [...lowerArm, ...hand] }]);
+      } else put(zF, [...lowerArm, ...hand]);
+    }
     else { put(zF, lowerArm); put(max(zH, (zF + dir(ha3).z) / 2 + 0.006 + (J.grip > 0.5 ? 0.08 : 0)), handOps); }
   }
 

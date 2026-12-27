@@ -23,8 +23,10 @@ export interface ReplayHost<F extends string = string> {
   showBall: (b: { x: number; z: number; h: number }, trail: boolean) => void;
   /** Moves the drawn ball (and the newest end of its trail) to a point of the picture. */
   nudgeBall: (x: number, y: number) => void;
+  /** At the blow the ball is on the far side of the hero's racket: from here on he covers it. */
+  ballBehind: () => void;
   ballAt: () => { x: number; y: number };
-  /** The middle of the hero's racket in the picture. */
+  /** Where the ball meets the hero's racket in the picture. */
   racketAt: () => { x: number; y: number };
   /** The hero's ball comes down there. */
   landed: (p: { x: number; y: number; scale: number }) => void;
@@ -162,6 +164,7 @@ export class Replay<F extends string = string> {
       const at = this.host.ballAt();
       const to = this.host.racketAt();
       this.host.nudgeBall(lerp(at.x, to.x, e), lerp(at.y, to.y, e));
+      if (dt >= 0 || e > 0.35) this.host.ballBehind();
     }
     if (!r.hit && r.t >= r.info.hitAt) {
       r.hit = true;

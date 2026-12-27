@@ -32,7 +32,7 @@ function closedBubble(scene: Phaser.Scene, tabX: number, y: number): void {
   for (const t of [head, sub]) t.setX(left + w / 2).setScale(Math.min(1, (w - 24) / t.width));
   const c = (shown = scene.add.container(tabX, y, [g, head, sub]).setDepth(9500).setScale(0.6).setAlpha(0));
   scene.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 170, ease: 'Back.easeOut' });
-  scene.tweens.add({ targets: c, alpha: 0, delay: 3200, duration: 260, onComplete: () => c.destroy() });
+  scene.tweens.add({ targets: c, alpha: 0, delay: 1800, duration: 200, onComplete: () => c.destroy() });
 }
 
 /** The two halves of the shop: packs and boosts for coins, looks from the store. While the packs are closed a bubble under their tab says why. */

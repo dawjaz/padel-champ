@@ -27,7 +27,7 @@ import { CLIPS } from '../art/human/clips';
 import { Motion } from '../art/human/motion';
 import { celeClipOf, trailOf, type CeleClip } from '../career/wardrobe';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { audioLeadMs, crowdOoh, crowdSound, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdSound, crowdWave, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -88,6 +88,7 @@ const HUMAN_SIDE: SideIndex = 0;
 let HUMAN_IDX = 0;
 /** Pauses in milliseconds: relaxed, like the rallies at a real tournament. */
 const CPU_DELAY = 28;
+const RIBBON_DEPTH = 4980;
 /** Pixels per figure unit of a player's own picture: near pair, far pair (smaller on the screen). */
 const RIG_UNIT_NEAR = 0.55;
 const RIG_UNIT_FAR = 0.42;
@@ -400,6 +401,7 @@ export class MatchScene extends Phaser.Scene {
     this.coastRunning = false;
     this.coastTween = null;
     this.crowdFor = null;
+    this.cheerFor = null;
     this.powerStyle = null;
     this.lastSaid = '';
     this.serveSpots = {};
@@ -422,7 +424,7 @@ export class MatchScene extends Phaser.Scene {
     this.ring = this.add.image(0, 0, RING_KEY).setDepth(1).setVisible(false);
     this.createViews();
     this.redrawBall = ensureBallTextures(this).redrawBall;
-    this.ribbon = this.add.graphics().setDepth(4980).setBlendMode(Phaser.BlendModes.ADD);
+    this.ribbon = this.add.graphics().setDepth(RIBBON_DEPTH).setBlendMode(Phaser.BlendModes.ADD);
     this.ballGlow = this.add.image(0, 0, GLOW_KEY).setDepth(4999).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8).setVisible(false);
     // Hidden until the first serve puts it down: before that it would show at its full texture size in the corner (coin toss).
     this.ball = this.add.image(0, 0, BALL_KEY).setDepth(5000).setVisible(false);
@@ -836,6 +838,12 @@ export class MatchScene extends Phaser.Scene {
     this.setBall(pos.x + dx, pos.z + dz, this.ballH, false);
   }
 
+  private ballDepth(d: number): void {
+    this.ball.setDepth(d);
+    this.ballGlow.setDepth(d - 0.1);
+    this.ribbon.setDepth(d - 0.2);
+  }
+
   /** Diameter of the ball in the picture: a few times the real one, or it would be lost on a phone. A replay comes close with the camera, so there it can be nearer to life. */
   private ballSize(scale: number): number {
     return this.replay?.playing ? Math.max(3.6, scale * 0.19) : Math.max(8, scale * 0.29);
@@ -1195,11 +1203,12 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** The middle of a player's racket on the court's picture, as he is drawn now. */
-  private racketPoint(id: string): { x: number; y: number } {
+  private racketPoint(id: string, rim = false): { x: number; y: number } {
     const v = this.views[id];
+    const at = rim ? v.painter.rim : v.painter.face;
     const p = project(this.pos[id].x, this.pos[id].z);
     const k = (p.scale * PLAYER_HEIGHT_M) / (FIG.feet - FIG.top);
-    return { x: p.x + (v.painter.face[0] - FIG.cx) * k, y: p.y - v.lift - (FIG.feet + 2 - v.painter.face[1]) * k };
+    return { x: p.x + (at[0] - FIG.cx) * k, y: p.y - v.lift - (FIG.feet + 2 - at[1]) * k };
   }
 
   /** Before a big point: the light goes down, the words, one long breath of the hall. */
@@ -1241,7 +1250,12 @@ export class MatchScene extends Phaser.Scene {
         cut = !live;
         if (!live) this.closeUpPicture(null);
       },
-      showBall: (b, trail) => this.setBall(b.x, b.z, b.h, trail),
+      showBall: (b, trail) => {
+        this.setBall(b.x, b.z, b.h, trail);
+        // from close up everything covers what stands behind it, the ball too
+        this.ballDepth(project(b.x, b.z).y + 0.5);
+      },
+      ballBehind: () => this.ballDepth(Math.min(this.ball.depth, this.views[this.heroId].sprite.depth - 0.5)),
       nudgeBall: (x, y) => {
         this.ball.setPosition(x, y);
         this.ballGlow.setPosition(x, y);
@@ -1249,7 +1263,7 @@ export class MatchScene extends Phaser.Scene {
         if (end) Object.assign(end, { x, y });
       },
       ballAt: () => ({ x: this.ball.x, y: this.ball.y }),
-      racketAt: () => this.racketPoint(this.heroId),
+      racketAt: () => this.racketPoint(this.heroId, true),
       landed: (p) => { if (this.ownTrail) this.trailPainter.land(this, p); },
     });
     this.closeUpPicture = (id) => {
@@ -1288,6 +1302,7 @@ export class MatchScene extends Phaser.Scene {
     const started = this.replay.start(info, () => {
       this.trail = [];
       this.drawTrail();
+      this.ribbon.setDepth(RIBBON_DEPTH);
       this.cam = { ...this.cam, zoom: this.calm ? 1 : 1.25, pan: 0, y: 0, punch: 0 };
       this.say(was);
       for (const v of Object.values(this.views)) v.lastFeet = null;
@@ -1573,6 +1588,7 @@ export class MatchScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     this.stepStandStill(delta);
     this.stepCele(delta);
+    this.stepCheer(delta);
     if (this.replay.playing) this.replay.step(delta);
     if (!this.replay.playing) {
       this.stepBodies(time / 1000, delta / 1000);
@@ -2433,6 +2449,7 @@ export class MatchScene extends Phaser.Scene {
   /** Sets up one point: players walk to their serving positions, then the server's turn starts. */
   private startServe(receiverChoice?: number): void {
     this.pointLive = false;
+    this.cheerFor = null;
     this.startBigPoint();
     const pointsPlayed = pointsInGame(this.matchScore);
     const idx = this.serverIdx[this.server];
@@ -3997,6 +4014,18 @@ export class MatchScene extends Phaser.Scene {
     else if (id.startsWith('bajada')) w.bajada++;
   }
 
+  /** The stands go on while the winner is shown again, celebrates or stands in the confetti. */
+  private stepCheer(delta: number): void {
+    if (!this.cheerFor || (!this.replay.playing && !this.cele && !this.over)) return;
+    if ((this.cheerIn -= delta) > 0) return;
+    this.cheerIn = 1500;
+    crowdWave(this.cheerFor === 'match' ? 0.5 : this.cheerFor === 'game' ? 0.28 : 0.12);
+    // (no camera flashes over and over: `rally`)
+    this.crowdCheer(this.cheerFor === 'match' ? 'match' : 'rally', true);
+  }
+  private cheerFor: 'point' | 'game' | 'match' | null = null;
+  private cheerIn = 0;
+
   /** Applause and the cheering stands for the point just decided (the score itself changes later, in endPoint). */
   private pointCrowd(winner: SideIndex, hits: number): void {
     if (this.over) return;
@@ -4005,6 +4034,8 @@ export class MatchScene extends Phaser.Scene {
     const showy = this.showyWinner && moment !== 'match';
     this.showyWinner = false;
     crowdSound(showy ? 'showy' : moment);
+    this.cheerFor = winner !== HUMAN_SIDE ? null : moment === 'match' || moment === 'game' ? moment : 'point';
+    this.cheerIn = moment === 'match' ? 1900 : 1500;
     this.mood.excite(moment === 'match' ? 1 : moment === 'game' || showy ? 0.8 : 0.5);
     // The stands cheer like after a game for a point won straight away by a special shot or a Por Tres / Por Cuatro.
     this.crowdCheer(showy && moment !== 'game' ? 'game' : moment, winner === HUMAN_SIDE);

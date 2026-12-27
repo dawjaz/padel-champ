@@ -7,7 +7,7 @@ import '@fontsource/nunito/latin-ext-700.css';
 const KEY = 'padel-champ-26:save';
 const MINE = 'portres-test:my-save';
 /** Every round has its own verdicts. */
-const STATE = 'portres-test:1.1-r2';
+const STATE = 'portres-test:1.1-r3';
 const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };
@@ -28,9 +28,10 @@ const keep = (): void => write(STATE, JSON.stringify(state));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
-  const [{ game }, { GROUPS, RETEST, APP_ONLY, stopAll }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
+  const [{ game }, { GROUPS: ROUND1, ROUND2, RETEST, APP_ONLY, stopAll }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
     import('../main'), import('./tests'), import('./stage'), import('../share'), import('../save'), import('../save'),
   ]);
+  const GROUPS = [...ROUND2, ...ROUND1];
   type Test = (typeof GROUPS)[number]['tests'][number];
   const all = RETEST.flatMap((g) => g.tests);
   const first = GROUPS.flatMap((g) => g.tests);
