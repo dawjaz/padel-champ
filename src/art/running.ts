@@ -17,9 +17,9 @@ export const SHORT_RUN_M = 1.7;
 /** Who covers the court never turns further from the ball than this (about 77 degrees). */
 export const OPEN_TO_BALL = 1.35;
 /** So far he turns the body to the ball while he waits or adjusts his place. */
-export const WAIT_TURN = 0.55;
+export const WAIT_TURN = 0.35;
 /** The most he turns away from the net to keep an eye on a ball behind him. */
-export const SIDEWAYS = 1.7;
+export const SIDEWAYS = 0.5;
 const RUN_CYCLE_M = 1.7;
 const SHUFFLE_CYCLE_M = 0.9;
 
@@ -40,29 +40,36 @@ export interface Run {
   now?: number;
 }
 
-/** The furthest he looks round, neck and shoulders together (about 106 degrees), and how high and how low. */
-export const LOOK_ROUND = 1.85;
-const LOOK_UP = 0.95;
-const LOOK_DOWN = -0.55;
+/** What a player really does with his head: the eyes do the first part, the head follows a little, and he keeps the court in front of him. */
+const EYES = 0.28;
+const FOLLOW = 0.7;
+/** The most he turns the head from the body: while he waits, while he runs, and with the ball at his racket (he looks forward over it). */
+export const NECK = { wait: 0.6, run: 0.95, near: 0.32 } as const;
+const NEAR_M = 2.2;
+const LOOK_UP = 0.7;
+const LOOK_DOWN = -0.3;
 const EYES_M = 1.6;
 
-/** Where the ball is from his eyes: which way (as the other angles here) and how high (0: level, positive: up). */
-export interface Gaze { yaw: number; up: number }
-export const gazeAt = (dx: number, dz: number, h: number): Gaze => ({ yaw: yawTo(dx, dz), up: clamp(atan2(h - EYES_M, max(0.7, hypot(dx, dz))), LOOK_DOWN, LOOK_UP) });
-
-/** How far he turns the head from the body (`yaw`) to look there. `was`: how far it is turned now; behind his back he stays with the shoulder he looks over. */
-export function neckTurn(yaw: number, to: number, was = 0): number {
-  const d = wrap(to - yaw);
-  return abs(d) > 2.3 && abs(was) > 0.3 && was * d < 0 ? (was > 0 ? LOOK_ROUND : -LOOK_ROUND) : clamp(d, -LOOK_ROUND, LOOK_ROUND);
+/** Where the ball is from his eyes: which way (as the other angles here), how high (0: level, positive: up) and how far (metres). */
+export interface Gaze { yaw: number; up: number; far: number }
+export function gazeAt(dx: number, dz: number, h: number): Gaze {
+  const far = hypot(dx, dz), up = atan2(h - EYES_M, max(0.9, far));
+  return { yaw: yawTo(dx, dz), up: clamp((abs(up) < 0.12 ? 0 : up - Math.sign(up) * 0.12) * 0.85, LOOK_DOWN, LOOK_UP), far };
 }
 
-/** Puts the look into a pose: the neck, and the shoulders for the last part of it (not in a stroke: they have work to do). `w`: how much of it (0..1). */
-export function lookInto(p: Pose, turn: number, up: number, w: number, shoulders: boolean): Pose {
-  const more = shoulders ? clamp(abs(turn) - 0.9, 0, 0.5) * (turn > 0 ? 1 : -1) * w : 0, cy = p.cy + more, hy = clamp(turn - cy, -1.5, 1.5) + cy * 0.2, hp = -up - p.cp * 0.55;
-  return { ...p, cy, hy: p.hy + (hy - p.hy) * w, hp: p.hp + (hp - p.hp) * w };
+/** How far he turns the head from the body (`yaw`) for a ball over there. `was`: how far it is turned now; for a ball behind his back he stays with the shoulder he looks over. */
+export function neckTurn(yaw: number, g: { yaw: number; far: number }, running: boolean, was = 0): number {
+  const d = wrap(g.yaw - yaw), s = abs(d) > 2.3 && abs(was) > 0.2 ? Math.sign(was) : Math.sign(d);
+  return s * min(g.far < NEAR_M ? NECK.near : running ? NECK.run : NECK.wait, max(0, abs(d) - EYES) * FOLLOW);
 }
 
-/** Which way a player who waits is turned: to the net, opened a little to the ball; for a ball behind him he turns sideways, as far as the head needs to see it. */
+/** Puts the look into a pose. `w`: how much of it (0..1). */
+export function lookInto(p: Pose, turn: number, up: number, w: number): Pose {
+  const hy = clamp(turn - p.cy, -1.2, 1.2) + p.cy * 0.2, hp = -up - p.cp * 0.55;
+  return { ...p, hy: p.hy + (hy - p.hy) * w, hp: p.hp + (hp - p.hp) * w };
+}
+
+/** Which way a player who waits is turned: to the net, opened a little to the ball; for a ball behind him he turns a little further. */
 export function waitYaw(side: SideIndex, ballX: number, ballZ: number, now = netYaw(side)): number {
   const net = netYaw(side);
   if (hypot(ballX, ballZ) < 1.2) return net;
@@ -78,7 +85,7 @@ export function runYaw(r: Run): number {
   if (r.chasing) {
     if (dist < SHORT_RUN_M || (r.hits && r.t > 0.8)) return netYaw(r.side);
     // the ball is still behind him: a little sideways, so that he can look over his shoulder for it
-    const off = wrap(yawTo(r.ballX, r.ballZ) - way), lean = clamp(abs(off) - 1.6, 0, 0.6), is = wrap((r.now ?? netYaw(r.side)) - way);
+    const off = wrap(yawTo(r.ballX, r.ballZ) - way), lean = clamp(abs(off) - 1.6, 0, 0.35), is = wrap((r.now ?? netYaw(r.side)) - way);
     return way + (abs(off) > 2.5 && abs(is) > 0.1 ? Math.sign(is) : Math.sign(off)) * lean;
   }
   if (dist < SHORT_RUN_M || r.t > 0.86) return waitYaw(r.side, r.ballX, r.ballZ, r.now);

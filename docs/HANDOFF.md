@@ -6,6 +6,11 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 - `npm run build:testpage` writes `dist-test/` (`testpage.html`, `src/testhub`): the whole game under a list of 89 things to check, each started with one touch in a prepared state (match point, last round of a Club Cup, every cutscene, ceremony and screen), with a verdict, notes and a report to copy. Tests use made-up players; the tester's own career is kept in `portres-test:my-save` meanwhile. New thing to test: one entry in `src/testhub/tests.ts`.
 - Published as a private page for the owner ("PorTres 1.1 test"); not in the website or app builds. The frame allows neither sharing nor downloads, so `shareStandIn` (`src/share.ts`) shows the picture instead.
 
+## v0.309 (27.12.2026), branch `release/1.1`: calm heads, the training ball at the racket
+- The owner did not like the heads of v0.308 (full profiles at the net, staring at a ball in one's own hand). **Rule now: the eyes do the first 16 degrees, the head 70% of the rest**, at most 34 degrees while he waits, 54 in a run, 18 with the ball within 2.2 m (`NECK`, `neckTurn`); up at most 40 degrees; slower. While waiting the body opens to the ball by 20 degrees at most, 29 for a ball behind him. A test keeps a waiting player from ever showing his profile.
+- The drawing has a view between the back of the head and the profile: hair slides, cheek and ear show (`back34` in `headOps`).
+- **Practice court**: the ball was put on the player's own spot. `ballToHand` puts it where he plays it from, with the stance of a rally (forehand, backhand by the side glass, volley, overhead).
+
 ## v0.308 (27.12.2026), branch `release/1.1`: eyes on the ball
 - The look is no longer a part of the pose: `gazeAt` (running.ts) gives the way and the height of the ball from a player's eyes, `Painter` turns the head there (`neck`, `up`, eased) and `lookInto` puts it into whatever pose he is in: running, waiting, in a stroke, in a replay (the frames record it), in the camp (`CampHero.watch`). Only reactions after a point and celebrations keep their own heads.
 - A ball behind him: neck and shoulders together 106 degrees, over the shoulder he already looks over; who runs away from the ball opens the body to it by up to 35 degrees.

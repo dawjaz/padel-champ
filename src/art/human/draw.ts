@@ -51,7 +51,7 @@ const mid = (a: P2, b: P2, t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (
 function headOps(L: ToonLook, a: number, o: DrawOpts, raised = 0): { behind: Op[]; ops: Op[] } {
   const sk = L.skin, skd = shadeHex(sk, 0.8), hd = shadeHex(L.hair, 0.62), hh = shadeHex(L.hair, 1.7, 0.9), OL = OUTLINE;
   const shp = (d: string, fill: string, sw = 2.6): PathOp => pth(d, { fill, stroke: OL, sw });
-  const behind: Op[] = [], h: Op[] = [], mood = o.mood ?? 'smile', st = L.style, s = sin(a), away = abs(a) > 2.05;
+  const behind: Op[] = [], h: Op[] = [], mood = o.mood ?? 'smile', st = L.style, s = sin(a), away = abs(a) > 1.85;
   const AFRO = 'M100 -6 C 142 -6 158 30 152 60 C 148 84 128 92 100 92 C 72 92 52 84 48 60 C 42 30 58 -6 100 -6 Z';
   const BUN = 'M100 -2 C 112 -2, 120 6, 120 14 C 120 24, 110 28, 100 28 C 90 28, 80 24, 80 14 C 80 6, 88 -2, 100 -2 Z';
   if (abs(a) > 0.98 && !away) {
@@ -83,7 +83,9 @@ function headOps(L: ToonLook, a: number, o: DrawOpts, raised = 0): { behind: Op[
     if (st === 'afro') behind.push(shp(AFRO, L.hair));
     if (st === 'ponytail') behind.push(shp('M126 36 C 156 36 168 70 160 112 C 154 124 146 120 148 108 C 150 84 140 62 124 56 Z', L.hair));
   }
-  ear(68 + f * 0.25, s > 0 ? 1 : e, -1); ear(132 + f * 0.25, s < 0 ? 1 : e, 1);
+  // from behind with the head turned: the hair slides back, the cheek shows on one side and the ear on that side comes round
+  const back34 = away && abs(s) > 0.28, slide = away ? -s * 8 : 0;
+  if (!back34) { ear(68 + f * 0.25, s > 0 ? 1 : e, -1); ear(132 + f * 0.25, s < 0 ? 1 : e, 1); }
   // the jaw: broader cheeks, a chin instead of a point
   const c = f * 0.35;
   h.push(shp(`M68 44 C 68 21, 132 21, 132 44 C 132 60, ${r1(129 + c)} 74, ${r1(119 + c)} 85 C ${r1(113 + c)} 91, ${r1(107 + c)} 94, ${r1(100 + c)} 94 C ${r1(93 + c)} 94, ${r1(87 + c)} 91, ${r1(81 + c)} 85 C ${r1(71 + c)} 74, 68 60, 68 44 Z`, sk));
@@ -117,10 +119,13 @@ function headOps(L: ToonLook, a: number, o: DrawOpts, raised = 0): { behind: Op[
     if (st === 'bun') h.push(shp(BUN, L.hair), pth('M90 8 C 96 3, 104 3, 110 8', { stroke: hh, sw: 3, cap: 'round', a: 0.7 }));
     if (st === 'afro') h.push(shp('M68 48 C 64 24, 82 14, 100 14 C 118 14, 136 24, 132 48 C 128 40, 120 34, 110 34 C 100 38, 90 38, 80 34 C 74 38, 70 44, 68 48 Z', L.hair), pth('M72 22 C 84 8, 112 8, 128 22', { stroke: hh, sw: 4, cap: 'round', a: 0.6 }));
   } else {
+    const to = h.length;
     if (st === 'afro') h.push(shp(AFRO, L.hair));
     else if (st !== 'bald') h.push(shp('M66 52 C 62 14, 138 14, 134 52 C 133 66, 126 77, 116 80 C 106 82, 94 82, 84 80 C 74 77, 67 66, 66 52 Z', L.hair), pth('M78 40 C 86 30, 106 28, 118 34', { stroke: hh, sw: 4, cap: 'round', a: 0.6 }));
     if (st === 'bun') h.push(shp(BUN, L.hair));
     if (st === 'ponytail') h.push(shp('M92 58 C 108 58 116 70 114 94 C 112 124 104 130 98 128 C 92 124 94 100 92 86 C 90 72 90 64 92 58 Z', L.hair));
+    if (slide) h.push({ k: 'g', m: translate(slide, 0), ops: h.splice(to) });
+    if (back34 && st !== 'afro' && st !== 'long') ear(s > 0 ? 132 - s * 20 : 68 - s * 20, 1, Math.sign(s));
   }
   if (st === 'bald') h.push(pth(ellipsePath(88, 40, 9, 3.4), { fill: '#ffffff', a: 0.35, m: rotateAbout(-20, 88, 40) }));
   const brow = away ? 0 : -lifted * 11, onBrow = (...ops: Op[]): void => { h.push(brow ? { k: 'g', m: translate(0, brow), ops } : ops[0], ...(brow ? [] : ops.slice(1))); };
@@ -223,7 +228,7 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
 
   // ---- head
   const la = o.yaw + atan2(J.mH[2][0], J.mH[2][2]); let ha = la; while (ha > PI) ha -= 2 * PI; while (ha < -PI) ha += 2 * PI;
-  const upv = dir(J.mH[1]), roll = atan2(upv.x, -upv.y), raised = Math.asin(clamp(J.mH[2][1], -1, 1)), nod = raised * -cos(ha) * (abs(ha) > 2.05 ? 1.7 : 1), h = headOps(L, ha, o, raised), k = 0.96;
+  const upv = dir(J.mH[1]), roll = atan2(upv.x, -upv.y), raised = Math.asin(clamp(J.mH[2][1], -1, 1)), nod = raised * -cos(ha) * (abs(ha) > 1.85 ? 1.7 : 1), h = headOps(L, ha, o, raised), k = 0.96;
   const c = cos(roll) * k, q = sin(roll) * k, base: P2 = [HD[0] + sin(ha) * 4, HD[1] + 5 + nod * 9];
   const mh: Mat = [c, q, -q, c, base[0] - (100 * c - 96 * q), base[1] - (100 * q + 96 * c)];
   if (h.behind.length) put(zC - 0.09, [{ k: 'g', m: mh, ops: h.behind }]);

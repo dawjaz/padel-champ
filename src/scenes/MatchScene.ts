@@ -830,6 +830,26 @@ export class MatchScene extends Phaser.Scene {
     this.redrawOverlay();
   }
 
+  /**
+   * Puts the ball where he plays it from, as at the end of a run in a rally: beside him at arm's length (his forehand; towards the glass when the
+   * practice says so), a high one over his racket shoulder, and he is set for the stroke.
+   */
+  private ballToHand(id: string): void {
+    const side = this.views[id].side;
+    const p = this.pos[id];
+    const forehand = side === 0 ? 1 : -1;
+    const toward = this.practice && this.pr.atWall ? Math.sign(p.x) || forehand : forehand;
+    const stance = chooseStance(side, p.x, p.x + toward, this.ballH);
+    const back = this.practice && this.pr.glass && stance !== 'smash' ? REBOUND_BEHIND_BALL : 0;
+    const spot = standingSpot(side, stance, { x: 0, z: 10 }, back);
+    const net = this.point?.formation[side] === 'net';
+    const set: Stance = stance !== 'smash' && net ? (stance === 'bh' ? 'bhv' : 'fhv') : stance;
+    this.stance[id] = set;
+    this.hitHeight[id] = this.ballH;
+    this.setBall(p.x - spot.x, p.z - (spot.z - 10), this.ballH, false);
+    this.setPose(id, poseOf(set, 'Prep'));
+  }
+
   /** The ball of a serve is held in the server's free hand: in front of the body (towards the net) and on the side of that hand, at waist height. */
   private putServeBall(serverId: string, side: SideIndex): void {
     const pos = this.pos[serverId];
@@ -1104,7 +1124,7 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     if (this.cele && id === this.heroId) return v.painter.live(this.cele.motion, this.wantYaw(v), this.time.now);
     const swing = this.time.now < v.busyUntil;
-    return v.painter.paint(v.rig.pose, this.wantYaw(v), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id, gaze: this.gazeOf(id) });
+    return v.painter.paint(v.rig.pose, this.wantYaw(v), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id, gaze: this.gazeOf(id), running: v.rig.driving() });
   }
 
   /** Moves every rig on and draws the pictures that changed, within a budget of milliseconds per frame (the rest wait a frame, in turn). */
@@ -1250,7 +1270,7 @@ export class MatchScene extends Phaser.Scene {
           v.look = f.look;
           const yaw = this.wantYaw(v);
           if (live && cut) v.painter.turnAt(yaw);
-          if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId, gaze: f.gaze });
+          if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId, gaze: f.gaze, running: f.turn !== null });
           this.placeView(id);
           v.label.setVisible(false);
           v.bar.setVisible(false);
@@ -2080,7 +2100,7 @@ export class MatchScene extends Phaser.Scene {
         this.stopCoast();
         const holder = TEAMS[st.holder][st.hitterIdx];
         this.ballH = attack ? ARRIVAL_HEIGHT[this.pr.ball] : HIT_HEIGHT_M;
-        this.setBall(this.pos[holder.id].x, this.pos[holder.id].z, this.ballH, false);
+        this.ballToHand(holder.id);
         this.showPracticeButtons();
       };
       place();
@@ -2121,7 +2141,7 @@ export class MatchScene extends Phaser.Scene {
         this.stopCoast();
         const hero = TEAMS[HUMAN_SIDE][HUMAN_IDX];
         this.ballH = ARRIVAL_HEIGHT[st.ball.height];
-        this.setBall(this.pos[hero.id].x, this.pos[hero.id].z, this.ballH, false);
+        this.ballToHand(hero.id);
         this.setActive(hero.id);
         this.showCourtShots();
       };
@@ -2239,7 +2259,7 @@ export class MatchScene extends Phaser.Scene {
         this.stopCoast();
         const hitter = TEAMS[1][hitterIdx];
         this.ballH = ARRIVAL_HEIGHT.high;
-        this.setBall(this.pos[hitter.id].x, this.pos[hitter.id].z, this.ballH, false);
+        this.ballToHand(hitter.id);
         // Only a ball he can really get to: if the runner could not reach this one, the opponents smash another one.
         const seed = Math.floor(Math.random() * 1e9);
         const f = this.buildStepFlight(r.step, seed, this.ballH).flight;
@@ -2373,7 +2393,7 @@ export class MatchScene extends Phaser.Scene {
         this.point = st;
         const hitter = TEAMS[1][hitterIdx];
         this.ballH = HIT_HEIGHT_M;
-        this.setBall(this.pos[hitter.id].x, this.pos[hitter.id].z, this.ballH, false);
+        this.ballToHand(hitter.id);
         this.playStep(r.step, r.state);
         return;
       }
@@ -3767,7 +3787,7 @@ export class MatchScene extends Phaser.Scene {
         onComplete: () => {
           this.point = state;
           this.ballH = to.h;
-          this.setBall(this.pos[recv.id].x, this.pos[recv.id].z, this.ballH, false);
+          this.ballToHand(recv.id);
           this.hitTurn();
         },
       });

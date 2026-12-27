@@ -41,6 +41,8 @@ export interface PaintOpts {
   mood?: Mood;
   /** Where he looks (the ball); null or nothing: as the pose says. */
   gaze?: Gaze | null;
+  /** He is running: the head turns further than when he waits. */
+  running?: boolean;
   /** Small on the screen: details nobody can see are left out. */
   small?: boolean;
 }
@@ -116,9 +118,9 @@ export class Painter {
     const mood = spec.mood === 'sad' ? 'sad' : (o.mood ?? 'smile');
     // the look first: it may need a new picture by itself
     const g = o.gaze ?? null;
-    const f = this.cut ? 1 : 1 - Math.exp(-Math.max(0, Math.min(60, now - this.at)) * 0.014);
+    const f = this.cut ? 1 : 1 - Math.exp(-Math.max(0, Math.min(60, now - this.at)) * 0.008);
     this.cut = false;
-    const neck = g ? neckTurn(this.yaw, g.yaw, this.neck) : this.neck;
+    const neck = g ? neckTurn(this.yaw, g, o.running ?? false, this.neck) : this.neck;
     const up = g ? g.up : this.up;
     const looks = g ? 1 : 0;
     const moving = Math.abs(neck - this.neck) > 0.05 || Math.abs(up - this.up) > 0.05 || Math.abs(looks - this.looks) > 0.05;
@@ -135,7 +137,7 @@ export class Painter {
     this.drawn = sig;
     this.yaw = turning ? this.yaw + Math.max(-STEP, Math.min(STEP, d * (1 - Math.exp(-dt * TURN)))) : want;
     const p = toPose(spec);
-    const J = solve(this.looks > 0.02 ? lookInto(p, this.neck, this.up, this.looks, !o.swing) : p, { female: this.look.female });
+    const J = solve(this.looks > 0.02 ? lookInto(p, this.neck, this.up, this.looks) : p, { female: this.look.female });
     const k = racketAt(J, this.yaw);
     this.face = k.face;
     this.rim = rimOf(k);

@@ -217,7 +217,7 @@ export class CampHero {
   private redraw(force: boolean): void {
     const now = this.scene.time.now;
     const swing = now < this.busyUntil;
-    this.painter.paint(this.rig.pose, this.turn ?? yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true, gaze: this.watch && gazeAt(this.watch.x - this.x, this.watch.z - this.z, this.watch.h) });
+    this.painter.paint(this.rig.pose, this.turn ?? yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true, running: this.turn !== null, gaze: this.watch && gazeAt(this.watch.x - this.x, this.watch.z - this.z, this.watch.h) });
   }
 
   /**

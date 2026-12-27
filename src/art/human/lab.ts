@@ -13,7 +13,7 @@ Object.assign(window, { sheet(list: Array<{ clip?: string; t?: number; pose?: st
   list.forEach((e, i) => {
     const cl = e.clip ? (C.CLIPS as any)[e.clip] : null; // eslint-disable-line
     const p0: Pose = cl ? along(cl.keys, e.t!) : e.run !== undefined ? toPose(runPose(e.yaw ?? 0, e.yaw ?? 0, e.run)) : e.spec ? toPose((POSES as any)[e.spec]) : (C as any)[e.pose!]; // eslint-disable-line
-    const p = e.turn !== undefined ? lookInto(p0, e.turn, e.up ?? 0, 1, true) : p0; let jump = 0; // eslint-disable-line
+    const p = e.turn !== undefined ? lookInto(p0, e.turn, e.up ?? 0, 1) : p0; let jump = 0; // eslint-disable-line
     for (const [a, d, h] of cl?.hops ?? []) { const u = (e.t! - a) / d; if (u > 0 && u < 1) jump = 4 * u * (1 - u) * h; }
     let mood: Mood = e.mood ?? 'smile'; for (const [a, m] of cl?.moods ?? []) if (e.t! >= a) mood = m;
     const L = e.who !== undefined ? lookOf((players as any).cpu[e.who].appearance) : lookOf(players.you[0].appearance as any); // eslint-disable-line

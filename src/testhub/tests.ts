@@ -379,7 +379,7 @@ export const ROUND4: Group[] = [
 
 /** The fifth round (v0.308). */
 const fifth = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r5-${id}`, name, look, run });
-export const RETEST: Group[] = [
+export const ROUND5: Group[] = [
   {
     id: 'r5eyes', name: 'Wzrok na piłce', note: 'Każdy gracz śledzi piłkę głową: na boki, w górę i w dół, także w biegu i przy uderzeniu.',
     tests: [
@@ -395,6 +395,27 @@ export const RETEST: Group[] = [
     id: 'r5side', name: 'Mogło się zmienić przy okazji',
     tests: [
       fifth('room4', 'Głowy w celebracjach wyglądają jak wcześniej, długie włosy z tyłu nie odklejają się od głowy. Sprawdź też kobietą.', 'Głowy w celebracjach', locker('cele', 'archer')),
+    ],
+  },
+];
+
+/** The sixth round (v0.309). */
+const sixth = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r6-${id}`, name, look, run });
+export const RETEST: Group[] = [
+  {
+    id: 'r6head', name: 'Spokojne głowy', note: 'Gracz patrzy głównie przed siebie, a za piłką rusza głową tylko trochę.',
+    tests: [
+      sixth('full', 'Gdy wybierasz uderzenie i piłka jest przy rakiecie, bohater patrzy w stronę siatki. Partnerka też pilnuje siatki i tylko lekko zerka na piłkę. Nikt nie odwraca się twarzą do Ciebie, kiedy stoi i czeka.', 'Głowy w meczu (cały szybki mecz)'),
+      sixth('mp', 'Zagraj kilka lobów. Głowy unoszą się za piłką, ale spokojnie i nie do końca.', 'Głowy przy lobach'),
+      sixth('replay', 'Łatwa piłka: wygraj punkt. Z bliska głowa bohatera przy uderzeniu wygląda naturalnie.', 'Głowa w powtórce'),
+      sixth('camp2', 'Bohater i rywal tak samo spokojni.', 'Obóz: Serve and return'),
+    ],
+  },
+  {
+    id: 'r6ball', name: 'Trening', note: 'Kort treningowy: zmieniaj sytuacje przyciskiem CHANGE.',
+    tests: [
+      sixth('perfect', 'W każdej sytuacji piłka jest przy rakiecie, a bohater jest już ustawiony do uderzenia. Przy lobach piłka jest nad nim, po odbiciu od bocznej szyby od strony szyby (backhand).', 'Piłka przy rakiecie na korcie treningowym'),
+      sixth('room5', 'To samo przy próbie z szatni.'),
     ],
   },
 ];
