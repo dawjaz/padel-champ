@@ -60,7 +60,7 @@ export class LooksScene extends Phaser.Scene {
       const x = 12 + i * 114;
       this.card(x, 246, 108, 130, id);
       const it = contentsOf(id)[0];
-      this.add.image(x + 54, 283, lookThumb(this, it, own)).setDisplaySize(82, 82);
+      this.add.image(x + 54, 287, lookThumb(this, it, own)).setDisplaySize(78, 78);
       themeText(this, x + 54, 336, it.name, { size: 13, font: 'display' });
       this.button(x + 54, 358, 92, 26, id, 13);
     });
