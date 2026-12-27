@@ -1,7 +1,7 @@
 // How a player turns and moves his legs while he runs. Pure, tested. Angles as in the drawing: 0 looks at the viewer, a quarter turn to the
 // right of the picture, a half turn away from the viewer; on the court x goes to the right and z towards the viewer.
 import type { SideIndex } from '../game/types';
-import type { V3 } from './human/skeleton';
+import type { Pose, V3 } from './human/skeleton';
 import { runFrame, RUN_FRAMES, shuffleFrame, SHUFFLE_FRAMES, type PoseSpec } from './toon/character';
 
 const { PI, abs, max, min, hypot, cos, atan2 } = Math;
@@ -40,8 +40,27 @@ export interface Run {
   now?: number;
 }
 
-/** The part of a turn that is left when the thing to look at is behind his back: nobody snaps from one shoulder to the other. */
-const fade = (d: number, most: number): number => { const far = 2.4; return (abs(d) > far ? (PI - abs(d)) / (PI - far) : 1) * clamp(d, -most, most); };
+/** The furthest he looks round, neck and shoulders together (about 106 degrees), and how high and how low. */
+export const LOOK_ROUND = 1.85;
+const LOOK_UP = 0.95;
+const LOOK_DOWN = -0.55;
+const EYES_M = 1.6;
+
+/** Where the ball is from his eyes: which way (as the other angles here) and how high (0: level, positive: up). */
+export interface Gaze { yaw: number; up: number }
+export const gazeAt = (dx: number, dz: number, h: number): Gaze => ({ yaw: yawTo(dx, dz), up: clamp(atan2(h - EYES_M, max(0.7, hypot(dx, dz))), LOOK_DOWN, LOOK_UP) });
+
+/** How far he turns the head from the body (`yaw`) to look there. `was`: how far it is turned now; behind his back he stays with the shoulder he looks over. */
+export function neckTurn(yaw: number, to: number, was = 0): number {
+  const d = wrap(to - yaw);
+  return abs(d) > 2.3 && abs(was) > 0.3 && was * d < 0 ? (was > 0 ? LOOK_ROUND : -LOOK_ROUND) : clamp(d, -LOOK_ROUND, LOOK_ROUND);
+}
+
+/** Puts the look into a pose: the neck, and the shoulders for the last part of it (not in a stroke: they have work to do). `w`: how much of it (0..1). */
+export function lookInto(p: Pose, turn: number, up: number, w: number, shoulders: boolean): Pose {
+  const more = shoulders ? clamp(abs(turn) - 0.9, 0, 0.5) * (turn > 0 ? 1 : -1) * w : 0, cy = p.cy + more, hy = clamp(turn - cy, -1.5, 1.5) + cy * 0.2, hp = -up - p.cp * 0.55;
+  return { ...p, cy, hy: p.hy + (hy - p.hy) * w, hp: p.hp + (hp - p.hp) * w };
+}
 
 /** Which way a player who waits is turned: to the net, opened a little to the ball; for a ball behind him he turns sideways, as far as the head needs to see it. */
 export function waitYaw(side: SideIndex, ballX: number, ballZ: number, now = netYaw(side)): number {
@@ -56,7 +75,12 @@ export function waitYaw(side: SideIndex, ballX: number, ballZ: number, now = net
 /** Which way a running player is turned. */
 export function runYaw(r: Run): number {
   const dist = hypot(r.dx, r.dz), way = yawTo(r.dx, r.dz);
-  if (r.chasing) return dist < SHORT_RUN_M || (r.hits && r.t > 0.8) ? netYaw(r.side) : way;
+  if (r.chasing) {
+    if (dist < SHORT_RUN_M || (r.hits && r.t > 0.8)) return netYaw(r.side);
+    // the ball is still behind him: a little sideways, so that he can look over his shoulder for it
+    const off = wrap(yawTo(r.ballX, r.ballZ) - way), lean = clamp(abs(off) - 1.6, 0, 0.6), is = wrap((r.now ?? netYaw(r.side)) - way);
+    return way + (abs(off) > 2.5 && abs(is) > 0.1 ? Math.sign(is) : Math.sign(off)) * lean;
+  }
   if (dist < SHORT_RUN_M || r.t > 0.86) return waitYaw(r.side, r.ballX, r.ballZ, r.now);
   if (hypot(r.ballX, r.ballZ) < 1.2) return netYaw(r.side);
   // the way he runs, but never with his back to the ball: then as far as he can still see it, on the side that is nearer to his way, to the
@@ -68,23 +92,19 @@ export function runYaw(r: Run): number {
   return cost(a) < cost(b) ? a : b;
 }
 
-/** How far he turns the head from the body to see the ball. */
-export const headTurn = (yaw: number, ballX: number, ballZ: number): number => fade(wrap(yawTo(ballX, ballZ) - yaw), 1.2);
-
 /** The legs that fit: running forward, side steps, or dropping back. */
 export function gait(yaw: number, way: number): 'run' | 'side' | 'back' {
   const d = abs(wrap(way - yaw));
   return d < 1.2 ? 'run' : d > 2.2 ? 'back' : 'side';
 }
 
-/** The pose after `stride` metres. `yaw`: how he is turned, `way`: where he goes, `head`: see `headTurn`. */
-export function runPose(yaw: number, way: number, stride: number, head: number): PoseSpec {
+/** The pose after `stride` metres. `yaw`: how he is turned, `way`: where he goes,*/
+export function runPose(yaw: number, way: number, stride: number): PoseSpec {
   const g = gait(yaw, way);
   // (his right hand is on the side the angle gets smaller)
   const s = g === 'side' ? shuffleFrame((stride / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, wrap(way - yaw) < 0 ? 1 : -1) : runFrame((stride / RUN_CYCLE_M) * RUN_FRAMES * (g === 'back' ? -1 : 1), abs(cos(yaw)) < 0.8);
   if (!s.pose3) return s;
   const p = { ...s.pose3.p };
-  p.hy = clamp(head - p.cy * 0.8, -1.3, 1.3);
   // coming at the viewer he carries the racket lower and to the side: it must not hide his face
   const k = g === 'side' ? 0 : clamp((cos(yaw) - 0.1) / 0.6, 0, 1);
   if (k > 0) {

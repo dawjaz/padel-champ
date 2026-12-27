@@ -6,6 +6,12 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 - `npm run build:testpage` writes `dist-test/` (`testpage.html`, `src/testhub`): the whole game under a list of 89 things to check, each started with one touch in a prepared state (match point, last round of a Club Cup, every cutscene, ceremony and screen), with a verdict, notes and a report to copy. Tests use made-up players; the tester's own career is kept in `portres-test:my-save` meanwhile. New thing to test: one entry in `src/testhub/tests.ts`.
 - Published as a private page for the owner ("PorTres 1.1 test"); not in the website or app builds. The frame allows neither sharing nor downloads, so `shareStandIn` (`src/share.ts`) shows the picture instead.
 
+## v0.308 (27.12.2026), branch `release/1.1`: eyes on the ball
+- The look is no longer a part of the pose: `gazeAt` (running.ts) gives the way and the height of the ball from a player's eyes, `Painter` turns the head there (`neck`, `up`, eased) and `lookInto` puts it into whatever pose he is in: running, waiting, in a stroke, in a replay (the frames record it), in the camp (`CampHero.watch`). Only reactions after a point and celebrations keep their own heads.
+- A ball behind him: neck and shoulders together 106 degrees, over the shoulder he already looks over; who runs away from the ball opens the body to it by up to 35 degrees.
+- The drawing knows a raised head: face, fringe and headband slide up, in profile the head tips back; long hair seen from behind stays on.
+- Measured over a whole match: a runner's look is off the ball by 4 to 5 degrees (median), 50 at most in 95% of the frames (before: up to 113).
+
 ## v0.307 (27.12.2026), branch `release/1.1`: players turn freely, the hall is silent before a serve
 - **Running** (`src/art/running.ts`, tested): the owner chose the smooth turn. Who runs for the ball is turned to where he runs, any angle, and to the net for the last fifth before a blow; ways under 1.7 m are steps with the face to the net. Everybody else keeps the ball in sight: running, never more than 77 degrees off it; waiting, opened a little to it, sideways when it is behind him; the head does the rest. Legs: forward, side steps or dropping back, by the angle between body and way (`gait`). `PlayerView.turn` overrides `facing`; replays record it; the camp uses the same rules (`CampHero.runTo`).
 - **Crowd**: every crowd sound goes through one gate (`crowdOut`), `crowdHush` closes it in 0.38 s when the next point begins (the walk to the serve takes 0.45 s).

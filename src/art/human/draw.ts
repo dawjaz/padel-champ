@@ -48,7 +48,7 @@ function tube(c: P2[], r: number[], ends: [boolean, boolean] = [true, true]): st
 const mid = (a: P2, b: P2, t: number): P2 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 /** Hair, face and ears in the old figure's coordinates (chin at 100, 94). `a`: the angle of the face to the viewer. */
-function headOps(L: ToonLook, a: number, o: DrawOpts): { behind: Op[]; ops: Op[] } {
+function headOps(L: ToonLook, a: number, o: DrawOpts, raised = 0): { behind: Op[]; ops: Op[] } {
   const sk = L.skin, skd = shadeHex(sk, 0.8), hd = shadeHex(L.hair, 0.62), hh = shadeHex(L.hair, 1.7, 0.9), OL = OUTLINE;
   const shp = (d: string, fill: string, sw = 2.6): PathOp => pth(d, { fill, stroke: OL, sw });
   const behind: Op[] = [], h: Op[] = [], mood = o.mood ?? 'smile', st = L.style, s = sin(a), away = abs(a) > 2.05;
@@ -75,6 +75,7 @@ function headOps(L: ToonLook, a: number, o: DrawOpts): { behind: Op[]; ops: Op[]
     if (L.cap) q.push(shp('M68 44 C 66 14, 124 6, 138 36 C 120 30, 90 34, 68 44 Z', L.cap), shp('M130 36 C 148 38, 160 42, 164 48 C 150 46, 138 44, 128 44 Z', shadeHex(L.cap, 0.7)));
     return { behind: [{ k: 'g', m, ops: b }], ops: [{ k: 'g', m, ops: q }] };
   }
+  const lifted = clamp(raised, 0, 1);
   const f = away ? 0 : s * 15, e = 1 - abs(s) * 0.55; // how far the face has turned, and how much of the far ear is left
   const ear = (x: number, k: number, sd: number): void => { if (k > 0.25) h.push(pth(ellipsePath(x, 56, 6 * k, 8), { fill: sk, stroke: OL, sw: 2.4 }), pth(`M${x + sd * 1} 52 q${sd * 3} 3 0 7`, { stroke: skd, sw: 1.7, cap: 'round' })); };
   if (!away) {
@@ -109,9 +110,10 @@ function headOps(L: ToonLook, a: number, o: DrawOpts): { behind: Op[]; ops: Op[]
     else if (mood === 'effort') face.push(pth('M90 78.5 C 95 76.5, 105 76.5, 110 78.5 L 109 84 C 104 85.6, 96 85.6, 91 84 Z', { fill: '#ffffff', stroke: OL, sw: 2.2 }), pth('M91 81.2 H109.4 M96.5 77.6 V84.8 M103.5 77.6 V84.8', { stroke: OL, sw: 1, a: 0.55 }));
     else if (mood === 'focus') face.push(pth('M92.5 81 C 97 82.4, 104 82.2, 108 80', { stroke: OL, sw: 2.5, cap: 'round' }));
     else face.push(pth('M88.5 77.5 C 95 85.5, 105 85.5, 111.5 77.5 C 105 80, 95 80, 88.5 77.5 Z', { fill: '#ffffff', stroke: OL, sw: 1.9 }), pth('M88 77 C 95 80.4, 105 80.4, 112 77', { stroke: L.lip, sw: 2.2, cap: 'round' }));
-    h.push({ k: 'g', m: [cos(a) * 0.12 + 0.88, 0, 0, 1, 100 * (0.12 - cos(a) * 0.12) + f, 0], ops: face });
+    // a raised chin: the face slides up on the head and gets shorter, the fringe goes with it
+    h.push({ k: 'g', m: [cos(a) * 0.12 + 0.88, 0, 0, 1 - lifted * 0.1, 100 * (0.12 - cos(a) * 0.12) + f, -lifted * 2 - raised * 9], ops: face });
     const hx = f * 0.4;
-    if (st === 'short' || st === 'ponytail' || st === 'long' || st === 'bun') h.push({ k: 'g', m: translate(hx * 0.4, 0), ops: [shp('M65 54 C 58 18, 96 8, 112 12 C 134 16, 144 36, 135 56 C 134 48, 130 42, 124 38 C 112 44, 96 40, 82 36 C 74 40, 70 46, 65 54 Z', L.hair), pth('M76 26 C 86 18, 102 16, 114 20', { stroke: hh, sw: 4, cap: 'round', a: 0.7 })] });
+    if (st === 'short' || st === 'ponytail' || st === 'long' || st === 'bun') h.push({ k: 'g', m: translate(hx * 0.4, -lifted * 9), ops: [shp('M65 54 C 58 18, 96 8, 112 12 C 134 16, 144 36, 135 56 C 134 48, 130 42, 124 38 C 112 44, 96 40, 82 36 C 74 40, 70 46, 65 54 Z', L.hair), pth('M76 26 C 86 18, 102 16, 114 20', { stroke: hh, sw: 4, cap: 'round', a: 0.7 })] });
     if (st === 'bun') h.push(shp(BUN, L.hair), pth('M90 8 C 96 3, 104 3, 110 8', { stroke: hh, sw: 3, cap: 'round', a: 0.7 }));
     if (st === 'afro') h.push(shp('M68 48 C 64 24, 82 14, 100 14 C 118 14, 136 24, 132 48 C 128 40, 120 34, 110 34 C 100 38, 90 38, 80 34 C 74 38, 70 44, 68 48 Z', L.hair), pth('M72 22 C 84 8, 112 8, 128 22', { stroke: hh, sw: 4, cap: 'round', a: 0.6 }));
   } else {
@@ -121,9 +123,10 @@ function headOps(L: ToonLook, a: number, o: DrawOpts): { behind: Op[]; ops: Op[]
     if (st === 'ponytail') h.push(shp('M92 58 C 108 58 116 70 114 94 C 112 124 104 130 98 128 C 92 124 94 100 92 86 C 90 72 90 64 92 58 Z', L.hair));
   }
   if (st === 'bald') h.push(pth(ellipsePath(88, 40, 9, 3.4), { fill: '#ffffff', a: 0.35, m: rotateAbout(-20, 88, 40) }));
-  if (L.band) h.push(shp('M67 40 C 80 32, 120 32, 133 40 L 133 50 C 120 42, 80 42, 67 50 Z', L.band));
-  if (L.cap) { h.push(shp('M66 44 C 62 14, 138 14, 134 44 C 120 36, 80 36, 66 44 Z', L.cap)); if (!away) h.push(shp('M70 42 C 90 46, 124 46, 142 52 C 140 42, 120 38, 100 38 Z', shadeHex(L.cap, 0.7))); }
-  if (away && st === 'long') h.push(shp('M62 70 C 56 100, 60 126, 74 136 L 96 124 L 104 124 L 126 136 C 140 126, 144 100, 138 70 C 130 84, 70 84, 62 70 Z', L.hair));
+  const brow = away ? 0 : -lifted * 11, onBrow = (...ops: Op[]): void => { h.push(brow ? { k: 'g', m: translate(0, brow), ops } : ops[0], ...(brow ? [] : ops.slice(1))); };
+  if (L.band) onBrow(shp('M67 40 C 80 32, 120 32, 133 40 L 133 50 C 120 42, 80 42, 67 50 Z', L.band));
+  if (L.cap) onBrow(shp('M66 44 C 62 14, 138 14, 134 44 C 120 36, 80 36, 66 44 Z', L.cap), ...(away ? [] : [shp('M70 42 C 90 46, 124 46, 142 52 C 140 42, 120 38, 100 38 Z', shadeHex(L.cap, 0.7))]));
+  if (away && st === 'long') h.push(shp('M64 54 C 56 96, 60 126, 74 136 L 96 124 L 104 124 L 126 136 C 140 126, 144 96, 136 54 C 126 64, 74 64, 64 54 Z', L.hair));
   return { behind, ops: h };
 }
 
@@ -220,7 +223,7 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
 
   // ---- head
   const la = o.yaw + atan2(J.mH[2][0], J.mH[2][2]); let ha = la; while (ha > PI) ha -= 2 * PI; while (ha < -PI) ha += 2 * PI;
-  const upv = dir(J.mH[1]), roll = atan2(upv.x, -upv.y), nod = J.mH[2][1] * -cos(ha), h = headOps(L, ha, o), k = 0.96;
+  const upv = dir(J.mH[1]), roll = atan2(upv.x, -upv.y), raised = Math.asin(clamp(J.mH[2][1], -1, 1)), nod = raised * -cos(ha) * (abs(ha) > 2.05 ? 1.7 : 1), h = headOps(L, ha, o, raised), k = 0.96;
   const c = cos(roll) * k, q = sin(roll) * k, base: P2 = [HD[0] + sin(ha) * 4, HD[1] + 5 + nod * 9];
   const mh: Mat = [c, q, -q, c, base[0] - (100 * c - 96 * q), base[1] - (100 * q + 96 * c)];
   if (h.behind.length) put(zC - 0.09, [{ k: 'g', m: mh, ops: h.behind }]);

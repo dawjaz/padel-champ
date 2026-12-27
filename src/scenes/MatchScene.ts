@@ -13,7 +13,7 @@ import { MatchMood } from './matchMood';
 import { Replay, type PlayerFrame } from './replay';
 import { bigPoint, worthReplay, type BigPoint } from '../game/bigPoint';
 import { Painter, yawOf } from '../art/human/figure';
-import { headTurn, netYaw, runPose, runYaw, waitYaw, yawTo } from '../art/running';
+import { gazeAt, netYaw, runPose, runYaw, waitYaw, yawTo, type Gaze } from '../art/running';
 import { VIEW } from '../art/toon/ops';
 import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, Rig, smashSteps, strokeSteps } from '../art/rig';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
@@ -1104,7 +1104,7 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     if (this.cele && id === this.heroId) return v.painter.live(this.cele.motion, this.wantYaw(v), this.time.now);
     const swing = this.time.now < v.busyUntil;
-    return v.painter.paint(v.rig.pose, this.wantYaw(v), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id });
+    return v.painter.paint(v.rig.pose, this.wantYaw(v), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id, gaze: this.gazeOf(id) });
   }
 
   /** Moves every rig on and draws the pictures that changed, within a budget of milliseconds per frame (the rest wait a frame, in turn). */
@@ -1119,7 +1119,6 @@ export class MatchScene extends Phaser.Scene {
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
       const v = this.views[id];
-      // eyes on the ball: the head turns towards it while the player waits (not in a stroke, a run or a reaction)
       const waits = toonViewOf(v.facing, v.side) !== 'side' && this.time.now >= v.busyUntil && this.time.now >= v.reactUntil && !v.rig.playing(now) && !v.rig.driving();
       if (waits) {
         const bx = this.ballFloor.x - this.pos[id].x;
@@ -1131,8 +1130,7 @@ export class MatchScene extends Phaser.Scene {
           const at = v.turn ?? net;
           v.turn = Math.abs(to - at) < 0.03 ? to : at + (to - at) * (1 - Math.exp(-dt / 130));
         } else v.turn = null;
-        v.rig.setLook(Math.round(Math.max(-1, Math.min(1, -headTurn(this.wantYaw(v), bx, bz) / 0.7)) * 3) / 3);
-      } else v.rig.setLook(null);
+      }
       v.rig.update(now, dt);
       if (drawn >= RIGS_PER_FRAME || (performance.now() - t0 > RIG_BUDGET_MS && drawn > 0)) continue;
       if (this.drawRig(id)) drawn++;
@@ -1252,7 +1250,7 @@ export class MatchScene extends Phaser.Scene {
           v.look = f.look;
           const yaw = this.wantYaw(v);
           if (live && cut) v.painter.turnAt(yaw);
-          if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId });
+          if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId, gaze: f.gaze });
           this.placeView(id);
           v.label.setVisible(false);
           v.bar.setVisible(false);
@@ -1328,7 +1326,7 @@ export class MatchScene extends Phaser.Scene {
 
   private remember(): void {
     const players: Record<string, PlayerFrame<Facing>> = {};
-    for (const [id, v] of Object.entries(this.views)) players[id] = { x: this.pos[id].x, z: this.pos[id].z, lift: v.lift, facing: v.facing, turn: v.turn, pose: v.rig.pose, look: v.look };
+    for (const [id, v] of Object.entries(this.views)) players[id] = { x: this.pos[id].x, z: this.pos[id].z, lift: v.lift, facing: v.facing, turn: v.turn, gaze: this.gazeOf(id), pose: v.rig.pose, look: v.look };
     this.replay.record({ t: this.clock, ball: { ...this.ballFloor, h: this.drawnH }, players });
   }
 
@@ -1634,6 +1632,15 @@ export class MatchScene extends Phaser.Scene {
     this.showSprite(id);
   }
 
+  /** Everybody has his eyes on the ball, whatever else he does (running, waiting, in a stroke); not while he is glad or sad after a point. */
+  private gazeOf(id: string): Gaze | null {
+    const v = this.views[id];
+    // (the players are drawn once before there is a ball; on a restart the old one is gone)
+    if (this.over || !this.ball?.scene || !this.ball.visible || !v || !this.pos[id] || this.time.now < v.reactUntil) return null;
+    const p = this.pos[id];
+    return gazeAt(this.ballFloor.x - p.x, this.ballFloor.z - p.z, this.drawnH - v.lift / Math.max(1, project(p.x, p.z).scale));
+  }
+
   /** How far a player is turned in the picture (see running.ts): his own angle while he runs or waits, else the net, the camera or a side. */
   private wantYaw(v: PlayerView): number {
     return v.turn ?? yawOf(toonViewOf(v.facing, v.side), v.facing === 'left');
@@ -1732,7 +1739,7 @@ export class MatchScene extends Phaser.Scene {
             const ballX = this.ballFloor.x - this.pos[id].x;
             const ballZ = this.ballFloor.z - this.pos[id].z;
             v.turn = runYaw({ side: v.side, dx: mx, dz: mz, t, chasing: chasers.includes(id), hits: endPose[id] !== undefined, ballX, ballZ, now: v.painter.yaw });
-            v.rig.drive(runPose(v.painter.yaw, yawTo(mx, mz), v.body.stride, headTurn(v.painter.yaw, ballX, ballZ)));
+            v.rig.drive(runPose(v.painter.yaw, yawTo(mx, mz), v.body.stride));
             v.lift = 0;
           }
           this.placeView(id);

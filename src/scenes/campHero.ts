@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { project } from '../art/camera';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
 import { easeOut, inOut, loadPose, lungePose, Rig, smashSteps, splitSteps, strokeSteps, type Step, pose } from '../art/rig';
-import { headTurn, netYaw, runPose, runYaw, yawTo } from '../art/running';
+import { gazeAt, netYaw, runPose, runYaw, yawTo } from '../art/running';
 import { Painter, yawOf } from '../art/human/figure';
 import { POSES } from '../art/toon/character';
 import { VIEW } from '../art/toon/ops';
@@ -43,8 +43,8 @@ export class CampHero {
   private stride = 0;
   private busyUntil = 0;
   private move: Phaser.Tweens.Tween | null = null;
-  /** Screen x of the ball (the head follows it while he waits), or null. */
-  watch: number | null = null;
+  /** The ball (court metres, height): he keeps his eyes on it; null: none in play. */
+  watch: { x: number; z: number; h: number } | null = null;
 
   constructor(private scene: Phaser.Scene, appearance: Appearance, x: number, z: number, opts: { key?: string; front?: boolean } = {}) {
     this.x = x;
@@ -108,8 +108,8 @@ export class CampHero {
         if (t < 0.97 && this.scene.time.now >= this.busyUntil) {
           // (as in the match: he turns to where he runs, short ways he goes with his face to the net)
           const net = netYaw(side);
-          this.turn = runYaw({ side, dx, dz, t, chasing: true, hits: true, ballX: Math.sin(net) * 5, ballZ: Math.cos(net) * 5 });
-          this.rig.drive(runPose(this.painter.yaw, yawTo(dx, dz), walked, headTurn(this.painter.yaw, Math.sin(net), Math.cos(net))));
+          this.turn = runYaw({ side, dx, dz, t, chasing: true, hits: true, ballX: this.watch ? this.watch.x - this.x : Math.sin(net) * 5, ballZ: this.watch ? this.watch.z - this.z : Math.cos(net) * 5, now: this.painter.yaw });
+          this.rig.drive(runPose(this.painter.yaw, yawTo(dx, dz), walked));
         }
       },
       onComplete: () => {
@@ -203,9 +203,6 @@ export class CampHero {
     this.lastFeet = { x: p.x, y: p.y };
     const ppm = Math.max(1, p.scale);
     this.look = stepBody(this.body, (p.x - last.x) / ppm, (p.y - last.y) / ppm, dt / 1000, time / 1000, !this.move && time >= this.busyUntil);
-    if (this.view === 'back' && this.watch !== null && !this.move && time >= this.busyUntil && !this.rig.playing(time)) {
-      this.rig.setLook(Math.round(Math.max(-1, Math.min(1, (this.watch - p.x) / (p.scale * 3))) * 2) / 2);
-    } else this.rig.setLook(null);
     this.rig.update(time, dt);
     this.redraw(false);
     this.place();
@@ -220,7 +217,7 @@ export class CampHero {
   private redraw(force: boolean): void {
     const now = this.scene.time.now;
     const swing = now < this.busyUntil;
-    this.painter.paint(this.rig.pose, this.turn ?? yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true });
+    this.painter.paint(this.rig.pose, this.turn ?? yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true, gaze: this.watch && gazeAt(this.watch.x - this.x, this.watch.z - this.z, this.watch.h) });
   }
 
   /**

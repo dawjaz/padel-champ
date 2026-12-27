@@ -240,7 +240,7 @@ export class MinigameScene extends Phaser.Scene {
     // his own shots leave the trail he chose in the locker room
     (this.heroBall ? this.own : this.plain).draw(this.ribbon, this.trail, Math.min(0.05, delta / 1000), this.trailMoved);
     this.trailMoved = false;
-    this.heroView.watch = this.ball.visible ? this.ball.x : null;
+    this.heroView.watch = this.ball.visible ? this.ballAt : null;
     this.heroView.update(time, delta);
     if (this.rival) {
       this.rival.watch = this.heroView.watch;
@@ -396,6 +396,8 @@ export class MinigameScene extends Phaser.Scene {
     this.ballOmega = launchSpin(top, side, b.x - a.x, b.z - a.z);
   }
 
+  private ballAt = { x: 0, z: 0, h: 0 };
+
   private placeBall(x: number, z: number, h: number): void {
     const now = this.time.now;
     const dt = Math.min(0.05, Math.max(0, (now - this.ballTurnedAt) / 1000));
@@ -408,6 +410,7 @@ export class MinigameScene extends Phaser.Scene {
       }
     }
     this.ballZ = z;
+    this.ballAt = { x, z, h };
     const p = project(x, z, h);
     const g = project(x, z);
     // the size of the match

@@ -356,7 +356,7 @@ export const ROUND3: Group[] = [
 
 /** The fourth round (v0.307). */
 const fourth = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r4-${id}`, name, look, run });
-export const RETEST: Group[] = [
+export const ROUND4: Group[] = [
   {
     id: 'r4run', name: 'Bieganie', note: 'Obrót jest teraz płynny: gracz może być ustawiony pod dowolnym kątem.',
     tests: [
@@ -373,6 +373,28 @@ export const RETEST: Group[] = [
     tests: [
       fourth('celegame', 'Łatwa piłka: wygraj punkt. Publiczność wiwatuje przez powtórkę i celebrację, a przed następnym serwisem jest już cicho.', 'Cisza przed serwisem po wygranym gemie'),
       { id: 'r4-silence', name: 'Cisza przed serwisem przeciwników', look: 'Łatwa piłka: wygraj punkt i gema. Teraz serwują przeciwnicy: oklaski cichną, zanim uderzą piłkę.', run: (o) => match(o, { games: [0, 0], points: [3, 0] }, { wins: true }) },
+    ],
+  },
+];
+
+/** The fifth round (v0.308). */
+const fifth = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r5-${id}`, name, look, run });
+export const RETEST: Group[] = [
+  {
+    id: 'r5eyes', name: 'Wzrok na piłce', note: 'Każdy gracz śledzi piłkę głową: na boki, w górę i w dół, także w biegu i przy uderzeniu.',
+    tests: [
+      fifth('full', 'Patrz na głowę gracza, który goni piłkę. Przy lobie unosi głowę, a gdy piłka jest za nim, patrzy na nią przez ramię. Przy niskiej piłce patrzy w dół. Głowa rusza się płynnie, bez szarpania.', 'Kto goni piłkę (cały szybki mecz)'),
+      fifth('mp', 'Zagraj kilka lobów. Partnerka i przeciwnicy patrzą w górę za piłką i opuszczają głowy razem z nią.', 'Partnerka i przeciwnicy przy lobach'),
+      fifth('perfect', 'Wybierz smecz i zwykłe uderzenia. Zawodnik patrzy na piłkę przy przygotowaniu i przy samym uderzeniu.', 'Uderzenia na korcie treningowym'),
+      fifth('replay', 'Łatwa piłka: wygraj punkt. Z bliska widać, że bohater patrzy na piłkę, a potem odprowadza ją wzrokiem.', 'Wzrok w powtórce'),
+      fifth('camp4', 'Przy lobach w smash show bohater patrzy w górę na piłkę.', 'Obóz: Smash show'),
+      fifth('camp2', 'Bohater i rywal patrzą na piłkę.', 'Obóz: Serve and return'),
+    ],
+  },
+  {
+    id: 'r5side', name: 'Mogło się zmienić przy okazji',
+    tests: [
+      fifth('room4', 'Głowy w celebracjach wyglądają jak wcześniej, długie włosy z tyłu nie odklejają się od głowy. Sprawdź też kobietą.', 'Głowy w celebracjach', locker('cele', 'archer')),
     ],
   },
 ];

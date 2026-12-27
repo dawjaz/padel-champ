@@ -6,6 +6,7 @@ import { lookOf, POSES, type PoseSpec, type ToonLook, type ToonPose, type ToonVi
 import { drawOps, VIEW, type Op } from '../toon/ops';
 import { drawHuman, racketAt, type Mood } from './draw';
 import type { Motion } from './motion';
+import { lookInto, neckTurn, type Gaze } from '../running';
 import { solve } from './skeleton';
 import { toPose } from './spec';
 
@@ -38,6 +39,8 @@ export interface PaintOpts {
   /** He plays a stroke: a fast racket leaves a smear. */
   swing?: boolean;
   mood?: Mood;
+  /** Where he looks (the ball); null or nothing: as the pose says. */
+  gaze?: Gaze | null;
   /** Small on the screen: details nobody can see are left out. */
   small?: boolean;
 }
@@ -51,6 +54,11 @@ export class Painter {
   private look: ToonLook;
   private drawn = '';
   private at: number;
+  /** The head as it is: turned so far from the body, raised so far, and how much the look counts (0: the pose's own). */
+  private neck = 0;
+  private up = 0;
+  private looks = 0;
+  private cut = false;
   private tip: P2 | null = null;
   private smear: Array<{ near: P2; far: P2 }> = [];
 
@@ -73,6 +81,7 @@ export class Painter {
     this.smear = [];
     this.tip = null;
     this.drawn = '';
+    this.cut = true;
   }
 
   /** Draws a hero who moves by himself (a celebration played from its clip), turning to `want`. */
@@ -105,8 +114,19 @@ export class Painter {
     if (d < -PI) d += 2 * PI;
     const turning = Math.abs(d) > 0.02;
     const mood = spec.mood === 'sad' ? 'sad' : (o.mood ?? 'smile');
-    const sig = `${want}|${mood}|${poseSignature(spec)}`;
-    if (!o.force && !turning && !this.smear.length && sig === this.drawn) {
+    // the look first: it may need a new picture by itself
+    const g = o.gaze ?? null;
+    const f = this.cut ? 1 : 1 - Math.exp(-Math.max(0, Math.min(60, now - this.at)) * 0.014);
+    this.cut = false;
+    const neck = g ? neckTurn(this.yaw, g.yaw, this.neck) : this.neck;
+    const up = g ? g.up : this.up;
+    const looks = g ? 1 : 0;
+    const moving = Math.abs(neck - this.neck) > 0.05 || Math.abs(up - this.up) > 0.05 || Math.abs(looks - this.looks) > 0.05;
+    this.neck += (neck - this.neck) * f;
+    this.up += (up - this.up) * f;
+    this.looks += (looks - this.looks) * f;
+    const sig = `${want}|${mood}|${poseSignature(spec)}|${Math.round(neck * 14)}|${Math.round(up * 14)}|${looks}`;
+    if (!o.force && !turning && !moving && !this.smear.length && sig === this.drawn) {
       this.at = now;
       return false;
     }
@@ -114,7 +134,8 @@ export class Painter {
     this.at = now;
     this.drawn = sig;
     this.yaw = turning ? this.yaw + Math.max(-STEP, Math.min(STEP, d * (1 - Math.exp(-dt * TURN)))) : want;
-    const J = solve(toPose(spec), { female: this.look.female });
+    const p = toPose(spec);
+    const J = solve(this.looks > 0.02 ? lookInto(p, this.neck, this.up, this.looks, !o.swing) : p, { female: this.look.female });
     const k = racketAt(J, this.yaw);
     this.face = k.face;
     this.rim = rimOf(k);
