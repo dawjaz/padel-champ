@@ -6,7 +6,7 @@ const out = process.argv[2] ?? '/tmp/ui';
 fs.mkdirSync(out, { recursive: true });
 const fin = { event: 'Regional Open Warsaw', roundsWon: 3, champion: true, prize: { coins: 420, xp: 600, rank: 90 }, matches: { xp: 300, coins: 180 } };
 const SCREENS = [
-  ['title', 'TitleScene'], ['start', 'StartScene'], ['settings', 'SettingsScene'], ['pro', 'ProScene'], ['hero', 'CharacterScene'], ['special', 'SpecialScene'], ['gear', 'GearScene'], ['shop', 'ShopScene'],
+  ['title', 'TitleScene'], ['start', 'StartScene'], ['settings', 'SettingsScene'], ['pro', 'ProScene'], ['hero', 'CharacterScene'], ['special', 'SpecialScene'], ['gear', 'GearScene'], ['shop', 'ShopScene'], ['looks', 'LooksScene', {}],
   ['pack', 'PackScene', 'PACK'], ['calendar', 'CalendarScene'], ['bracket', 'BracketScene', { fresh: false }, { enter: true }], ['partner', 'PartnerScene', {}, { leave: true }], ['achievements', 'AchievementsScene'], ['cups', 'CupsScene'],
   ['camp', 'CampScene'], ['campgoals', 'CampGoalsScene'], ['campresult', 'CampResultScene', { game: 'smash', score: 480 }], ['daily', 'DailyScene'], ['weekly', 'WeeklyScene'], ['map', 'MapScene'], ['ranking', 'RankingScene'],
   ['collection', 'CollectionScene'], ['rewards', 'RewardsScene'], ['nameedit', 'NameEditScene', {}], ['tutorial', 'TutorialScene', {}], ['seasonend', 'SeasonEndScene', {}, { recap: true }],

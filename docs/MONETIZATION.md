@@ -54,8 +54,23 @@ app functionality), **Diagnostics / crash** (ads SDK). Encrypted in transit: yes
 No account. Apple App Privacy: Identifiers (Device ID), Usage Data (Advertising Data, Product Interaction), Purchases (Purchase History),
 Location (Coarse), Diagnostics; "used to track you": no (no ATT prompt, no IDFA).
 
+## Looks (1.1, since v0.303): products to create
+Looks only, never stats; contents in `src/career/wardrobe.ts`. All are one-time / **non-consumable**, the same id in Google Play Console,
+App Store Connect and RevenueCat. The code asks the store for them by id; no entitlements are needed.
+
+| Product id | Base price | Name EN / ES | Description EN / ES |
+|---|---|---|---|
+| `portres_starter` | 1.99 USD | Debut Pack / Pack Debut | Outfit, racket and celebration. Looks only. / Ropa, pala y celebración. Solo aspecto. |
+| `portres_outfit_marea` | 0.99 USD | Marea Outfit / Conjunto Marea | An outfit for your hero. Looks only. / Un conjunto para tu jugador. Solo aspecto. |
+| `portres_outfit_solera` | 0.99 USD | Solera Outfit / Conjunto Solera | as above |
+| `portres_outfit_nocturno` | 0.99 USD | Nocturno Outfit / Conjunto Nocturno | as above |
+| `portres_rackets_1` | 0.99 USD | 3 Racket Looks / 3 palas | Ola, Feria and Voltio. Looks only. / Ola, Feria y Voltio. Solo aspecto. |
+| `portres_celebrations_1` | 0.99 USD | 3 Celebrations / 3 celebraciones | Archer, Serenade and Torero. / Arquero, Serenata y Torero. |
+| `portres_trails_1` | 1.99 USD | 3 Ball Trails / 3 estelas | Fuego, Hielo and Neon. Looks only. / Fuego, Hielo y Neón. Solo aspecto. |
+
+Never ship a store build with a product missing: its button says SOON, and Apple does not accept placeholders.
+
 ## Not done yet
-- Starter pack and cosmetic sets: need cosmetic items (outfits, court colours, racket skins) that do not change stats.
 - More placements (a free tube a day for an ad, retry a lost tournament match): after the release, from the data.
 - iOS ATT prompt: not used (fewer personalised ads on iOS, no extra prompt).
 - Never built here (no Android SDK / Xcode): the first build with the two native plugins is on the owner's machine.

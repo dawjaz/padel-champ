@@ -30,9 +30,9 @@ export interface Appearance {
   /** Wristband on the racket hand. */
   wristband?: string;
   /** Print of the shirt (1.1 wardrobe, looks only) and its two colours. */
-  print?: { id: 'waves' | 'sun' | 'slash'; a: string; b: string };
+  print?: { id: 'waves' | 'sun' | 'slash' | 'chevron'; a: string; b: string };
   /** Picture on the striking face (1.1 wardrobe, looks only) and its colours: ground, first, second. */
-  faceArt?: { id: 'wave' | 'sun' | 'bolt'; bg: string; a: string; b: string };
+  faceArt?: { id: 'wave' | 'sun' | 'bolt' | 'star'; bg: string; a: string; b: string };
 }
 
 export interface PlayerDef {

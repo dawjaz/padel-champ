@@ -26,6 +26,8 @@ export interface ReplayHost<F extends string = string> {
   ballAt: () => { x: number; y: number };
   /** The middle of the hero's racket in the picture. */
   racketAt: () => { x: number; y: number };
+  /** The hero's ball comes down there. */
+  landed: (p: { x: number; y: number; scale: number }) => void;
 }
 export interface ReplayInfo { title: string; kmh: number; hitAt: number; landAt: number; perfect: boolean }
 
@@ -175,6 +177,7 @@ export class Replay<F extends string = string> {
       replaySound('floor');
       rhythm([[0, 'light']]);
       const p = project(ball.x, ball.z);
+      this.host.landed(p);
       const ring = scene.add.ellipse(p.x, p.y, 14, 6).setStrokeStyle(2, 0xffe066, 1).setDepth(p.y);
       scene.tweens.add({ targets: ring, scale: 3.4, alpha: 0, duration: 620, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
     }

@@ -9,7 +9,9 @@ import { fillScreen, safeInsets, wantsLessMotion } from '../screen';
 import { buzz } from '../haptics';
 import { hitKind } from '../sfxKind';
 import { HIT_STOP } from '../art/rig';
-import { drawRibbon, hitFlashFx, impactPicture } from './courtFx';
+import { hitFlashFx, impactPicture } from './courtFx';
+import { TrailPainter } from './trails';
+import { trailOf } from '../career/wardrobe';
 import { NearWall } from './nearWall';
 import { ballPoint, buildFlight, flightDuration, speedAt, type Flight, type FlightEvent } from '../art/ballPath';
 import { themeIdOfCity } from '../art/hd/courtThemes';
@@ -95,6 +97,10 @@ export class MinigameScene extends Phaser.Scene {
   private ballZ = 0;
   private calm = false;
   private trail: Array<{ x: number; y: number; d: number }> = [];
+  private plain = new TrailPainter('classic');
+  private own = this.plain;
+  private heroBall = false;
+  private trailMoved = false;
   private ribbon!: Phaser.GameObjects.Graphics;
   private nearWall!: NearWall;
 
@@ -119,6 +125,8 @@ export class MinigameScene extends Phaser.Scene {
     this.ui = this.cameras.add(0, 0, this.scale.width, this.scale.height).setZoom(HD_SCALE).centerOn(WIDTH / 2, this.H / 2);
     this.cam = { zoom: 1, pan: 0, y: 0, punch: 0 };
     this.trail = [];
+    this.own = new TrailPainter(trailOf(getSave().profile));
+    this.heroBall = false;
     this.calm = wantsLessMotion();
     const p = getSave().profile;
     this.hero = heroFrom((playersData.you as unknown as PlayerDef[])[0], p);
@@ -219,6 +227,8 @@ export class MinigameScene extends Phaser.Scene {
       hitFlashFx(this, p.x, p.y, Math.max(3, p.scale * 2 * (0.06 + 0.08 * power)), power, 8150);
       this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
     }
+    this.heroBall = who === this.heroView;
+    this.own.clear();
     if (who === this.heroView) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
     this.trail = [];
   }
@@ -227,7 +237,9 @@ export class MinigameScene extends Phaser.Scene {
     this.stepCamera(delta);
     this.nearWall.step(delta, [{ x: this.heroView.x, z: this.heroView.z }], this.ball.visible ? this.ballZ : null);
     if (!this.ball.visible) this.trail = [];
-    drawRibbon(this.ribbon, this.trail);
+    // his own shots leave the trail he chose in the locker room
+    (this.heroBall ? this.own : this.plain).draw(this.ribbon, this.trail, Math.min(0.05, delta / 1000), this.trailMoved);
+    this.trailMoved = false;
     this.heroView.watch = this.ball.visible ? this.ball.x : null;
     this.heroView.update(time, delta);
     if (this.rival) {
@@ -403,6 +415,7 @@ export class MinigameScene extends Phaser.Scene {
     this.ball.setPosition(p.x, p.y).setDisplaySize(d, d);
     this.trail.push({ x: p.x, y: p.y, d: d * 0.8 });
     if (this.trail.length > 12) this.trail.shift();
+    this.trailMoved = true;
     this.ballShadow.setPosition(g.x, g.y).setDisplaySize(Math.max(5, g.scale * 0.35), Math.max(2, g.scale * 0.12));
   }
 

@@ -69,17 +69,11 @@ export function grantTitle(h: Honours, before: CupShelf, division: string): Hono
 }
 
 const KITS: Record<Exclude<Kit, 'own'>, Partial<Appearance>> = {
-  champion: { shirt: '#0b2a5b', bottom: '#ffffff', shoes: '#f5c542', headband: '#f5c542', wristband: '#f5c542', racketAccent: '#f5c542' },
-  golden: { shirt: '#f5c542', bottom: '#14110a', shoes: '#ffe58a', headband: '#ffffff', wristband: '#ffffff', racket: '#f5c542', racketAccent: '#fff3b0', racketFace: 'glass' },
+  champion: { print: undefined, shirt: '#0b2a5b', bottom: '#ffffff', shoes: '#f5c542', headband: '#f5c542', wristband: '#f5c542', racketAccent: '#f5c542' },
+  golden: { print: undefined, faceArt: undefined, shirt: '#f5c542', bottom: '#14110a', shoes: '#ffe58a', headband: '#ffffff', wristband: '#ffffff', racket: '#f5c542', racketAccent: '#fff3b0', racketFace: 'glass' },
 };
 
 export const kitLook = (base: Appearance, kit: Kit): Appearance => (kit === 'own' ? base : { ...base, ...KITS[kit] });
-
-/** The hero's look with what he wears of his title rewards. */
-export function honourLook(base: Appearance, h: Honours): Appearance {
-  const a = kitLook(base, h.kit);
-  return h.headband && HEADBANDS[h.headband] ? { ...a, headband: HEADBANDS[h.headband] } : a;
-}
 
 /** A stored choice, cleaned: only what the cabinet has unlocked. */
 export function sanitizeHonours(raw: unknown, shelf: CupShelf): Honours {

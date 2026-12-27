@@ -71,6 +71,40 @@ export const torero: Clip = {
   ], moods: [[0.3, 'focus'], [1.95, 'proud'], [2.7, 'grin'], [3.7, 'smile']],
 };
 
+/** The racket is a baton: he gives the beat to the stands, draws the last note out of them, cuts it off and takes his bow. */
+const BATON: Partial<Pose> = { R: [0.10, 0.94, 0.32], n: [0.15, -0.3, 0.94], ep: [-0.75, -0.6, -0.2], lp: [0.75, -0.6, -0.2], open: 0.8, fl: [0.15, 0.05], fr: [-0.17, -0.01], h: 0.882 };
+const BOW: Partial<Pose> = { h: 0.862, pp: 0.30, cp: 0.62, hp: 0.30, cy: 0.05, rh: [-0.52, 0.98, 0.24], R: [-0.80, -0.42, 0.42], n: [0.40, 0.2, 0.89], ep: [-0.5, 0.1, -0.85], lh: [0.02, 1.02, 0.34], lp: [0.8, -0.3, -0.5], open: 0.7, fl: [0.10, 0.05], fr: [-0.12, -0.09] };
+export const maestro: Clip = {
+  keys: [
+    [0, EASE],
+    [0.30, P({ ...BATON, rh: [-0.43, 1.42, 0.30], lh: [0.41, 1.38, 0.34], cp: -0.03, hp: -0.06 })],
+    [0.54, P({ ...BATON, h: 0.862, rh: [-0.36, 1.10, 0.38], lh: [0.34, 1.08, 0.40], R: [0.12, 0.86, 0.50], cp: 0.07, hp: 0.05 })],
+    [0.78, P({ ...BATON, px: 0.02, cy: 0.12, rh: [-0.20, 1.04, 0.42], lh: [0.42, 1.28, 0.30], R: [-0.30, 0.86, 0.42], cr: 0.04, hy: 0.10 })],
+    [1.02, P({ ...BATON, px: -0.02, cy: -0.14, rh: [-0.50, 1.31, 0.33], lh: [0.22, 1.24, 0.38], R: [-0.30, 0.90, 0.32], cr: -0.04, hy: -0.10 })],
+    [1.26, P({ ...BATON, rh: [-0.45, 1.50, 0.27], lh: [0.43, 1.47, 0.26], cp: -0.05, hp: -0.08 })],
+    [1.46, P({ ...BATON, h: 0.858, rh: [-0.36, 1.08, 0.38], lh: [0.34, 1.06, 0.40], R: [0.12, 0.86, 0.50], cp: 0.09, hp: 0.06 })],
+    [1.90, P({ ...BATON, h: 0.893, rh: [-0.45, 1.66, 0.20], lh: [0.45, 1.64, 0.18], R: [-0.12, 0.98, 0.14], open: 1, cp: -0.11, hp: -0.17 })],
+    [2.30, P({ ...BATON, h: 0.895, rh: [-0.46, 1.69, 0.18], lh: [0.46, 1.67, 0.16], R: [-0.14, 0.98, 0.12], open: 1, cp: -0.12, hp: -0.18 })],
+    [2.46, P({ ...BATON, h: 0.862, rh: [-0.35, 1.14, 0.36], lh: [0.30, 1.14, 0.36], R: [-0.12, 0.84, 0.52], open: 0, cp: 0.06, hp: 0.04 })],
+    [2.74, P({ ...BATON, h: 0.880, rh: [-0.37, 1.12, 0.34], R: [-0.30, 0.86, 0.40], lh: [0.20, 1.12, 0.36], open: 0.3, cp: 0.00, hp: -0.04 })],
+    [3.16, P(BOW)],
+    [3.62, P({ ...BOW, cp: 0.66, hp: 0.32 })],
+    [4.05, P({ h: 0.893, cp: -0.05, cy: -0.05, rh: [-0.40, 0.92, 0.10], R: [-0.40, -0.84, 0.34], ep: [-0.6, -0.1, -0.8], lh: [0.42, 0.95, 0.12], lp: [0.6, -0.2, -0.75], open: 1, fl: [0.13, 0.04], fr: [-0.15, 0.0] })],
+    [4.50, EASE],
+  ], moods: [[0.2, 'focus'], [1.7, 'proud'], [2.5, 'grin'], [4.4, 'smile']],
+};
+
+/** The Sky Salute of the matches (art/rig.ts), for the locker room: down, then the racket to the sky. */
+export const salute: Clip = {
+  keys: [
+    [0, EASE],
+    [0.26, P({ h: 0.80, pp: 0.12, cp: 0.26, rh: [-0.33, 1.00, 0.22], R: [-0.20, 0.90, 0.38], lh: [0.30, 0.98, 0.16], fl: [0.17, 0.06], fr: [-0.19, -0.02], hp: 0.06 })],
+    [0.52, P({ h: 0.897, cp: -0.10, rh: [-0.27, 1.79, 0.09], R: [0.06, 0.99, 0.10], n: [0.2, -0.1, 0.97], ep: [-0.85, -0.1, 0.1], lh: [0.215, 0.985, -0.015], lp: [0.97, 0.05, -0.4], fl: [0.15, 0.05], fr: [-0.17, 0], hp: -0.20 })],
+    [1.70, P({ h: 0.896, cp: -0.11, rh: [-0.28, 1.80, 0.08], R: [0.05, 0.99, 0.10], n: [0.2, -0.1, 0.97], ep: [-0.85, -0.1, 0.1], lh: [0.215, 0.985, -0.015], lp: [0.97, 0.05, -0.4], fl: [0.15, 0.05], fr: [-0.17, 0], hp: -0.20 })],
+    [2.25, EASE],
+  ], moods: [[0.1, 'effort'], [0.6, 'grin'], [2.4, 'smile']],
+};
+
 /** Looks down at the new shirt, smooths it, straightens up. */
 export const shirt: Clip = {
   keys: [
@@ -117,4 +151,4 @@ export const smash: Clip = {
 /** Both hands on the cup, high over the head (the title card). */
 export const CHAMPION: Pose = P({ h: 0.892, cp: -0.08, cy: 0.06, cr: 0.03, rh: [-0.40, 0.92, 0.10], R: [-0.40, -0.84, 0.34], n: [0.45, 0.1, 0.88], ep: [-0.6, -0.1, -0.8], lh: [0.21, 1.79, 0.05], lp: [0.9, -0.2, 0.15], open: 0, fl: [0.15, 0.05], fr: [-0.16, 0.0], hp: -0.06, hr: -0.04 });
 export const ready = mix(STAND, READY, 0.9);
-export const CLIPS = { fist, archer, serenade, torero, shirt, racket, smash } as const;
+export const CLIPS = { fist, archer, serenade, torero, maestro, salute, shirt, racket, smash } as const;

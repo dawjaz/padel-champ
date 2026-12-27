@@ -5,6 +5,7 @@ import { BALL_KEY, ensureBallTextures, ensureFlatTextures, SHADOW_KEY } from '..
 import { drawCrown } from '../art/crown';
 import type { IconKind } from '../art/icons';
 import { drawTileIcon, type TileIcon } from '../art/uiArt';
+import { celeClipOf } from '../career/wardrobe';
 import { cheerSound, hallMurmur, hallOff, juggleSound, sfx } from '../audio';
 import { activeBracket, entryCheck, tournamentActive } from '../career/careerFlow';
 import { dayKey, hasWaiting } from '../career/daily';
@@ -29,6 +30,8 @@ const BEAM_KEY = 'home:beam';
 /** What he does when he is touched, in turn. */
 const MOVES = [CLIPS.fist, CLIPS.racket, CLIPS.shirt];
 let move = 0;
+/** A shirt on the button of the locker room. */
+const SHIRT: ReadonlyArray<[number, number]> = [[-4, -9], [-2, -6.5], [2, -6.5], [4, -9], [8, -7.5], [12, -2], [8.5, 1], [6.5, -1], [6.5, 10], [-6.5, 10], [-6.5, -1], [-8.5, 1], [-12, -2], [-8, -7.5]];
 
 /** What the CAREER button leads to: the tournament in progress, the best one he may enter this week, or just the week. */
 export function nextStep(p: Profile): string {
@@ -181,6 +184,7 @@ export class TitleScene extends Phaser.Scene {
       dot.fillStyle(0xe53935, 1).fillCircle(0, 0, 7).lineStyle(2, TC.navy, 1).strokeCircle(0, 0, 7);
       this.tweens.add({ targets: dot, scale: 1.25, duration: 500, yoyo: true, repeat: -1 });
     }
+    const right = WIDTH - 36;
     // the language: the other one (the choice is kept in the save; Settings has it too)
     const other: Lang = getLang() === 'en' ? 'es' : 'en';
     const lang = makeThemeButton(this, 50, y + 56, 72, 22, LANG_LABEL[other], () => {
@@ -189,17 +193,17 @@ export class TitleScene extends Phaser.Scene {
     }, 'dark', 10);
     for (const o of lang.parts) (o as Phaser.GameObjects.Text).setDepth(21);
 
-    const places: Array<[TileIcon, string, () => void]> = [
-      ['racket', 'PRACTICE', () => this.scene.start('MatchScene', { practice: 'court', career: null })],
-      ['trophy', 'COLLECTION', () => this.scene.start('CollectionScene')],
-      ['cog', 'SETTINGS', () => this.scene.start('SettingsScene')],
+    const places: Array<[TileIcon | 'shirt', string, () => void, number, number]> = [
+      ['shirt', 'LOCKER ROOM', () => this.scene.start('WardrobeScene', { from: 'TitleScene' }), 50, top + 140],
+      ['racket', 'PRACTICE', () => this.scene.start('MatchScene', { practice: 'court', career: null }), right, top + 56],
+      ['trophy', 'COLLECTION', () => this.scene.start('CollectionScene'), right, top + 116],
+      ['cog', 'SETTINGS', () => this.scene.start('SettingsScene'), right, top + 176],
     ];
-    places.forEach(([icon, name, go], i) => {
-      const x = WIDTH - 36;
-      const cy = top + 56 + i * 60;
+    places.forEach(([icon, name, go, x, cy]) => {
       const disc = bakedShape(this, x - 20, cy - 20, 40, 40, (g) => {
         g.fillStyle(TC.navyDark, 0.72).fillCircle(20, 20, 20).lineStyle(1.5, 0x9fd3dc, 0.55).strokeCircle(20, 20, 20);
-        drawTileIcon(g, icon, 20, 20, 23, TC.white, undefined, TC.navyDark);
+        if (icon === 'shirt') g.fillStyle(TC.white, 1).fillPoints(SHIRT.map(([sx, sy]) => new Phaser.Math.Vector2(20 + sx, 20 + sy)), true);
+        else drawTileIcon(g, icon, 20, 20, 23, TC.white, undefined, TC.navyDark);
       }).rt.setDepth(20);
       const t = themeText(this, x, cy + 27, name, { size: 10, font: 'display', color: TC.white }).setDepth(21).setStroke('#07151f', 3);
       if (t.width > 68) t.setScale(68 / t.width);
@@ -227,7 +231,10 @@ export class TitleScene extends Phaser.Scene {
   /** Touched: he answers at once, the stands with him, then he goes back to his ball. */
   private cheer(): void {
     if (this.busy > 0) return;
-    const c = MOVES[move++ % MOVES.length];
+    // his own celebration first, when he has chosen one in the locker room
+    const own = celeClipOf(getSave().profile);
+    const moves = own ? [CLIPS[own], ...MOVES] : MOVES;
+    const c = moves[move++ % moves.length];
     const end = c.keys[c.keys.length - 1][0];
     this.busy = end * 1000 + 120;
     this.hero.play({ ...c, keys: [...c.keys.slice(0, -1), [end, JUGGLE]] });
@@ -277,7 +284,7 @@ export class TitleScene extends Phaser.Scene {
         },
       },
       { label: 'HERO', icon: 'top', color: TC.orange, lock: true, go: () => this.scene.start('CharacterScene') },
-      { label: 'SHOP', icon: 'coin', color: TC.blue, lock: true, go: () => this.scene.start('ShopScene') },
+      { label: 'SHOP', icon: 'coin', color: TC.blue, go: () => this.scene.start(closed ? 'LooksScene' : 'ShopScene') },
       { label: 'TROPHIES', icon: 'trophy', color: TC.orange, go: () => this.scene.start('CupsScene') },
     ];
     entries.forEach((e, i) => {

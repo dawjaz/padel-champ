@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { isNative } from '../native';
 import { getSave } from '../save';
-import { PRODUCT } from '../monetization';
+import { ownsAnything, PRODUCT } from '../monetization';
 import { buy, priceOf, restore, storeReady } from '../purchases';
 import { toast } from '../adFlow';
 import { sfx } from '../audio';
@@ -66,6 +66,7 @@ export class ProScene extends Phaser.Scene {
           this.busy = false;
           if (!ok) toast(this, 'COULD NOT REACH THE STORE', 510);
           else if (getSave().purchases.pro) this.scene.restart();
+          else if (ownsAnything(getSave().purchases)) toast(this, 'YOUR PURCHASES ARE BACK', 510);
           else toast(this, 'NO PURCHASES FOUND', 510);
         });
       }, 'secondary', 15);

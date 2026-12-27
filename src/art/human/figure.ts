@@ -5,6 +5,7 @@ import { poseSignature } from '../rig';
 import { lookOf, POSES, type PoseSpec, type ToonLook, type ToonPose, type ToonView } from '../toon/character';
 import { drawOps, VIEW, type Op } from '../toon/ops';
 import { drawHuman, racketAt, type Mood } from './draw';
+import type { Motion } from './motion';
 import { solve } from './skeleton';
 import { toPose } from './spec';
 
@@ -66,6 +67,27 @@ export class Painter {
     this.smear = [];
     this.tip = null;
     this.drawn = '';
+  }
+
+  /** Draws a hero who moves by himself (a celebration played from its clip), turning to `want`. */
+  live(m: Motion, want: number, now: number): boolean {
+    let d = (want - this.yaw) % (2 * PI);
+    if (d > PI) d -= 2 * PI;
+    if (d < -PI) d += 2 * PI;
+    this.yaw = Math.abs(d) > 0.02 ? this.yaw + d * (1 - Math.exp(-Math.max(0, Math.min(60, now - this.at)) * TURN * 0.6)) : want;
+    this.at = now;
+    this.drawn = '';
+    this.smear = [];
+    this.tip = null;
+    this.face = racketAt(m.joints, this.yaw).face;
+    const c = this.canvas.getContext();
+    const u = this.unit;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    c.setTransform(u, 0, 0, u, -VIEW.x * u, -VIEW.y * u);
+    drawOps(c, drawHuman(this.look, m.joints, { yaw: this.yaw, mood: m.mood, blink: m.blink, gaze: m.gaze }));
+    this.canvas.refresh();
+    return true;
   }
 
   /** Draws him when something changed; says whether it drew. `want`: which way he should be turned. */

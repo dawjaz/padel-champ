@@ -6,6 +6,7 @@ import { boostProblem, buyBoost, buyPack, oddsOf, openStockPack, PACKS, priceOf,
 import { BRANDS, CONSUMABLES, consumableById, MAX_BOOSTS } from '../career/gear';
 import { tournamentActive } from '../career/careerFlow';
 import { getSave, updateSave } from '../save';
+import { shopTabs } from './shopTabs';
 import { showTip } from '../tutorial/tips';
 import { drawBoostIcon } from '../art/boostArt';
 import { drawBallTube } from '../art/uiArt';
@@ -75,16 +76,8 @@ export class ShopScene extends Phaser.Scene {
     screenHeader(this, 'Shop', { onBack: () => this.scene.start(this.backTo), coins: p.coins });
     this.dyn.push(...this.children.list.slice(before));
 
-    // Free packs (one per level up)
-    let y = 68;
-    for (const def of PACKS) {
-      const n = p.inventory.packs[def.id] ?? 0;
-      if (n <= 0) continue;
-      const b = makeThemeButton(this, WIDTH / 2, y + 17, 336, 34, T('OPEN FREE {0}  x{1}', def.name.toUpperCase(), n), () => this.open(openStockPack(getSave().profile, def.id, Math.random), def.name, def.id), 'primary', 14);
-      this.dyn.push(...b.parts);
-      y += 42;
-    }
-
+    this.dyn.push(...shopTabs(this, 64, 'packs', this.backTo));
+    let y = 98;
     // Brand filter for the packs you buy (the free level-up packs are never limited).
     const names = ['ANY BRAND', ...BRANDS.map((b) => b.name.toUpperCase())];
     const ids: Array<string | null> = [null, ...BRANDS.map((b) => b.id)];
@@ -100,9 +93,9 @@ export class ShopScene extends Phaser.Scene {
     this.dyn.push(bg);
     this.label(WIDTH / 2, y + 12, names[bi], 14, TC.navy, 0.5, true);
     this.label(WIDTH / 2, y + 27, this.brand ? T('ONLY {0} ITEMS  +50% PRICE', names[bi]) : 'PACKS GIVE ITEMS OF ANY BRAND', 9, this.brand ? TC.orange : TC.sub);
-    y += 42;
+    y += 40;
 
-    const cardH = 108;
+    const cardH = 110;
     const gap = 4;
     const top = y;
     PACKS.forEach((def, i) => {
@@ -145,6 +138,13 @@ export class ShopScene extends Phaser.Scene {
       }
       const price = priceOf(def, this.brand ?? undefined);
       const afford = p.coins >= price;
+      // free packs (one per level up) are opened first, from the same card
+      const free = p.inventory.packs[def.id] ?? 0;
+      if (free > 0) {
+        this.dyn.push(...makeThemeButton(this, 282, cy - 8, 100, 46, T('OPEN x{0}', free), () => this.open(openStockPack(getSave().profile, def.id, Math.random), def.name, def.id), 'primary', 18).parts);
+        this.label(282, cy + 24, 'FREE PACK', 10, TC.orange, 0.5, true);
+        return;
+      }
       const b = makeThemeButton(this, 282, cy - 8, 100, 46, `${price}`, () => this.open(buyPack(getSave().profile, def.id, Math.random, this.brand ?? undefined), def.name, def.id), afford ? 'primary' : 'secondary', 18);
       b.text.setAlpha(afford ? 1 : 0.7);
       this.dyn.push(...b.parts);
@@ -183,8 +183,7 @@ export class ShopScene extends Phaser.Scene {
       this.dyn.push(disc, fx, pr, coin);
     });
     const bag = p.inventory.boosts.map((id) => consumableById(id)?.name.toUpperCase() ?? id);
-    this.label(WIDTH / 2, boostTop + 148, T('IN YOUR BAG: {0}', T(bag.length > 0 ? bag.join(', ') : 'EMPTY')), 11, TC.onBgOrange);
-    this.label(WIDTH / 2, boostTop + 166, this.note || 'USE ONE BOOST BEFORE EACH TOURNAMENT MATCH', 10, TC.onBgSub);
+    this.label(WIDTH / 2, boostTop + 147, this.note || (bag.length > 0 ? T('IN YOUR BAG: {0}', T(bag.join(', '))) : 'USE ONE BOOST BEFORE EACH TOURNAMENT MATCH'), 10, this.note || bag.length > 0 ? TC.onBgOrange : TC.onBgSub);
     spread(this);
   }
 }

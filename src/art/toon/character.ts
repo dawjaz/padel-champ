@@ -178,6 +178,14 @@ function faceArtOps(art: NonNullable<Appearance['faceArt']>, k: number): Op[] {
     }
     return [...rays, p(P('M-5.2 -28.5 C -5.2 -35.4 5.2 -35.4 5.2 -28.5 Z'), { fill: art.a }), p(P('M-8.4 -27.4 L 8.4 -27.4 L 7.6 -25.8 L -7.6 -25.8 Z'), { fill: art.b })];
   }
+  if (art.id === 'star') {
+    const star = Array.from({ length: 10 }, (_, i) => {
+      const a = ((-90 + i * 36) * Math.PI) / 180;
+      const q = i % 2 ? 2.9 : 7;
+      return `${i ? 'L' : 'M'}${R(Math.cos(a) * q * k * 10) / 10} ${R((-32.5 + Math.sin(a) * q) * k * 10) / 10}`;
+    }).join(' ');
+    return [p(P('M-8.8 -27.5 L 0 -22.4 L 8.8 -27.5 L 8 -24.8 L 0 -20 L -8 -24.8 Z'), { fill: art.b }), p(`${star} Z`, { fill: art.a })];
+  }
   return [
     p(P('M-9.4 -34 L 7.6 -40 L 8.6 -37 L -9 -30.6 Z'), { fill: art.b, a: 0.9 }),
     p(P('M2.4 -41.6 L -5.6 -31.4 L -0.6 -31.4 L -3 -23.4 L 6 -34 L 0.9 -34 Z'), { fill: art.a, stroke: art.bg, sw: 2 }),

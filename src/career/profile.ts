@@ -1,7 +1,8 @@
 // The hero's career profile: XP, level, coins and the skill points spent on the seven attributes. Pure (no Phaser), tested.
 // All numbers live in src/data/levels.json.
 
-import { honourLook, noHonours, sanitizeHonours, type Honours } from './honours';
+import { dressed, newWardrobe, type Wardrobe } from './wardrobe';
+import { noHonours, sanitizeHonours, type Honours } from './honours';
 import levels from '../data/levels.json';
 import playersData from '../data/players.json';
 import { cleanName, MAX_NAME, MAX_NICK } from '../game/names';
@@ -40,6 +41,8 @@ export interface Profile {
   cupClaims: string[];
   /** What he wears of his title rewards (see honours.ts). */
   honours: Honours;
+  /** What he wears of the bought looks (see wardrobe.ts). */
+  wardrobe: Wardrobe;
   /** The training camp: tries this week, best stars, fragments (see camp.ts). */
   camp: CampState;
   /** Calendar, ranking, the tournament in progress and the partner (see season.ts). */
@@ -69,8 +72,8 @@ export const DEFAULT_NICK = BASE_HERO.nick;
 export const HERO_DEFAULTS = playersData.heroDefaults as Record<Gender, { name: string; nick: string; hairStyle: Appearance['hairStyle'] }>;
 
 /** The hero's look: the base look of the hero in the chosen gender, with the colours of the equipped gear. */
-export const heroLook = (p: Pick<Profile, 'gender' | 'inventory'> & Partial<Pick<Profile, 'honours'>>, base: Appearance = BASE_HERO.appearance as Appearance): Appearance =>
-  honourLook(applyLook({ ...base, gender: p.gender, hairStyle: HERO_DEFAULTS[p.gender].hairStyle }, p.inventory), p.honours ?? noHonours());
+export const heroLook = (p: Pick<Profile, 'gender' | 'inventory'> & Partial<Pick<Profile, 'honours' | 'wardrobe'>>, base: Appearance = BASE_HERO.appearance as Appearance): Appearance =>
+  dressed(applyLook({ ...base, gender: p.gender, hairStyle: HERO_DEFAULTS[p.gender].hairStyle }, p.inventory), p.honours ?? noHonours(), p.wardrobe ?? newWardrobe());
 
 /** The lane (player index in the team, 0 = left, 1 = right) the hero plays in. */
 export const heroLane = (p: Pick<Profile, 'heroSide'>): number => (p.heroSide === 'right' ? 1 : 0);
@@ -83,7 +86,7 @@ export function withGender(p: Profile, gender: Gender): Profile {
   return { ...p, gender, name: p.name === from.name ? to.name : p.name, nick: p.nick === from.nick ? to.nick : p.nick };
 }
 
-export const newProfile = (): Profile => ({ name: DEFAULT_NAME, nick: DEFAULT_NICK, gender: 'male', heroSide: 'left', cups: emptyShelf(), honours: noHonours(), cupClaims: [], camp: newCamp(), xp: 0, coins: 0, alloc: emptyAlloc(), statScale: 20, inventory: newInventory(), career: newCareer() });
+export const newProfile = (): Profile => ({ name: DEFAULT_NAME, nick: DEFAULT_NICK, gender: 'male', heroSide: 'left', cups: emptyShelf(), honours: noHonours(), wardrobe: newWardrobe(), cupClaims: [], camp: newCamp(), xp: 0, coins: 0, alloc: emptyAlloc(), statScale: 20, inventory: newInventory(), career: newCareer() });
 
 /** The special shots the hero has unlocked at his level (in the order they unlock). */
 export const unlockedSpecials = (level: number): string[] =>
@@ -208,7 +211,7 @@ export function sanitizeProfile(raw: unknown): Profile {
   const want = Object.fromEntries(STAT_KEYS.map((k) => [k, n(src[k]) * (legacy ? 2 : 1)])) as Alloc;
   const alloc = fitAlloc(want, statCap(level) - levels.startStat, pointsEarned(level));
   const gender: Gender = o.gender === 'female' ? 'female' : 'male';
-  return { name: cleanName(o.name, MAX_NAME, HERO_DEFAULTS[gender].name), nick: cleanName(o.nick, MAX_NICK, HERO_DEFAULTS[gender].nick), gender, heroSide: o.heroSide === 'right' ? 'right' : 'left', cups: sanitizeShelf(o.cups), honours: sanitizeHonours(o.honours, sanitizeShelf(o.cups)), cupClaims: sanitizeClaims(o.cupClaims), camp: sanitizeCamp(o.camp), xp, coins: n(o.coins) + legacyRefund(o.inventory), alloc, statScale: 20, inventory: sanitizeInventory(o.inventory, level), career: sanitizeCareer(o.career, level) };
+  return { name: cleanName(o.name, MAX_NAME, HERO_DEFAULTS[gender].name), nick: cleanName(o.nick, MAX_NICK, HERO_DEFAULTS[gender].nick), gender, heroSide: o.heroSide === 'right' ? 'right' : 'left', cups: sanitizeShelf(o.cups), honours: sanitizeHonours(o.honours, sanitizeShelf(o.cups)), wardrobe: newWardrobe(), cupClaims: sanitizeClaims(o.cupClaims), camp: sanitizeCamp(o.camp), xp, coins: n(o.coins) + legacyRefund(o.inventory), alloc, statScale: 20, inventory: sanitizeInventory(o.inventory, level), career: sanitizeCareer(o.career, level) };
 }
 
 /**

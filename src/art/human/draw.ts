@@ -313,7 +313,8 @@ function printOf(L: ToonLook): Op[] {
   else if (p.id === 'sun') {
     for (let i = 0; i < 7; i++) { const a = (-90 + (i - 3) * 27) * (PI / 180), q = (r: number, d: number): string => `${r1(100 + cos(a + d) * r)} ${r1(164 + sin(a + d) * r)}`; out.push(pth(`M${q(23, -0.12)}L${q(34, 0)}L${q(23, 0.12)}Z`, { fill: p.a })); }
     out.push(pth('M81 164 C 81 139, 119 139, 119 164 Z', { fill: p.a }), pth('M40 168 H160 V173.5 H40 Z', { fill: p.b }));
-  } else out.push(pth('M40 126 L160 88 L160 104 L40 142 Z', { fill: p.a }), pth('M40 151 L160 111 L160 126 L40 166 Z', { fill: p.b }), pth('M40 175 L160 135 L160 143 L40 183 Z', { fill: p.a, a: 0.85 }));
+  } else if (p.id === 'chevron') out.push(pth('M40 112 L100 146 L160 112 L160 134 L100 168 L40 134 Z', { fill: p.a }), pth('M40 141 L100 175 L160 141 L160 150 L100 184 L40 150 Z', { fill: p.b }));
+  else out.push(pth('M40 126 L160 88 L160 104 L40 142 Z', { fill: p.a }), pth('M40 151 L160 111 L160 126 L40 166 Z', { fill: p.b }), pth('M40 175 L160 135 L160 143 L40 183 Z', { fill: p.a, a: 0.85 }));
   void luma;
   return out;
 }
