@@ -251,12 +251,32 @@ function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1,
     stopAt = t0 + at + fade.len + 0.05;
   }
   src.connect(g);
-  g.connect(c.destination);
+  g.connect(kind.startsWith('crowd') ? crowdOut(c) : c.destination);
   src.start(t0, offset || (attackAt.get(src.buffer) ?? 0));
   if (stopAt) src.stop(stopAt);
   lastGain = g;
   lastSeconds = Math.max(0, ((src.buffer?.duration ?? 0) - offset) / speed);
   return true;
+}
+
+/** Everything the crowd does goes through one gate, so that all of it can fall silent at once. */
+let crowdGate: GainNode | null = null;
+function crowdOut(c: AudioContext): AudioNode {
+  if (!crowdGate) {
+    crowdGate = c.createGain();
+    crowdGate.connect(c.destination);
+  }
+  return crowdGate;
+}
+
+/** The crowd falls silent in `secs` (the next point begins); what it does afterwards is heard again at once. */
+export function crowdHush(secs = 0.38): void {
+  const g = crowdGate;
+  if (!g || !ctx) return;
+  crowdGate = null;
+  g.gain.setValueAtTime(1, ctx.currentTime);
+  g.gain.linearRampToValueAtTime(0, ctx.currentTime + secs);
+  window.setTimeout(() => g.disconnect(), 4500);
 }
 
 /** A jingle at its own pitch and speed (no random variation, unlike the hits); `gain` is the plain volume. */

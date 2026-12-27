@@ -27,6 +27,8 @@ const rimOf = (k: { face: P2; far: P2 }): P2 => [k.face[0] + (k.far[0] - k.face[
 
 /** Fraction of the way he turns per ms: a quarter turn is over in about an eighth of a second. */
 const TURN = 0.016;
+/** The most he turns from one picture to the next: a turn right round is seen as a turn. */
+const STEP = 0.8;
 /** Speed of the racket's tip (figure units per ms) from which it leaves a smear. */
 const FAST = 0.9;
 
@@ -111,7 +113,7 @@ export class Painter {
     const dt = Math.max(0, Math.min(60, now - this.at));
     this.at = now;
     this.drawn = sig;
-    this.yaw = turning ? this.yaw + d * (1 - Math.exp(-dt * TURN)) : want;
+    this.yaw = turning ? this.yaw + Math.max(-STEP, Math.min(STEP, d * (1 - Math.exp(-dt * TURN)))) : want;
     const J = solve(toPose(spec), { female: this.look.female });
     const k = racketAt(J, this.yaw);
     this.face = k.face;

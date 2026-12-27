@@ -20,7 +20,6 @@ import { playCeremony, type CeremonyInfo } from '../scenes/CeremonyScene';
 import { MatchScene } from '../scenes/MatchScene';
 import { showTitleCard } from '../scenes/TitleCardScene';
 import { openLessons } from '../tutorial/tips';
-import { runDemo } from './runDemo';
 import { HubStage } from './stage';
 
 export interface Options { lang: Lang; gender: Gender }
@@ -334,13 +333,7 @@ export const ROUND2: Group[] = [
 
 /** The third round (v0.306). */
 const third = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r3-${id}`, name, look, run });
-export const RETEST: Group[] = [
-  {
-    id: 'r3run', name: 'Do decyzji: bieganie', note: 'To tylko pokaz. W samej grze bieganie jest na razie bez zmian.',
-    tests: [
-      { id: 'r3-run', name: 'Bieganie: teraz, 8, 16 kierunków i płynnie', look: 'Gracz biega w kółko po tych samych miejscach: do siatki, za lobem, w bok i po skosie. Przyciski na dole zmieniają sposób obracania, u góry widać go z bliska. Napisz mi, który sposób wybierasz.', run: (o) => { const p = player(o); onStage((s) => runDemo(s, heroLook(p))); } },
-    ],
-  },
+export const ROUND3: Group[] = [
   {
     id: 'r3fix', name: 'Poprawki',
     tests: [
@@ -357,6 +350,29 @@ export const RETEST: Group[] = [
       third('celegame', 'Łatwa piłka: wygraj punkt. Po gemie publiczność też wiwatuje dłużej, ale ciszej niż po meczu. Gdy zaczyna się następny punkt, cichnie.', 'Publiczność po wygranym gemie'),
       third('celematch', 'Łatwa piłka: wygraj punkt. Publiczność nie urywa się i nie zaczyna od nowa w słyszalny sposób.', 'Publiczność po wygranym meczu'),
       third('room6', 'Obejrzyj resztę celebracji z różnych stron, także kobietą.', 'Pozostałe celebracje przy obracaniu', locker('cele', 'archer')),
+    ],
+  },
+];
+
+/** The fourth round (v0.307). */
+const fourth = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r4-${id}`, name, look, run });
+export const RETEST: Group[] = [
+  {
+    id: 'r4run', name: 'Bieganie', note: 'Obrót jest teraz płynny: gracz może być ustawiony pod dowolnym kątem.',
+    tests: [
+      fourth('full', 'Patrz na gracza, który goni piłkę. Biegnie zwrócony dokładnie tam, dokąd biegnie, za lobem także przodem do Ciebie, a tuż przed uderzeniem obraca się do siatki. Krótkie poprawki robi krokiem w bok lub w tył. Nic nie przeskakuje.', 'Kto goni piłkę (cały szybki mecz)'),
+      fourth('mp', 'Patrz tylko na partnerkę. Zawsze widzi piłkę: gdy biegnie, jest do niej otwarta bokiem, a gdy czeka, ustawia lekko ciało i głowę w jej stronę. Nigdy nie odwraca się do niej plecami. Zagraj kilka lobów, żeby musiała się cofać.', 'Partnerka pilnuje piłki'),
+      fourth('mpcpu', 'To samo po drugiej stronie siatki: przeciwnicy biegają i pilnują piłki tak samo.', 'Przeciwnicy'),
+      fourth('perfect', 'Wybieraj różne sytuacje: bieg, cofanie i ustawienie do uderzenia wyglądają naturalnie, rakieta trafia w piłkę.', 'Kort treningowy'),
+      fourth('camp2', 'Bohater i rywal biegają według tych samych zasad.', 'Obóz: Serve and return'),
+      fourth('replay', 'Łatwa piłka: wygraj punkt. W powtórce gracze są ustawieni tak samo jak w meczu.', 'Bieganie w powtórce'),
+    ],
+  },
+  {
+    id: 'r4crowd', name: 'Publiczność',
+    tests: [
+      fourth('celegame', 'Łatwa piłka: wygraj punkt. Publiczność wiwatuje przez powtórkę i celebrację, a przed następnym serwisem jest już cicho.', 'Cisza przed serwisem po wygranym gemie'),
+      { id: 'r4-silence', name: 'Cisza przed serwisem przeciwników', look: 'Łatwa piłka: wygraj punkt i gema. Teraz serwują przeciwnicy: oklaski cichną, zanim uderzą piłkę.', run: (o) => match(o, { games: [0, 0], points: [3, 0] }, { wins: true }) },
     ],
   },
 ];

@@ -6,6 +6,11 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 - `npm run build:testpage` writes `dist-test/` (`testpage.html`, `src/testhub`): the whole game under a list of 89 things to check, each started with one touch in a prepared state (match point, last round of a Club Cup, every cutscene, ceremony and screen), with a verdict, notes and a report to copy. Tests use made-up players; the tester's own career is kept in `portres-test:my-save` meanwhile. New thing to test: one entry in `src/testhub/tests.ts`.
 - Published as a private page for the owner ("PorTres 1.1 test"); not in the website or app builds. The frame allows neither sharing nor downloads, so `shareStandIn` (`src/share.ts`) shows the picture instead.
 
+## v0.307 (27.12.2026), branch `release/1.1`: players turn freely, the hall is silent before a serve
+- **Running** (`src/art/running.ts`, tested): the owner chose the smooth turn. Who runs for the ball is turned to where he runs, any angle, and to the net for the last fifth before a blow; ways under 1.7 m are steps with the face to the net. Everybody else keeps the ball in sight: running, never more than 77 degrees off it; waiting, opened a little to it, sideways when it is behind him; the head does the rest. Legs: forward, side steps or dropping back, by the angle between body and way (`gait`). `PlayerView.turn` overrides `facing`; replays record it; the camp uses the same rules (`CampHero.runTo`).
+- **Crowd**: every crowd sound goes through one gate (`crowdOut`), `crowdHush` closes it in 0.38 s when the next point begins (the walk to the serve takes 0.45 s).
+- The running demo of v0.306 is gone from the test page.
+
 ## v0.306 (27.12.2026), branch `release/1.1`: second test round (25 of 25 checked, 6 remarks)
 - **Replay**: the ball is sorted by its place on the court, and at the blow it is behind the hero's racket with its rim showing (`ballBehind`, `Painter.rim`).
 - **Serenade**: the pose itself pushed the forearm through the racket. New pose (racket at the body, elbow outside); the free arm is sorted by the racket's plane and cut where it goes round the edge (`drawHuman`); `reach.test.ts` checks every clip.

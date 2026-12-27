@@ -53,6 +53,11 @@ export class MatchMood {
     hallMurmur(Math.min(1, this.lift), 0.3);
   }
 
+  /** The next point begins: the excitement of the last one is over. */
+  settle(): void {
+    this.lift = 0;
+  }
+
   step(delta: number, now: MoodNow): void {
     this.lift *= Math.exp(-delta * 0.0009);
     const calm = now.ring ? 0.03 : now.big && now.hits === 0 ? 0.14 : Math.min(0.62, 0.28 + 0.045 * now.hits);

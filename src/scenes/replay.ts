@@ -10,7 +10,7 @@ import { DISPLAY } from '../theme';
 import { ARENA_MARGIN, PLAYER_HEIGHT_M } from '../view';
 
 /** A player in one frame of the match. */
-export interface PlayerFrame<F extends string = string> { x: number; z: number; lift: number; facing: F; pose: PoseSpec; look: BodyPose }
+export interface PlayerFrame<F extends string = string> { x: number; z: number; lift: number; facing: F; turn: number | null; pose: PoseSpec; look: BodyPose }
 export interface Frame<F extends string = string> { t: number; ball: { x: number; z: number; h: number }; players: Record<string, PlayerFrame<F>> }
 
 /** What the match does for a replay: it draws a frame of the past with its own players and its own ball. */

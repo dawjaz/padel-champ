@@ -13,10 +13,11 @@ import { MatchMood } from './matchMood';
 import { Replay, type PlayerFrame } from './replay';
 import { bigPoint, worthReplay, type BigPoint } from '../game/bigPoint';
 import { Painter, yawOf } from '../art/human/figure';
+import { headTurn, netYaw, runPose, runYaw, waitYaw, yawTo } from '../art/running';
 import { VIEW } from '../art/toon/ops';
 import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, Rig, smashSteps, strokeSteps } from '../art/rig';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
-import { FIG, POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
+import { FIG, POSES } from '../art/toon/character';
 import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
@@ -27,7 +28,7 @@ import { CLIPS } from '../art/human/clips';
 import { Motion } from '../art/human/motion';
 import { celeClipOf, trailOf, type CeleClip } from '../career/wardrobe';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { audioLeadMs, crowdOoh, crowdSound, crowdWave, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdHush, crowdSound, crowdWave, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -99,8 +100,6 @@ const RIGS_PER_FRAME = 2;
 /** The longest a stroke waits for its sound (ms). More would be felt as a slow answer to your touch, so on a slow device the sound is late instead. */
 const MAX_STRIKE_WAIT = 40;
 /** Run and side-step cycles: metres per cycle (two steps). */
-const RUN_CYCLE_M = 1.7;
-const SHUFFLE_CYCLE_M = 0.9;
 /** A winner passes at least this far (m) from where the beaten defender's run ends, so it never looks as if it went past his racket. */
 const WINNER_MISS_M = 1.8;
 /** ... and he covers at most this share of the way to it. */
@@ -183,6 +182,8 @@ interface PlayerView {
   pose: PoseName;
   /** Which way the player looks: towards the net by default, to the side when running. */
   facing: Facing;
+  /** Turned to any angle instead (running, or waiting with an eye on the ball); null: as `facing` says. */
+  turn: number | null;
   /** The player is playing a stroke (swing animation) until this time (ms), so running must not overwrite it. */
   busyUntil: number;
   /** The rig: the pose drawn every frame (rig.ts). */
@@ -722,7 +723,7 @@ export class MatchScene extends Phaser.Scene {
           .setDepth(7900);
         const baked = bakedShape(this, 0, 0, GUTS_BAR_W, GUTS_BAR_H, () => undefined, 3);
         const bar = baked.rt.setDepth(7900);
-        this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, busyUntil: 0, rig: new Rig(), painter: new Painter(canvas, unit, player.appearance, yawOf(toonViewOf(facing, side), false), this.time.now), reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
+        this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, turn: null, busyUntil: 0, rig: new Rig(), painter: new Painter(canvas, unit, player.appearance, yawOf(toonViewOf(facing, side), false), this.time.now), reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
         this.showSprite(player.id);
         this.placeView(player.id);
       });
@@ -1101,9 +1102,9 @@ export class MatchScene extends Phaser.Scene {
   /** Draws the player's picture from his rig when it changed (a new pose, or he turns). `force`: now, even beyond the frame's budget. */
   private drawRig(id: string, force = false): boolean {
     const v = this.views[id];
-    if (this.cele && id === this.heroId) return v.painter.live(this.cele.motion, yawOf(toonViewOf(v.facing, v.side), false), this.time.now);
+    if (this.cele && id === this.heroId) return v.painter.live(this.cele.motion, this.wantYaw(v), this.time.now);
     const swing = this.time.now < v.busyUntil;
-    return v.painter.paint(v.rig.pose, yawOf(toonViewOf(v.facing, v.side), v.facing === 'left'), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id });
+    return v.painter.paint(v.rig.pose, this.wantYaw(v), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id });
   }
 
   /** Moves every rig on and draws the pictures that changed, within a budget of milliseconds per frame (the rest wait a frame, in turn). */
@@ -1119,10 +1120,18 @@ export class MatchScene extends Phaser.Scene {
       const id = ids[i];
       const v = this.views[id];
       // eyes on the ball: the head turns towards it while the player waits (not in a stroke, a run or a reaction)
-      const view = toonViewOf(v.facing, v.side);
-      if (view !== 'side' && this.time.now >= v.busyUntil && this.time.now >= v.reactUntil && !v.rig.playing(now)) {
-        const look = Math.round(Math.max(-1, Math.min(1, (this.ballFloor.x - this.pos[id].x) / 3)) * 2) / 2;
-        v.rig.setLook(view === 'front' ? -look : look);
+      const waits = toonViewOf(v.facing, v.side) !== 'side' && this.time.now >= v.busyUntil && this.time.now >= v.reactUntil && !v.rig.playing(now) && !v.rig.driving();
+      if (waits) {
+        const bx = this.ballFloor.x - this.pos[id].x;
+        const bz = this.ballFloor.z - this.pos[id].z;
+        // the body opens to the ball too, in steps of about 10 degrees (each one is a new picture); not when he is set for a stroke
+        if (this.pointLive && v.pose === 'ready') {
+          const net = netYaw(v.side);
+          const to = net + Math.round((waitYaw(v.side, bx, bz, v.painter.yaw) - net) / 0.18) * 0.18;
+          const at = v.turn ?? net;
+          v.turn = Math.abs(to - at) < 0.03 ? to : at + (to - at) * (1 - Math.exp(-dt / 130));
+        } else v.turn = null;
+        v.rig.setLook(Math.round(Math.max(-1, Math.min(1, -headTurn(this.wantYaw(v), bx, bz) / 0.7)) * 3) / 3);
       } else v.rig.setLook(null);
       v.rig.update(now, dt);
       if (drawn >= RIGS_PER_FRAME || (performance.now() - t0 > RIG_BUDGET_MS && drawn > 0)) continue;
@@ -1239,8 +1248,9 @@ export class MatchScene extends Phaser.Scene {
           this.pos[id] = { x: f.x, z: f.z };
           v.lift = f.lift;
           v.facing = f.facing;
+          v.turn = f.turn;
           v.look = f.look;
-          const yaw = yawOf(toonViewOf(f.facing, v.side), f.facing === 'left');
+          const yaw = this.wantYaw(v);
           if (live && cut) v.painter.turnAt(yaw);
           if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId });
           this.placeView(id);
@@ -1318,7 +1328,7 @@ export class MatchScene extends Phaser.Scene {
 
   private remember(): void {
     const players: Record<string, PlayerFrame<Facing>> = {};
-    for (const [id, v] of Object.entries(this.views)) players[id] = { x: this.pos[id].x, z: this.pos[id].z, lift: v.lift, facing: v.facing, pose: v.rig.pose, look: v.look };
+    for (const [id, v] of Object.entries(this.views)) players[id] = { x: this.pos[id].x, z: this.pos[id].z, lift: v.lift, facing: v.facing, turn: v.turn, pose: v.rig.pose, look: v.look };
     this.replay.record({ t: this.clock, ball: { ...this.ballFloor, h: this.drawnH }, players });
   }
 
@@ -1559,30 +1569,12 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     if (pose === 'ready' && this.time.now < v.reactUntil) return;
     v.pose = pose;
+    if (pose !== 'ready') v.turn = null;
     const prep = pose.endsWith('Prep');
     let spec = prep ? loadPose(pose, this.hitHeight[id]) : pose.endsWith('Hit') ? forHeight(POSES[pose], this.hitHeight[id]) : pose === 'ready' ? tiredReady(this.tiredness(id)) : POSES[pose];
     const lunge = pose === 'ready' ? null : this.lungeOf(id);
     if (lunge && toonViewOf(v.facing, v.side) !== 'side') spec = lungePose(spec, lunge.dir, lunge.reach);
     v.rig.to(this.time.now, spec, lunge ? 200 : prep ? 220 : 150, lunge ? easeOut : inOut);
-  }
-
-  /** Shows the run cycle at `frame` (fractional: the in-betweens); seen from the side in profile, else running towards or away. */
-  private setRunFrame(id: string, frame: number): void {
-    const v = this.views[id];
-    v.rig.drive(runFrame(frame, toonViewOf(v.facing, v.side) === 'side'));
-  }
-
-  /** Where a player who watches the ball turns his head: -1, 0 or 1 in screen terms (the ball is clearly to his left or right, or ahead). */
-  private lookToward(id: string): number {
-    const dx = this.ballFloor.x - this.pos[id].x;
-    return Math.abs(dx) < 1.3 ? 0 : dx > 0 ? 1 : -1;
-  }
-
-  /** Shows the side-step shuffle at `frame` (fractional); the player keeps his face to the court and his eyes on the ball. */
-  private setShuffleFrame(id: string, frame: number, screenDir: number): void {
-    const v = this.views[id];
-    const flip = toonViewOf(v.facing, v.side) === 'front' ? -1 : 1;
-    v.rig.drive(shuffleFrame(frame, flip * screenDir, flip * this.lookToward(id)));
   }
 
   update(time: number, delta: number): void {
@@ -1636,24 +1628,21 @@ export class MatchScene extends Phaser.Scene {
 
   private setFacing(id: string, facing: Facing): void {
     const v = this.views[id];
-    if (v.facing === facing) return;
+    if (v.facing === facing && v.turn === null) return;
     v.facing = facing;
+    v.turn = null;
     this.showSprite(id);
   }
 
-  /**
-   * A player never turns away from the net, however he runs for the ball: across the court he runs in profile, forward he sees the net, and
-   * towards his own glass he turns sideways or, straight back, drops back with his face to the ball. So the hero is seen from the side or from behind.
-   */
-  private runFacing(id: string, dx: number, dz: number): Facing {
-    const back = this.views[id].side === 0 ? dz > 0 : dz < 0;
-    if (Math.abs(dx) >= Math.abs(dz) * (back ? 0.45 : 1.1)) return dx > 0 ? 'right' : 'left';
-    return this.defaultFacing(id);
+  /** How far a player is turned in the picture (see running.ts): his own angle while he runs or waits, else the net, the camera or a side. */
+  private wantYaw(v: PlayerView): number {
+    return v.turn ?? yawOf(toonViewOf(v.facing, v.side), v.facing === 'left');
   }
 
   /** The stroke: contact pose, follow-through, then back to ready. Overhead shots are played with a jump. */
   private swing(id: string, shot: ShotDef | null, aimDx = 0): void {
     const v = this.views[id];
+    v.turn = null;
     const bid = shot === null ? null : baseId(shot);
     const smashing = bid === null || bid.startsWith('smash_') || bid === 'rulo';
     const grounded = bid === 'bandeja' || bid === 'vibora';
@@ -1721,9 +1710,9 @@ export class MatchScene extends Phaser.Scene {
     const running = new Set(ids.filter((id) => Math.hypot(targets[id].x - starts[id].x, targets[id].z - starts[id].z) > 0.35));
     for (const id of running) {
       if (this.time.now >= this.views[id].busyUntil) {
-        // Only a player running for the ball turns to run (sideways in profile); everybody else (a partner covering, a pair
-        // going back to its place, a player returning after a shot) shuffles with the face to the court and never turns his back on the ball.
-        this.setFacing(id, chasers.includes(id) ? this.runFacing(id, targets[id].x - starts[id].x, targets[id].z - starts[id].z) : this.defaultFacing(id));
+        // Who runs for the ball turns to where he runs; everybody else (a partner covering, a pair going back to its place, a player
+        // returning after a shot) keeps the ball in sight. The angle follows in every frame below (running.ts).
+        this.setFacing(id, this.defaultFacing(id));
       }
     }
     for (const id of running) if (chasers.includes(id)) kickBody(this.views[id].body, -0.9);
@@ -1740,9 +1729,10 @@ export class MatchScene extends Phaser.Scene {
           if (running.has(id) && t < 0.97 && this.time.now >= v.busyUntil) {
             const mx = targets[id].x - starts[id].x;
             const mz = targets[id].z - starts[id].z;
-            if (!chasers.includes(id) && Math.abs(mx) >= Math.abs(mz)) this.setShuffleFrame(id, (v.body.stride / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, mx > 0 ? 1 : -1);
-            // (dropping back: the steps run the other way)
-            else this.setRunFrame(id, (v.body.stride / RUN_CYCLE_M) * RUN_FRAMES * (toonViewOf(v.facing, v.side) !== 'side' && (v.side === 0 ? mz > 0 : mz < 0) ? -1 : 1));
+            const ballX = this.ballFloor.x - this.pos[id].x;
+            const ballZ = this.ballFloor.z - this.pos[id].z;
+            v.turn = runYaw({ side: v.side, dx: mx, dz: mz, t, chasing: chasers.includes(id), hits: endPose[id] !== undefined, ballX, ballZ, now: v.painter.yaw });
+            v.rig.drive(runPose(v.painter.yaw, yawTo(mx, mz), v.body.stride, headTurn(v.painter.yaw, ballX, ballZ)));
             v.lift = 0;
           }
           this.placeView(id);
@@ -2419,6 +2409,9 @@ export class MatchScene extends Phaser.Scene {
   // ---------- flow: serve -> return -> rally ----------
 
   private beginPoint(): void {
+    // the hall falls silent before anybody serves
+    crowdHush();
+    this.mood.settle();
     // Star Point: the receiving pair chooses who receives, which also decides the side the serve comes from.
     if (!isStarPoint(this.matchScore)) {
       this.startServe();

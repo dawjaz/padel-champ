@@ -2,8 +2,9 @@ import Phaser from 'phaser';
 import { project } from '../art/camera';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
 import { easeOut, inOut, loadPose, lungePose, Rig, smashSteps, splitSteps, strokeSteps, type Step, pose } from '../art/rig';
+import { headTurn, netYaw, runPose, runYaw, yawTo } from '../art/running';
 import { Painter, yawOf } from '../art/human/figure';
-import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
+import { POSES } from '../art/toon/character';
 import { VIEW } from '../art/toon/ops';
 import { placeToonSprite } from '../art/toonTexture';
 import type { PoseName } from '../art/pose';
@@ -16,8 +17,6 @@ const UNIT = 0.55;
 export const WALL_ROOM = 0.45;
 export const clampX = (x: number): number => Math.max(-5 + WALL_ROOM, Math.min(5 - WALL_ROOM, x));
 const clampZ = (z: number): number => Math.max(WALL_ROOM, Math.min(20 - WALL_ROOM, z));
-const RUN_CYCLE_M = 1.7;
-const SHUFFLE_CYCLE_M = 0.9;
 
 /**
  * The hero in the camp minigames, animated like in a match: the same rig (glides between poses, strokes, the jumping smash), run and
@@ -35,6 +34,8 @@ export class CampHero {
   /** Which way he faces when not running sideways: the hero (near half) from behind, a far-side opponent from the front. */
   private base: 'back' | 'front';
   private flip = false;
+  /** Turned to any angle while he runs; null: as the view says. */
+  private turn: number | null = null;
   private lift = 0;
   private body: BodyState = newBody(0.4);
   private look: BodyPose = { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false };
@@ -89,9 +90,8 @@ export class CampHero {
       done?.();
       return;
     }
-    const shuffle = Math.abs(dx) >= Math.abs(dz) && dist < 2.2;
-    const profile = !shuffle && Math.abs(dx) >= Math.abs(dz) * (dz > 0 ? 0.45 : 1.1);
-    this.setView(profile ? 'side' : this.base, profile && dx < 0);
+    const side = this.base === 'front' ? 1 : 0;
+    this.setView(this.base, false);
     kickBody(this.body, -0.9);
     const start = this.stride;
     this.move = this.scene.tweens.addCounter({
@@ -106,8 +106,10 @@ export class CampHero {
         const walked = start + dist * t;
         this.stride = walked;
         if (t < 0.97 && this.scene.time.now >= this.busyUntil) {
-          if (shuffle) this.rig.drive(shuffleFrame((walked / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, dx > 0 ? 1 : -1));
-          else this.rig.drive(runFrame((walked / RUN_CYCLE_M) * RUN_FRAMES * (!profile && dz > 0 ? -1 : 1), profile));
+          // (as in the match: he turns to where he runs, short ways he goes with his face to the net)
+          const net = netYaw(side);
+          this.turn = runYaw({ side, dx, dz, t, chasing: true, hits: true, ballX: Math.sin(net) * 5, ballZ: Math.cos(net) * 5 });
+          this.rig.drive(runPose(this.painter.yaw, yawTo(dx, dz), walked, headTurn(this.painter.yaw, Math.sin(net), Math.cos(net))));
         }
       },
       onComplete: () => {
@@ -187,7 +189,8 @@ export class CampHero {
   }
 
   private setView(view: 'back' | 'front' | 'side', flip: boolean): void {
-    if (view === this.view && flip === this.flip) return;
+    if (view === this.view && flip === this.flip && this.turn === null) return;
+    this.turn = null;
     this.view = view;
     this.flip = flip;
     this.redraw(true);
@@ -217,7 +220,7 @@ export class CampHero {
   private redraw(force: boolean): void {
     const now = this.scene.time.now;
     const swing = now < this.busyUntil;
-    this.painter.paint(this.rig.pose, yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true });
+    this.painter.paint(this.rig.pose, this.turn ?? yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true });
   }
 
   /**
