@@ -20,6 +20,8 @@ import { playBurst, playCutBurst } from '../fxVideo';
 import { SPORT } from '../theme';
 import { cupById as cupOf } from '../career/cups';
 import { cityAccent, drawCup } from '../art/cupArt';
+import { shareButton } from './shareButton';
+import { showTitleCard } from './TitleCardScene';
 import { applyLightScreen, bakedShape, drawBar, drawCard, makeThemeButton, rewardRow, tcss, TC, themeText } from '../theme';
 
 /** The panel with the score, the prizes and the buttons begins here; the result above it stays where it is. */
@@ -81,6 +83,7 @@ export class ResultScene extends Phaser.Scene {
     if (fin?.cup) {
       const cup = fin.cup;
       bakedShape(this, 262, 156, 86, 76, (g) => drawCup(g, 43, 42, 66, cup.division, cup.kind, cityAccent(cup.city), cupOf(cup.id)?.symbol ?? 'star'));
+      if (cup.kind === 'gold') shareButton(this, 56, 194, () => showTitleCard(this, { division: cup.division, city: cup.city, season: getSave().profile.cups[cup.id]?.season ?? getSave().profile.career.season }));
       themeText(this, 305, 238, T('{0} CUP', cup.kind.toUpperCase()), { size: 10, color: cup.kind === 'gold' ? TC.goldDark : TC.sub, font: 'display' });
     }
     const summary = fin
@@ -94,7 +97,11 @@ export class ResultScene extends Phaser.Scene {
     if (fin) {
       const total = { coins: fin.prize.coins + fin.matches.coins, xp: fin.prize.xp + fin.matches.xp };
       const matchesPlayed = fin.roundsWon + (fin.champion ? 0 : 1);
-      const rowLabel = (y: number, s: string, color: number = TC.sub, size = 11): void => void themeText(this, 24, y, s, { size, color, font: 'display', origin: [0, 0.5] });
+      const rowLabel = (y: number, s: string, color: number = TC.sub, size = 11): void => {
+        const t = themeText(this, 24, y, s, { size, color, font: 'display', origin: [0, 0.5] });
+        // (a longer language stops before the first coin)
+        if (t.width > 84) t.setScale(84 / t.width);
+      };
       const card = this.add.graphics().setPosition(14, 306);
       drawCard(card, WIDTH - 28, 102, { radius: 14, shadow: 2 });
       rowLabel(325, fin.champion ? 'TITLE PRIZE' : 'PRIZE');

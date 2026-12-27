@@ -1,4 +1,4 @@
-"""PorTres: title ceremony clips (Blender 5.3, Cycles). One script for the nine titled divisions.
+"""PorTres: title ceremony clips (Blender 5.3, Cycles). One script for the nine titled divisions, the Club Cup and the Regional Open.
 
 Each clip is 8 s (240 frames, 30 fps), 540x960, H.264 MP4, no sound and no text (the game adds the titles and the music).
 The look grows with the rank of the title (see DIVISIONS below and the project doc `claude/portres-blender-animacje.md`):
@@ -6,6 +6,7 @@ The look grows with the rank of the title (see DIVISIONS below and the project d
   premier  PT Platinum, Premier II, I       night arena, moving beams, spark fountains
   slam     Grand Slam Cup                   burgundy and gold, the cup rises out of the stage, fire columns, confetti cannons
   finals   Season Finals                    black and gold, globe with wings, fireworks
+  home     Club Cup, Regional Open          5 s: a small cup with a walnut foot on the court; bulbs on a string / floodlights
 The cup's metal follows the division's name (owner, 2026-12-16): bronze, silver, gold, platinum.
 Timeline (same in every clip): 0-1.5 s reveal in the dark, 1.5 s the lights snap on, then the hero shot. The last 3 s (from 5.0 s)
 also work alone: the game shows only them for a repeat title.
@@ -13,13 +14,14 @@ also work alone: the game shows only them for a repeat title.
 Run (Blender 5.3 installed; a graphics card is found by itself):
   blender -b -P portres_ceremony.py -- --division gold --out ./clips
   blender -b -P portres_ceremony.py -- --all --out ./clips
-Options: --frames 0-239   --res 540x960   --samples 32   --png (frames as PNG, for checking)   --cpu
+Options: --frames 0-239   --res 540x960   --samples 32   --png (frames as PNG, for checking)   --cpu   --fast (with --samples 7: fine on a computer without a graphics card)
 Output: <out>/ceremony_<division>.mp4 (put the files in public/assets/ceremony/ of the game).
 """
 import math
 import os
 import random
 import sys
+import zlib
 
 import bpy
 import bmesh
@@ -38,6 +40,9 @@ DIVISIONS = {
     "p1": dict(level="premier", step=2, metal="platinum", accent=(1.00, 0.80, 0.35), top="racket_ball"),
     "major": dict(level="slam", step=0, metal="gold", accent=(0.62, 0.10, 0.22), top="globe"),
     "finals": dict(level="finals", step=0, metal="gold", accent=(1.00, 0.82, 0.40), top="globe_wings"),
+    # the two small titles (1.1): a shorter clip, the lights snap on early
+    "club": dict(level="home", step=0, metal="steel", accent=(0.93, 0.36, 0.10), top="open", tier=0, handles=False, last=149, on=18),
+    "regional": dict(level="home", step=1, metal="silver", accent=(0.10, 0.52, 0.62), top="open", tier=1, last=149, on=18),
 }
 METALS = {  # linear base colour, roughness
     "steel": ((0.78, 0.80, 0.83), 0.14),
@@ -56,7 +61,7 @@ SHORT_FROM = 150  # the repeat cut starts here (5.0 s)
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
-    a = dict(division=None, all=False, out="./clips", frames=None, res=(540, 960), samples=32, png=False, cpu=False)
+    a = dict(division=None, all=False, out="./clips", frames=None, res=(540, 960), samples=32, png=False, cpu=False, fast=False)
     i = 0
     while i < len(argv):
         k = argv[i]
@@ -74,6 +79,8 @@ def parse_args():
             a["samples"] = int(argv[i + 1]); i += 1
         elif k == "--png":
             a["png"] = True
+        elif k == "--fast":
+            a["fast"] = True
         elif k == "--cpu":
             a["cpu"] = True
         i += 1
@@ -129,6 +136,26 @@ def emission(name, col, strength, transparent=0.0):
     else:
         nt.links.new(e.outputs[0], out.inputs["Surface"])
     return m, e.inputs["Strength"]
+
+
+def walnut_material(rough=0.28, coat=0.6):
+    """Dark polished wood with a grain round the foot of the small cups."""
+    m = principled("walnut", (0.20, 0.09, 0.04), rough=rough, coat=coat)
+    nt = m.node_tree
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (2.0, 14.0, 3.0)
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 9.0
+    nz.inputs["Detail"].default_value = 4.0
+    rp = nt.nodes.new("ShaderNodeValToRGB")
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = 0.38, 0.66
+    rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = lin((0.22, 0.10, 0.045)), lin((0.46, 0.24, 0.11))
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
+    nt.links.new(nz.outputs["Fac"], rp.inputs["Fac"])
+    nt.links.new(rp.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    return m
 
 
 def beam_material(name, col):
@@ -316,6 +343,11 @@ def setup(args):
     sc.cycles.caustics_reflective = False
     sc.cycles.caustics_refractive = False
     sc.cycles.blur_glossy = 1.0
+    if args["fast"]:
+        sc.cycles.max_bounces = 4
+        sc.cycles.transparent_max_bounces = 6
+        sc.cycles.denoising_prefilter = "FAST"
+        sc.cycles.denoising_quality = "BALANCED"
     sc.render.resolution_x, sc.render.resolution_y = args["res"]
     sc.render.resolution_percentage = 100
     sc.render.fps = FPS
@@ -400,9 +432,10 @@ def build_cup(div, mats):
     M, MB, PIANO, ACC = mats["metal"], mats["metal_br"], mats["piano"], mats["accent"]
     root = bpy.data.objects.new("Cup", None)
     bpy.context.scene.collection.objects.link(root)
-    tier = list(DIVISIONS).index(div)
+    tier = d.get("tier", list(DIVISIONS).index(div))
     base_h = 0.10 + 0.006 * tier
-    lathe("base", [(0.0, 0.0), (0.118, 0.0), (0.118, 0.006), (0.104, base_h), (0.0, base_h)], PIANO, root)
+    foot = mats["walnut"] if d["level"] == "home" else PIANO
+    lathe("base", [(0.0, 0.0), (0.118, 0.0), (0.118, 0.006), (0.104, base_h), (0.0, base_h)], foot, root)
     lathe("band", [(0.1145, base_h * 0.4), (0.1145, base_h * 0.4 + 0.014), (0.110, base_h * 0.4 + 0.014), (0.110, base_h * 0.4)], ACC, root)
     lathe("cap", [(0.0, base_h), (0.096, base_h), (0.096, base_h + 0.006), (0.080, base_h + 0.020), (0.0, base_h + 0.020)], M, root)
     b = base_h + 0.020
@@ -415,7 +448,7 @@ def build_cup(div, mats):
     lathe("cup", prof, M, root)
     lip = w + 0.188
     # handles
-    for s in (-1, 1):
+    for s in (-1, 1) if d.get("handles", True) else ():
         cu = bpy.data.curves.new("handle", "CURVE")
         cu.dimensions = "3D"
         cu.bevel_depth = 0.0075
@@ -423,8 +456,8 @@ def build_cup(div, mats):
         cu.resolution_u = 24
         sp = cu.splines.new("BEZIER")
         sp.bezier_points.add(2)
-        pts = [(s * 0.112, 0, w + 0.150), (s * 0.205, 0, w + 0.120), (s * 0.090, 0, w + 0.025)]
-        hs = [((s * 0.10, 0, w + 0.14), (s * 0.13, 0, w + 0.17)), ((s * 0.215, 0, w + 0.18), (s * 0.195, 0, w + 0.06)), ((s * 0.16, 0, w + 0.02), (s * 0.06, 0, w + 0.03))]
+        pts = [(s * 0.112, 0, w + 0.150), (s * 0.205, 0, w + 0.120), (s * 0.050, 0, w + 0.034)]
+        hs = [((s * 0.10, 0, w + 0.14), (s * 0.13, 0, w + 0.17)), ((s * 0.215, 0, w + 0.18), (s * 0.195, 0, w + 0.06)), ((s * 0.14, 0, w + 0.018), (s * 0.03, 0, w + 0.036))]
         for bp, p, (hl, hr) in zip(sp.bezier_points, pts, hs):
             bp.co = p
             bp.handle_left, bp.handle_right = hl, hr
@@ -486,7 +519,9 @@ def build(div, args):
     sc = setup(args)
     d = DIVISIONS[div]
     level, step = d["level"], d["step"]
-    rnd = random.Random(hash(div) & 0xFFFF)
+    home = level == "home"
+    last, on_f = d.get("last", LAST), d.get("on", ON)
+    rnd = random.Random(zlib.crc32(div.encode()))  # the same scene in every run, so a clip can be rendered in parts
     acc = d["accent"]
     mcol, mrough = METALS[d["metal"]]
     mats = dict(
@@ -494,6 +529,7 @@ def build(div, args):
         metal_br=principled("metal_br", mcol, rough=min(0.4, mrough + 0.16), metal=1.0, srgb=False),
         piano=principled("piano", (0.012, 0.012, 0.014), rough=0.06, coat=1.0, srgb=False),
         accent=principled("accent", acc, rough=0.25, coat=1.0, metal=0.2),
+        walnut=walnut_material(),
     )
     PODIUM = 0.06
     cup, cup_top = build_cup(div, mats)
@@ -504,6 +540,10 @@ def build(div, args):
         floor = principled("turf", (0.010, 0.045, 0.20), rough=0.95, sheen=0.1)
         stage_col = (1.0, 0.86, 0.66)
         bokeh_cols = [(1.0, 0.82, 0.45), (1.0, 0.95, 0.85), acc]
+    elif home:
+        floor = principled("turf", (0.04, 0.30, 0.38) if step == 0 else (0.03, 0.16, 0.42), rough=0.95, sheen=0.1)
+        stage_col = (1.0, 0.84, 0.62) if step == 0 else (0.92, 0.95, 1.0)
+        bokeh_cols = [(1.0, 0.72, 0.35), (1.0, 0.86, 0.6), acc] if step == 0 else [(0.75, 0.87, 1.0), (1.0, 0.95, 0.85), acc]
     elif level == "premier":
         floor = principled("floor", (0.010, 0.010, 0.020), rough=0.16, srgb=False)
         stage_col = (0.85, 0.80, 1.0)
@@ -517,16 +557,16 @@ def build(div, args):
         stage_col = (1.0, 0.86, 0.62)
         bokeh_cols = [(1.0, 0.82, 0.45), (1.0, 0.95, 0.85), (0.95, 0.65, 0.25)]
     box("floor", (40, 40, 0.01), (0, 0, -0.005), floor)
-    if level == "tour":
+    if level == "tour" or home:
         line = principled("line", (0.92, 0.94, 0.97), rough=0.7)
         box("line", (8, 0.04, 0.004), (0, 0.9, 0.002), line)
         box("line2", (0.04, 8, 0.004), (0, 4.9, 0.002), line)
-    podium = lathe("podium", [(0.0, 0.0), (0.52, 0.0), (0.52, PODIUM - 0.004), (0.515, PODIUM), (0.0, PODIUM)], mats["piano"])
+    podium = lathe("podium", [(0.0, 0.0), (0.52, 0.0), (0.52, PODIUM - 0.004), (0.515, PODIUM), (0.0, PODIUM)], walnut_material(0.62, 0.0) if home else mats["piano"])
     led_m, led_s = emission("led", acc if level in ("premier", "slam") else stage_col, 0.0)
     torus("ledring", 0.522, 0.0035, led_m, (0, 0, PODIUM - 0.012))
     # far bokeh (stadium lights, camera flashes)
     bok = [emission(f"bok{i}", c, 14 + 6 * i)[0] for i, c in enumerate(bokeh_cols)]
-    n_bok = {"tour": 50 + 10 * step, "premier": 70, "slam": 90, "finals": 80}[level]
+    n_bok = {"home": 14 + 18 * step, "tour": 50 + 10 * step, "premier": 70, "slam": 90, "finals": 80}[level]
     flashes = []
     for i in range(n_bok):
         a = rnd.uniform(math.radians(35), math.radians(145))
@@ -534,6 +574,20 @@ def build(div, args):
         o = sphere("bok", rnd.uniform(0.02, 0.06), rnd.choice(bok), (math.cos(a) * r, math.sin(a) * r, rnd.uniform(0.6, 4.5)), seg=10)
         if i % 9 == 0:
             flashes.append(o)
+
+    if home and step == 0:  # bulbs on strings over the club's court
+        bulb = emission("bulb", (1.0, 0.70, 0.34), 34)[0]
+        for x0, x1, y, z, sag, n in ((-2.6, 2.4, 2.6, 1.55, 0.42, 15), (-2.2, 3.0, 3.6, 1.95, 0.5, 17), (-3.4, 2.8, 4.8, 2.3, 0.45, 19)):
+            for i in range(n):
+                k = i / (n - 1)
+                sphere("bulb", 0.030, bulb, (x0 + (x1 - x0) * k, y, z - sag * 4 * k * (1 - k)), seg=12)
+    if home and step == 1:  # floodlights on their masts
+        lamp = emission("lamp", (0.86, 0.93, 1.0), 60)[0]
+        for x, y, z in ((-1.5, 5.0, 2.05), (1.7, 5.4, 2.25), (-3.0, 8.0, 2.7), (3.3, 8.4, 2.8)):
+            for i in range(4):
+                for k in (0, 1):
+                    sphere("lamp", 0.055, lamp, (x + (i - 1.5) * 0.17, y, z + k * 0.17), seg=12)
+            box("mast", (0.04, 0.04, z), (x, y, z / 2), mats["piano"])
 
     # ---- light
     def softbox(name, loc, size, col):
@@ -570,8 +624,8 @@ def build(div, args):
 
     # light shafts: the main one from the top, more for bigger titles; premier and up sweep them around
     shafts = []
-    n_shafts = {"tour": step, "premier": 3 + 2 * step, "slam": 6, "finals": 4}[level]
-    shaft_cols = {"tour": [stage_col], "premier": [(0.65, 0.5, 1.0), (0.5, 0.7, 1.0), (1.0, 1.0, 1.0)],
+    n_shafts = {"home": 0, "tour": step, "premier": 3 + 2 * step, "slam": 6, "finals": 4}[level]
+    shaft_cols = {"home": [stage_col], "tour": [stage_col], "premier": [(0.65, 0.5, 1.0), (0.5, 0.7, 1.0), (1.0, 1.0, 1.0)],
                   "slam": [(1.0, 0.75, 0.45), (0.95, 0.3, 0.35)], "finals": [(1.0, 0.86, 0.6)]}[level]
 
     def shaft(name, col, r1, depth):
@@ -596,9 +650,10 @@ def build(div, args):
     conf_cols = {"rise": [acc, (1, 1, 1)], "bronze": [(0.78, 0.46, 0.26), (1, 0.9, 0.8)], "silver": [(0.95, 0.95, 0.96), (0.6, 0.7, 0.9)],
                  "gold": [(1.0, 0.78, 0.34), (1, 1, 1)], "platinum": [(0.85, 0.87, 0.9), acc], "p2": [(0.85, 0.87, 0.9), acc],
                  "p1": [(0.85, 0.87, 0.9), acc, (1.0, 0.78, 0.34)], "major": [(1.0, 0.78, 0.34), acc, (1, 1, 1)],
+                 "club": [acc, (0.95, 0.93, 0.88), (0.10, 0.50, 0.60)], "regional": [acc, (0.95, 0.96, 1.0), (1.0, 0.78, 0.34)],
                  "finals": [(1.0, 0.76, 0.32), (0.95, 0.62, 0.22), (0.92, 0.93, 0.95)]}[div]
     conf_m = [principled(f"conf{i}", c, rough=0.3, metal=1.0, srgb=False) for i, c in enumerate(conf_cols)]
-    n_conf = {"tour": 70 + 35 * step, "premier": 120 + 30 * step, "slam": 220, "finals": 230}[level]
+    n_conf = {"home": 90 + 40 * step, "tour": 70 + 35 * step, "premier": 120 + 30 * step, "slam": 220, "finals": 230}[level]
     conf = []
     for i in range(n_conf):
         wdt, hgt = rnd.uniform(0.018, 0.03), rnd.uniform(0.009, 0.014)
@@ -669,15 +724,20 @@ def build(div, args):
     cd.dof.focus_object = focus
     H = cup_top  # height of the cup (from its own z=0)
 
-    for f in range(0, LAST + 1):
+    for f in range(0, last + 1):
         t = f / FPS
-        u = ease_in_out(min(1.0, f / 180))  # the main move takes 6 s, then a slow drift
-        drift = max(0.0, (f - 180) / 60)
+        u = ease_in_out(min(1.0, f / (last * 0.753)))  # the main move takes 6 s, then a slow drift
+        drift = max(0.0, (f - last * 0.753) / 60)
         if level == "tour":
             ang = math.radians(-35 + 45 * u + 6 * drift)
             dist = 1.55 - 0.15 * u
             hgt = 0.38 + 0.12 * u
             aim = 0.30 + 0.08 * u
+        elif home:
+            ang = math.radians((28 - 38 * u - 5 * drift) if step == 0 else (-30 + 38 * u + 5 * drift))
+            dist = 1.62 - 0.24 * u
+            hgt = 0.30 + 0.16 * u
+            aim = 0.27 + 0.09 * u
         elif level == "premier":
             ang = math.radians(30 - 40 * u - 5 * drift)
             dist = 1.75 - 0.35 * u
@@ -703,17 +763,17 @@ def build(div, args):
         if lift:
             rise = -(H + PODIUM + 0.05) * (1 - ease_out(min(1.0, max(0.0, (f - 8) / 62)), 3))
         cup.location = (0, 0, PODIUM + rise)
-        cup.rotation_euler = (0, 0, math.radians(-15 + 35 * (f / LAST)))
+        cup.rotation_euler = (0, 0, math.radians(-15 + 35 * (f / last)))
         key(cup, f)
 
-        on = smoothstep(ON - 1, ON + 5, f)
+        on = smoothstep(on_f - 1, on_f + 5, f)
         pre = 0.25 + 0.75 * on
-        boost = 1.0 + 0.15 * {"tour": step, "premier": 2, "slam": 3, "finals": 3}[level]
+        boost = 1.0 + 0.15 * {"home": -1.6, "tour": step, "premier": 2, "slam": 3, "finals": 3}[level]
         keyval(sb1, 9 * on * boost, f)
         keyval(sb2, 7 * on * boost, f)
         keyval(sb3, 3.5 * on, f)
-        keyval(led_s, (16 * on + 22 * math.exp(-max(0, f - ON) / 3) * on) if (level != "tour" or step >= 2) else 0.0, f)
-        keyl.data.energy = 140 * on
+        keyval(led_s, (16 * on + 22 * math.exp(-max(0, f - on_f) / 3) * on) if (level not in ("tour", "home") or step >= 2) else 0.0, f)
+        keyl.data.energy = (100 if home else 140) * on
         keyl.data.keyframe_insert("energy", frame=f)
         spot_d.energy = 420 * on
         spot_d.keyframe_insert("energy", frame=f)
@@ -721,10 +781,10 @@ def build(div, args):
         for r_ in (rimL, rimR):
             r_.data.energy = 70 * pre
             r_.data.keyframe_insert("energy", frame=f)
-        if lift and f < ON:  # light from the hole while the cup comes up
+        if lift and f < on_f:  # light from the hole while the cup comes up
             keyl.data.energy = 60 * smoothstep(5, 30, f)
             keyl.data.keyframe_insert("energy", frame=f)
-        g = smoothstep(80, 120, f)
+        g = smoothstep(on_f + 35, on_f + 75, f)
         sweep.location = (-1.2 + 2.4 * g, -0.9 + 0.25 * math.sin(g * math.pi), 0.55)
         look_at(sweep, (0, 0, 0.4))
         sweep.rotation_euler.rotate_axis("X", math.radians(180))
@@ -739,10 +799,10 @@ def build(div, args):
             key(o, f)
             keyval(s_["amt"], 0.012 * on, f)
         for o in flashes:  # camera flashes in the crowd
-            k = (f * 7 + hash(o.name)) % 37
+            k = (f * 7 + zlib.crc32(o.name.encode())) % 37
             o.hide_render = not (on > 0 and k == 0)
             o.keyframe_insert("hide_render", frame=f)
-        tc = (f - (ON + 4)) / FPS
+        tc = (f - (on_f + 4)) / FPS
         for c in conf:
             o = c["o"]
             tt = tc - c["t0"] * (0.3 if c["cannon"] else 1)
@@ -760,15 +820,15 @@ def build(div, args):
             key(o, f)
         for s_ in sparks:
             o = s_["o"]
-            if f < ON:
+            if f < on_f:
                 o.location = (0, 0, -5)
             else:
-                age = ((f - ON) / FPS + s_["t0"]) % s_["life"]
+                age = ((f - on_f) / FPS + s_["t0"]) % s_["life"]
                 p = s_["src"] + s_["v"] * age + Vector((0, 0, -0.5 * 4.5 * age * age))
                 o.location = p
             key(o, f, rot=False)
         for fr_ in fires:
-            burst = smoothstep(ON - 2, ON + 3, f) * (1 - 0.55 * smoothstep(ON + 20, ON + 60, f))
+            burst = smoothstep(on_f - 2, on_f + 3, f) * (1 - 0.55 * smoothstep(on_f + 20, on_f + 60, f))
             flick = 0.75 + 0.25 * math.sin(t * 23 + fr_["ph"]) * math.sin(t * 7.3 + fr_["ph"])
             fr_["o"].scale = (1, 1, max(0.01, burst * flick * 1.4))
             fr_["o"].location = (fr_["o"].location.x, fr_["o"].location.y, 0.5 * max(0.01, burst * flick * 1.4))
@@ -789,7 +849,7 @@ def build(div, args):
 def render(div, args):
     sc = build(div, args)
     os.makedirs(args["out"], exist_ok=True)
-    f0, f1 = args["frames"] or (0, LAST)
+    f0, f1 = args["frames"] or (0, DIVISIONS[div].get("last", LAST))
     sc.frame_start, sc.frame_end = f0, f1
     im = sc.render.image_settings
     if args["png"]:

@@ -6,6 +6,14 @@
 // Placeholders: {0}, {1}... (see T in src/i18n.ts).
 
 export const ES: Record<string, string> = {
+  // --- the title card (1.1)
+  'SHARE YOUR TITLE': 'COMPARTE TU TÍTULO',
+  'SHARE': 'COMPARTIR',
+  'PICTURE SAVED': 'IMAGEN GUARDADA',
+  'COULD NOT SHARE THE PICTURE': 'NO SE PUDO COMPARTIR LA IMAGEN',
+  'I won the {0} in {1}! PorTres: Padel Career, free on Android and iPhone: {2}': '¡He ganado el título {0} en {1}! PorTres: Padel Career, gratis en Android y iPhone: {2}',
+  'SEASON': 'TEMPORADA',
+  'CONTINUE': 'CONTINUAR',
   // --- the locker room and the looks in the shop (1.1)
   'LOCKER ROOM': 'VESTUARIO',
   'Looks only. Your stats stay the same.': 'Solo cambia el aspecto. Tus atributos se quedan igual.',

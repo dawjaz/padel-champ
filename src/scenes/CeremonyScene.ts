@@ -45,22 +45,20 @@ interface CeremonyData {
   clip?: string | null;
 }
 
-/** The rendered clip of a division's title (Blender, tools/blender/portres_ceremony.py): 8 s, 540x960, no sound, no text. */
+/** The rendered clip of a division's title (Blender, tools/blender/portres_ceremony.py): 8 s (the two small cups 5 s), 540x960, no sound, no text. */
 let clipBase: string | null = null;
 /** For pages in a sub-folder (the preview page): where public/assets/ is from there. */
 export const setCeremonyClipBase = (path: string): void => {
   clipBase = path;
 };
-/** Which rendered clip a division uses: the Regional Open the Rise one (steel cup), the Club Cup none (the drawn picture only). */
-export const clipDivision = (division: string): string | null => (division === 'club' ? null : division === 'regional' ? 'rise' : division);
-export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${clipDivision(division) ?? division}.mp4` : assetUrl(`ceremony/ceremony_${clipDivision(division) ?? division}.mp4`));
+export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${division}.mp4` : assetUrl(`ceremony/ceremony_${division}.mp4`));
 /** Start fetching the clip early (when the final is won), so it is there when the show starts. */
 export const prefetchCeremonyClip = (division: string): void => {
-  if (clipDivision(division) !== null) void prefetchVideo(ceremonyClipPath(division));
+  void prefetchVideo(ceremonyClipPath(division));
 };
-/** Where a repeat title starts the clip (s): its last 3 s work on their own. */
-const CLIP_SHORT_FROM = 5.0;
-const CLIP_LEN = 8.0;
+/** The clock of a clip (s): how long it is, when the lights snap on, and where a repeat title starts it (its last 3 s work on their own). */
+export const clipClock = (division: string): { len: number; on: number; short: number } =>
+  division === 'club' || division === 'regional' ? { len: 5.0, on: 0.6, short: 2.0 } : { len: 8.0, on: 1.5, short: 5.0 };
 
 /** Plays the ceremony over `scene` (paused meanwhile), then calls `after`. */
 export function playCeremony(scene: Phaser.Scene, info: CeremonyInfo, after: () => void): void {
@@ -88,6 +86,8 @@ export class CeremonyScene extends Phaser.Scene {
   private clipCues: Array<{ t: number; run: () => void }> = [];
   private clipAt = 0;
   private clipMoving = false;
+  /** Where the clip starts: nothing of it is seen before (a repeat would flash its dark first picture). */
+  private clipFrom = 0;
   private clipFallback: (() => void) | null = null;
 
   constructor() {
@@ -115,9 +115,9 @@ export class CeremonyScene extends Phaser.Scene {
         started = true;
         this.show({ ...data, clip });
       };
-      const url = clipDivision(data.info.division) === null ? null : ceremonyClipPath(data.info.division);
-      if (url) prefetchVideo(url);
-      void Promise.all([loadCelebrationAudio(), url ? videoWithin(url, 2400).then((u) => (clip = u)) : Promise.resolve(null)]).then(() => this.time.delayedCall(1, go));
+      const url = ceremonyClipPath(data.info.division);
+      void prefetchVideo(url);
+      void Promise.all([loadCelebrationAudio(), videoWithin(url, 2400).then((u) => (clip = u))]).then(() => this.time.delayedCall(1, go));
       this.time.delayedCall(2500, go);
     } else this.show(data);
   }
@@ -172,8 +172,9 @@ export class CeremonyScene extends Phaser.Scene {
     if (!v) return;
     const t = v.getCurrentTime();
     if (!this.clipMoving) {
-      if (t > 0.05) {
+      if (t > Math.max(0.05, this.clipFrom - 0.05)) {
         this.clipMoving = true;
+        v.setVisible(true);
         v.setDisplaySize(...coverSize(menuFrame(this)));
       } else if (performance.now() - this.clipAt > 1500) {
         this.clipFallback?.();
@@ -184,13 +185,14 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   /**
-   * The rendered clip of the title, from `from` s (0: the whole 8 s; 5: the last 3 s of a repeat), with the titles and the music
+   * The rendered clip of the title, from `from` s (0: the whole of it; otherwise the last 3 s of a repeat), the lights on at `on` s, with the titles and the music
    * in time with the clip's own clock. If the clip cannot play, `drawn` (the drawn picture) runs instead.
    */
-  clip(url: string, from: number, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0], drawn: () => void): void {
+  clip(url: string, from: number, on: number, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0], drawn: () => void): void {
     const v = this.add.video(WIDTH / 2, HEIGHT / 2).setDepth(1);
-    this.clipVideo = v;
+    this.clipVideo = v.setVisible(false);
     this.clipMoving = false;
+    this.clipFrom = from;
     this.clipAt = performance.now();
     let fallen = false;
     const fallback = (): void => {
@@ -216,12 +218,13 @@ export class CeremonyScene extends Phaser.Scene {
     const at = (t: number, run: () => void): void => {
       if (t >= from - 0.01) this.clipCues.push({ t, run });
     };
-    // the music: the build-up under the dark, the hit when the lights snap on (1.5 s), the fanfare with the title
-    at(0, () => playCue('cup_rise', 0.8));
-    at(0.57, () => playCue('spotlight', 0.9));
-    const titleAt = from > 0 ? from + 0.35 : 2.15;
-    at(from > 0 ? from : 1.43, () => playCue(cue));
-    at(titleAt, () => this.goldTitle(main, sub, line, 470));
+    // the music: the build-up under the dark, the hit when the lights snap on, the fanfare with the title
+    if (on > 1) at(0, () => playCue('cup_rise', 0.8));
+    at(Math.max(0, on - 0.93), () => playCue('spotlight', 0.9));
+    // (the small cups stand on a table that leaves the lower part free)
+    const titleAt = from > 0 ? from + 0.35 : on + 0.65;
+    at(from > 0 ? from : on - 0.07, () => playCue(cue));
+    at(titleAt, () => this.goldTitle(main, sub, line, on < 1 ? 522 : 470));
     this.clipCues.sort((a, b) => a.t - b.t);
   }
 
@@ -239,16 +242,18 @@ export class CeremonyScene extends Phaser.Scene {
     grd.addColorStop(0.52, '#ffe79a');
     grd.addColorStop(1, '#a8740c');
     t.setFill(grd).setShadow(0, 3, '#000000', 10, false, true);
-    // crop works in the text's texture pixels (HD_SCALE times the screen size)
-    const fw = t.frame.width, fh = t.frame.height;
-    t.setCrop(0, 0, 1, fh).setScale(1.12);
-    this.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 320,
+    // wiped in from the left. (A mask, not a crop: a cropped text is drawn at its texture's size, twice too big, until the crop goes.)
+    const wipe = this.make.graphics({ x: 0, y: 0 }, false).fillStyle(0xffffff, 1).fillRect(0, y - 80, WIDTH, 160).setScale(0.001, 1);
+    t.setMask(wipe.createGeometryMask()).setScale(1.12);
+    this.tweens.add({
+      targets: wipe,
+      scaleX: 1,
+      duration: 360,
       ease: 'Cubic.easeOut',
-      onUpdate: (tw) => t.setCrop(0, 0, Math.max(1, fw * (tw.getValue() ?? 1)), fh),
-      onComplete: () => t.setCrop(),
+      onComplete: () => {
+        t.clearMask(true);
+        wipe.destroy();
+      },
     });
     this.tweens.add({ targets: t, scale: 1, duration: 520, ease: 'Cubic.easeOut' });
     this.cameras.main.shake(120, 0.004);
@@ -509,15 +514,16 @@ export function beatsOf(i: CeremonyInfo, clip: string | null = null): Beat[] {
   const band = i.divisionName.replace('PT ', '').toUpperCase();
   const full = i.first && !i.short;
   const pick = (beats: Beat[], main: number[]): Beat[] => (full ? beats : main.map((n) => beats[n]));
-  /** The rendered clip in place of a drawn picture (the whole 8 s for a first title, the last 3 s for a repeat). */
+  const clock = clipClock(i.division);
+  /** The rendered clip in place of a drawn picture (the whole of it for a first title, the last 3 s for a repeat). */
   const withClip = (drawn: Beat, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0]): Beat =>
     clip
-      ? { ms: (full ? CLIP_LEN : CLIP_LEN - CLIP_SHORT_FROM) * 1000 + 300, run: (s) => s.clip(clip, full ? 0 : CLIP_SHORT_FROM, main, sub, line, cue, () => drawn.run(s)) }
+      ? { ms: (full ? clock.len : clock.len - clock.short) * 1000 + 300, run: (s) => s.clip(clip, full ? 0 : clock.short, clock.on, main, sub, line, cue, () => drawn.run(s)) }
       : drawn;
   switch (i.kind) {
     case 'cup': {
       // Club Cup and Regional Open (v0.245): one short picture, the pair lifts the cup, confetti and the title; no newspaper, no reward.
-      // The Regional Open uses the Rise clip (the first title the whole 8 s, then its last 3 s); the Club Cup is the drawn picture only.
+      // Each has its own rendered clip since 1.1 (the first title the whole 5 s, then its last 3 s); the drawn picture stands in for a missing one.
       const regional = i.division === 'regional';
       const beat: Beat = {
         ms: regional ? 4000 : 3200,

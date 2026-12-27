@@ -49,6 +49,7 @@ import { practicePoint, situation, SITUATIONS, type SituationId } from '../game/
 import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
+import { showTitleCard } from './TitleCardScene';
 import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
 import { loadCelebrationAudio, loadCoinToss, loadGameCues, loadPreMatchCues, playCoinToss } from '../celebrationAudio';
 import { findRunOutContact, RUN_OUT_PRACTICE_STRETCH, type RunOutPlan } from '../art/runOutContact';
@@ -4110,7 +4111,8 @@ export class MatchScene extends Phaser.Scene {
       ...(fin?.cup ? { cup: { division: fin.cup.division, city: fin.cup.city, symbol: cupDef?.symbol ?? '', metal: fin.cup.kind } } : {}),
     };
     const toResult = (go: () => void): void => {
-      if (ceremony) playCeremony(this, this.ceremonyInfo(ceremony), go);
+      // the first title of a rank ends with the card in his hand; later ones have it one touch away on the summary
+      if (ceremony) playCeremony(this, this.ceremonyInfo(ceremony), ceremony.first ? () => showTitleCard(this, { division: ceremony.division, city: ceremony.city, season: ceremony.season }, go) : go);
       else if (occ) playCutscene(this, occ, cast, go);
       else go();
     };
