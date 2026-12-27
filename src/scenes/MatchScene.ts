@@ -3,24 +3,27 @@ import { T } from '../i18n';
 import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
 import { cameraView, project, setCameraView, unproject } from '../art/camera';
-import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, servePanFor, type MatchLayout } from '../view';
+import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, PLAYER_HEIGHT_M, servePanFor, type MatchLayout } from '../view';
 import { fillScreen, resetScreen, safeInsets, wantsLessMotion } from '../screen';
-import { buzz } from '../haptics';
+import { buzz, rhythm } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
 import { placeToonSprite } from '../art/toonTexture';
+import { MatchMood } from './matchMood';
+import { Replay, type PlayerFrame } from './replay';
+import { bigPoint, worthReplay, type BigPoint } from '../game/bigPoint';
 import { Painter, yawOf } from '../art/human/figure';
 import { VIEW } from '../art/toon/ops';
 import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, Rig, smashSteps, strokeSteps } from '../art/rig';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
-import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
+import { FIG, POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
 import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { NearWall } from './nearWall';
 import { drawRibbon, hitFlashFx, impactPicture } from './courtFx';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdSound, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -115,8 +118,6 @@ const REBOUND_BEHIND_BALL = 0.55;
 const SIDE_NAME = ['YOU', 'CPU'] as const;
 const DIRECTION_ORDER: Direction[] = ['parallel', 'middle', 'cross'];
 
-/** How tall a character looks on screen, in court metres (chibi: big head, so a bit exaggerated). */
-const VISUAL_HEIGHT_M = 2.05;
 
 /** How far outside the court the run-out ball is kept (the screen ends there). */
 const RUN_OUT_MAX_X = 6;
@@ -145,6 +146,8 @@ const KEY = 0x2a2433;
 const KEY_SPECIAL = 0x4a3608;
 /** Everything from this depth up belongs to the screen (scoreboard, dock, banners) and is drawn by the second camera, which never moves. */
 const UI_DEPTH = 8000;
+/** How fast time runs while the world stands still on a perfect hit. */
+const STILL = 0.1;
 /** Guts bar over/under a player: green when full, lime, orange, red below 30% of the bar. */
 const GUTS_BAR_W = 34;
 const GUTS_BAR_H = 5;
@@ -408,6 +411,19 @@ export class MatchScene extends Phaser.Scene {
     this.ball = this.add.image(0, 0, BALL_KEY).setDepth(5000).setVisible(false);
 
     this.nearWall = new NearWall(this);
+    this.mood = new MatchMood(this, vh);
+    this.makeReplay();
+    this.big = null;
+    this.perfect = false;
+    this.stopFor = 0;
+    this.stood = 0;
+    this.time.timeScale = 1;
+    this.tweens.timeScale = 1;
+    this.lastHit = { at: 0, land: 0, perfect: false };
+    this.lastStep = null;
+    this.showyReplays = 0;
+    this.ringOpen = false;
+    this.pointLive = false;
 
     // The dock: empty and out of sight until there is a choice to make.
     // (baked: a Graphics with round corners is worked out again on every frame)
@@ -466,6 +482,9 @@ export class MatchScene extends Phaser.Scene {
       this.events.off('retire-confirmed');
       this.events.off('leave-confirmed');
       document.body.style.background = '';
+      this.mood.stop();
+      this.time.timeScale = 1;
+      this.tweens.timeScale = 1;
       resetScreen(this);
     });
 
@@ -683,7 +702,7 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     const pos = this.pos[id];
     const p = project(pos.x, pos.z);
-    const spriteHeight = p.scale * VISUAL_HEIGHT_M;
+    const spriteHeight = p.scale * PLAYER_HEIGHT_M;
     const bob = v.look.bob * p.scale;
     placeToonSprite(v.sprite, p.x, p.y - v.lift - bob, spriteHeight);
     v.sprite.setScale(v.sprite.scaleX * v.look.scaleX, v.sprite.scaleY * v.look.scaleY).setRotation(v.look.rotation);
@@ -703,7 +722,7 @@ export class MatchScene extends Phaser.Scene {
       const p = project(pos.x, pos.z);
       const below = v.side === 0 && pos.z < 17.4;
       const w = Math.max(v.label.width, GUTS_BAR_W + 4) + 6;
-      return { v, x: p.x, y: below ? p.y + 5 : p.y - p.scale * VISUAL_HEIGHT_M - v.lift - 25, w, h: 24 };
+      return { v, x: p.x, y: below ? p.y + 5 : p.y - p.scale * PLAYER_HEIGHT_M - v.lift - 25, w, h: 24 };
     });
     for (let pass = 0; pass < 3; pass++) {
       for (let i = 0; i < boxes.length; i++) {
@@ -784,6 +803,7 @@ export class MatchScene extends Phaser.Scene {
     const p = project(x, z, h);
     const prev = this.ballFloor;
     this.ballFloor = { x, z };
+    this.drawnH = h;
     const d = Math.max(9, p.scale * 0.34);
     const now = this.time.now;
     if (trail) {
@@ -863,6 +883,7 @@ export class MatchScene extends Phaser.Scene {
 
   /** Dust where the ball bounces, a flash where it hits the glass or the net (the sound is scheduled separately, see `scheduleImpactSound`). */
   private impactFx(e: FlightEvent): void {
+    if (e.kind === 'bounce' && this.lastHit.land === 0) this.lastHit.land = this.clock;
     const p = project(e.x, e.z, e.h);
     if (e.kind === 'bounce' && this.powerStyle !== null) {
       this.powerImpact(p, this.powerStyle);
@@ -945,13 +966,17 @@ export class MatchScene extends Phaser.Scene {
   private hitFlash(id: string, power: number): void {
     const v = this.views[id];
     const p = project(this.pos[id].x, this.pos[id].z);
-    const h = p.scale * VISUAL_HEIGHT_M;
+    const h = p.scale * PLAYER_HEIGHT_M;
     const x = p.x + (toonViewOf(v.facing, v.side) === 'front' || v.facing === 'left' ? -1 : 1) * h * 0.22;
     const y = p.y - v.lift - h * (this.stance[id] === 'smash' ? 1.05 : 0.55);
     const r = Math.max(3, h * (0.06 + 0.08 * power));
     this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
-    if (id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
+    // a perfect hit has a feel of its own (perfectFx)
+    if (id === this.heroId && !this.perfect) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
     hitFlashFx(this, x, y, r, power, p.y + 1);
+    this.lastHit = { at: this.clock, land: 0, perfect: id === this.heroId && this.perfect };
+    if (this.lastHit.perfect) this.perfectFx(id, this.lastStep?.kind === 'serve');
+    this.perfect = false;
   }
 
   private powerSmashFx(): void {
@@ -1034,6 +1059,188 @@ export class MatchScene extends Phaser.Scene {
   }
 
   private rigTurn = 0;
+  // ---------- the feel of the big moments (1.1) ----------
+  private mood!: MatchMood;
+  private replay!: Replay<Facing>;
+  /** The point being played, when it is a big one. */
+  private big: BigPoint | null = null;
+  /** The hero's last touch on the ring was perfect; used up by his hit. */
+  private perfect = false;
+  /** Milliseconds the world still stands still on the racket, and all it has stood still so far (the replay runs on a clock without them). */
+  private stopFor = 0;
+  private stood = 0;
+  /** The hero's last shot: when he hit it and where it bounced first (match clock), whether it was perfect. */
+  private lastHit = { at: 0, land: 0, perfect: false };
+  private lastStep: Step | null = null;
+  private showyReplays = 0;
+  /** The height of the drawn ball. */
+  private drawnH = 0;
+  private get clock(): number {
+    return this.time.now - this.stood;
+  }
+  private get heroId(): string {
+    return TEAMS[HUMAN_SIDE][HUMAN_IDX].id;
+  }
+
+  /** A perfect hit: the world holds its breath on the racket. Ball, strokes and sparks stop together and go on together. */
+  private standStill(ms: number): void {
+    this.stopFor = ms;
+    this.time.timeScale = STILL;
+    this.tweens.timeScale = STILL;
+  }
+
+  private stepStandStill(delta: number): void {
+    if (this.stopFor <= 0) return;
+    const lost = delta * (1 - STILL);
+    this.stood += lost;
+    for (const v of Object.values(this.views)) {
+      v.rig.hold(lost);
+      v.busyUntil += lost;
+      v.reactUntil += lost;
+    }
+    this.stopFor -= delta;
+    if (this.stopFor <= 0) {
+      this.time.timeScale = 1;
+      this.tweens.timeScale = 1;
+    }
+  }
+
+  /** The burst of a perfectly timed hit, at the racket itself: gold, never a white screen. */
+  private perfectFx(id: string, serve: boolean): void {
+    const at = this.racketPoint(id);
+    const h = project(this.pos[id].x, this.pos[id].z).scale * PLAYER_HEIGHT_M;
+    this.standStill(serve ? 70 : 120);
+    if (!this.calm) this.cam.punch = Math.max(this.cam.punch, serve ? 0.08 : 0.13);
+    perfectSound(serve ? 0.5 : 0.75);
+    rhythm([[0, 'heavy'], [70, 'medium']]);
+    this.mood.excite(serve ? 0.5 : 0.9);
+    const core = this.add.circle(at.x, at.y, h * 0.075, 0xfff3b0, 0.95).setDepth(7983);
+    this.tweens.add({ targets: core, scale: 3, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => core.destroy() });
+    for (let i = 0; i < 2; i++) {
+      const ring = this.add.circle(at.x, at.y, h * 0.13).setStrokeStyle(3 - i, i === 0 ? 0xffe066 : 0xffffff, 1).setDepth(7982);
+      this.tweens.add({ targets: ring, scale: (serve ? 4 : 7) + i * 3, alpha: 0, delay: i * 50, duration: 460, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    }
+    const n = serve ? 8 : 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.1;
+      const l = h * (0.7 + ((i * 7) % 5) * 0.16);
+      const spark = this.add.rectangle(at.x + Math.cos(a) * h * 0.2, at.y + Math.sin(a) * h * 0.2, h * 0.17, 2, i % 2 ? 0xffffff : 0xffe066, 1).setRotation(a).setDepth(7982);
+      this.tweens.add({ targets: spark, x: at.x + Math.cos(a) * l, y: at.y + Math.sin(a) * l, scaleX: 0.15, alpha: 0, duration: 380, ease: 'Cubic.easeOut', onComplete: () => spark.destroy() });
+    }
+  }
+
+  /** The middle of a player's racket on the court's picture, as he is drawn now. */
+  private racketPoint(id: string): { x: number; y: number } {
+    const v = this.views[id];
+    const p = project(this.pos[id].x, this.pos[id].z);
+    const k = (p.scale * PLAYER_HEIGHT_M) / (FIG.feet - FIG.top);
+    return { x: p.x + (v.painter.face[0] - FIG.cx) * k, y: p.y - v.lift - (FIG.feet + 2 - v.painter.face[1]) * k };
+  }
+
+  /** Before a big point: the light goes down, the words, one long breath of the hall. */
+  private startBigPoint(): void {
+    this.big = this.practice ? null : bigPoint(this.matchScore);
+    if (!this.big) return;
+    const match = this.big.kind === 'match';
+    this.announce(match ? 'MATCH POINT' : 'STAR POINT', this.big.side === other(HUMAN_SIDE) ? '#ff9a6a' : '#ffe066', undefined, 34);
+    rhythm([[0, 'medium'], [120, 'light']]);
+  }
+
+  private makeReplay(): void {
+    const bigKey = 'rig:closeup';
+    const sharp = 1.2;
+    let cut = true;
+    this.replay = new Replay<Facing>({
+      scene: this,
+      ui: this.ui,
+      h: this.L.h,
+      hero: this.heroId,
+      showPlayers: (players) => {
+        const live = this.replay.playing;
+        // the hero in every frame, the others in turn: at most two pictures a frame, as in play
+        const rest = Object.keys(players).filter((id) => id !== this.heroId);
+        this.replayTurn = (this.replayTurn + 1) % Math.max(1, rest.length);
+        for (const [id, f] of Object.entries(players)) {
+          const v = this.views[id];
+          this.pos[id] = { x: f.x, z: f.z };
+          v.lift = f.lift;
+          v.facing = f.facing;
+          v.look = f.look;
+          const yaw = yawOf(toonViewOf(f.facing, v.side), f.facing === 'left');
+          if (live && cut) v.painter.turnAt(yaw);
+          if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId });
+          this.placeView(id);
+          v.label.setVisible(false);
+          v.bar.setVisible(false);
+        }
+        cut = !live;
+        if (!live) this.closeUpPicture(null);
+      },
+      showBall: (b, trail) => this.setBall(b.x, b.z, b.h, trail),
+      nudgeBall: (x, y) => {
+        this.ball.setPosition(x, y);
+        this.ballGlow.setPosition(x, y);
+        const end = this.trail[this.trail.length - 1];
+        if (end) Object.assign(end, { x, y });
+      },
+      ballAt: () => ({ x: this.ball.x, y: this.ball.y }),
+      racketAt: () => this.racketPoint(this.heroId),
+    });
+    this.closeUpPicture = (id) => {
+      const v = this.views[this.heroId];
+      const key = id ? bigKey : `rig:${this.heroId}`;
+      const unit = id ? sharp : RIG_UNIT_NEAR;
+      if (!this.textures.exists(key)) this.textures.createCanvas(key, Math.round(VIEW.w * unit), Math.round(VIEW.h * unit));
+      v.painter.useCanvas(this.textures.get(key) as Phaser.Textures.CanvasTexture, unit);
+      v.sprite.setTexture(key);
+      this.showSprite(this.heroId);
+      this.placeView(this.heroId);
+    };
+  }
+  private replayTurn = 0;
+  /** The timing ring is closing; a ball is in play. */
+  private ringOpen = false;
+  private pointLive = false;
+  /** From close up the hero gets a picture with more pixels; null: his ordinary one again. */
+  private closeUpPicture: (id: string | null) => void = () => undefined;
+
+  /** The hero's winning shot again, when the point was worth it; then `done`. False: no replay. */
+  private playReplay(winner: SideIndex, done: () => void): boolean {
+    const s = this.lastStep;
+    if (!s || winner !== HUMAN_SIDE || this.calm || this.over) return false;
+    const mine = s.side === HUMAN_SIDE && s.attackerIdx === HUMAN_IDX && (s.outcome === 'winner' || s.outcome === 'ace');
+    const res = awardPoint(this.matchScore, winner);
+    const showy = this.lastHit.perfect && (s.shot.kind === 'special' || baseId(s.shot) === 'smash_x3' || baseId(s.shot) === 'smash_x4');
+    const won = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : 'point';
+    if (!worthReplay({ mine, won, showy }, this.showyReplays, getSave().settings.cutscenes)) return false;
+    const info = { title: shotLabel(s), kmh: Math.round(s.shot.flight.speed * 3.6), hitAt: this.lastHit.at, landAt: this.lastHit.land, perfect: this.lastHit.perfect };
+    this.stopCoast();
+    this.clearBanner();
+    this.clearMenu();
+    this.setActive(null);
+    const was = this.lastSaid;
+    const started = this.replay.start(info, () => {
+      this.trail = [];
+      this.drawTrail();
+      this.cam = { ...this.cam, zoom: this.calm ? 1 : 1.25, pan: 0, y: 0, punch: 0 };
+      this.say(was);
+      for (const v of Object.values(this.views)) v.lastFeet = null;
+      if (!this.over) done();
+    });
+    if (!started) return false;
+    if (won === 'point') this.showyReplays++;
+    this.closeUpPicture(this.heroId);
+    this.say('');
+    this.mood.excite(0.7);
+    return true;
+  }
+
+  private remember(): void {
+    const players: Record<string, PlayerFrame<Facing>> = {};
+    for (const [id, v] of Object.entries(this.views)) players[id] = { x: this.pos[id].x, z: this.pos[id].z, lift: v.lift, facing: v.facing, pose: v.rig.pose, look: v.look };
+    this.replay.record({ t: this.clock, ball: { ...this.ballFloor, h: this.drawnH }, players });
+  }
+
   /** The player who is shown big (the cut-in of a special shot): drawn with every detail. */
   private closeUp: string | null = null;
 
@@ -1119,7 +1326,7 @@ export class MatchScene extends Phaser.Scene {
   private slapFx(a: string, b: string): void {
     const pa = project(this.pos[a].x, this.pos[a].z);
     const pb = project(this.pos[b].x, this.pos[b].z);
-    const h = ((pa.scale + pb.scale) / 2) * VISUAL_HEIGHT_M;
+    const h = ((pa.scale + pb.scale) / 2) * PLAYER_HEIGHT_M;
     const x = (pa.x + pb.x) / 2;
     const y = (pa.y + pb.y) / 2 - h * 1.08;
     const star = this.add.star(x, y, 6, h * 0.05, h * 0.12, 0xffffff, 0.95).setDepth(9000);
@@ -1129,7 +1336,7 @@ export class MatchScene extends Phaser.Scene {
   /** Small gold and white stars bursting above a player's raised racket. */
   private saluteFx(id: string): void {
     const pt = project(this.pos[id].x, this.pos[id].z);
-    const h = pt.scale * VISUAL_HEIGHT_M;
+    const h = pt.scale * PLAYER_HEIGHT_M;
     const x = pt.x;
     const y = pt.y - h * 1.35;
     for (let i = 0; i < 10; i++) {
@@ -1223,11 +1430,17 @@ export class MatchScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
-    this.stepBodies(time / 1000, delta / 1000);
-    this.stepRigs(this.time.now, delta);
-    this.stepCamera(delta);
+    this.stepStandStill(delta);
+    if (this.replay.playing) this.replay.step(delta);
+    if (!this.replay.playing) {
+      this.stepBodies(time / 1000, delta / 1000);
+      this.stepRigs(this.time.now, delta);
+      this.stepCamera(delta);
+      if (!this.practice && !this.over) this.remember();
+    }
+    if (!this.practice) this.mood.step(delta, { big: this.big !== null && !this.over, ring: this.ringOpen, waiting: this.menu.length > 0, hits: this.pointLive ? this.point.hits : 0, replay: this.replay.playing });
     this.nearWall.step(delta, TEAMS[0].map((p) => this.pos[p.id]).filter(Boolean), this.ball.visible ? this.ballFloor.z : null);
-    this.placeLabels();
+    if (!this.replay.playing) this.placeLabels();
     this.placeCommentary();
     // the two cameras: the court moves, the screen (scoreboard, dock, banners) does not
     for (const o of this.children.list as Array<Phaser.GameObjects.GameObject & { depth: number }>) o.cameraFilter = o.depth >= UI_DEPTH ? this.cameras.main.id : this.ui.id;
@@ -2057,6 +2270,8 @@ export class MatchScene extends Phaser.Scene {
 
   /** Sets up one point: players walk to their serving positions, then the server's turn starts. */
   private startServe(receiverChoice?: number): void {
+    this.pointLive = false;
+    this.startBigPoint();
     const pointsPlayed = pointsInGame(this.matchScore);
     const idx = this.serverIdx[this.server];
     this.point = startPoint(this.guts, this.server, idx, pointsPlayed, receiverChoice);
@@ -2765,6 +2980,7 @@ export class MatchScene extends Phaser.Scene {
     this.quiet++;
     this.hint = hint;
     const tap = this.add.zone(0, 0, WIDTH, this.L.h).setOrigin(0, 0).setDepth(9995).setInteractive();
+    this.ringOpen = true;
     const t0 = this.time.now;
     this.ringDueAt = t0 + due;
     this.ball.setVisible(true);
@@ -2772,6 +2988,7 @@ export class MatchScene extends Phaser.Scene {
     const finish = (offMs: number | null): void => {
       if (finished) return;
       finished = true;
+      this.ringOpen = false;
       this.quiet--;
       this.hint = null;
       tick.remove();
@@ -2783,6 +3000,7 @@ export class MatchScene extends Phaser.Scene {
       const q1 = pathAt ? pathAt(ms1) : { x: at.x, z: at.z, h: ballAt(ms1) };
       this.ballH = Math.max(0.3, q1.h);
       this.setBall(q1.x, q1.z, this.ballH, false);
+      this.perfect = q >= 0.95;
       const grade = q >= 0.95 ? 'PERFECT!' : q >= 0.6 ? 'GOOD' : q > 0 ? 'LATE' : 'MISTIMED';
       const t = this.add
         .text(WIDTH / 2, this.L.bottom - 58, grade, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: q >= 0.95 ? '26px' : '20px', color: q >= 0.95 ? '#4ade80' : q >= 0.6 ? '#ffe066' : '#ff9a6a' })
@@ -2856,6 +3074,8 @@ export class MatchScene extends Phaser.Scene {
     const attacker = TEAMS[step.side][step.attackerIdx];
     const defender = TEAMS[other(step.side)][step.defenderIdx];
     this.stopCoast();
+    this.lastStep = step;
+    this.pointLive = true;
     this.servePan = null;   // the ball is on its way: the camera goes with it
     this.guts = { ...next.guts };
     this.refreshGuts();
@@ -3621,15 +3841,20 @@ export class MatchScene extends Phaser.Scene {
     const showy = this.showyWinner && moment !== 'match';
     this.showyWinner = false;
     crowdSound(showy ? 'showy' : moment);
+    this.mood.excite(moment === 'match' ? 1 : moment === 'game' || showy ? 0.8 : 0.5);
     // The stands cheer like after a game for a point won straight away by a special shot or a Por Tres / Por Cuatro.
     this.crowdCheer(showy && moment !== 'game' ? 'game' : moment, winner === HUMAN_SIDE);
   }
 
-  private endPoint(winner: SideIndex): void {
+  /** The point is over: the score, the guts, the next point. `replayed`: its replay has been shown. */
+  private endPoint(winner: SideIndex, replayed = false): void {
     if (this.practice) {
       this.practiceMenu();
       return;
     }
+    if (!replayed && this.playReplay(winner, () => this.endPoint(winner, true))) return;
+    this.big = null;
+    this.pointLive = false;
     this.guts = { ...this.point.guts };
     this.pointsWon[winner]++;
     this.longestRally = Math.max(this.longestRally, this.point.hits);

@@ -53,6 +53,21 @@ export class Painter {
     this.at = now;
   }
 
+  /** Draws from now on into another picture (a sharper one for a close-up). */
+  useCanvas(canvas: Phaser.Textures.CanvasTexture, unit: number): void {
+    this.canvas = canvas;
+    this.unit = unit;
+    this.drawn = '';
+  }
+
+  /** Turned that way at once (a cut to another moment). */
+  turnAt(yaw: number): void {
+    this.yaw = yaw;
+    this.smear = [];
+    this.tip = null;
+    this.drawn = '';
+  }
+
   /** Draws him when something changed; says whether it drew. `want`: which way he should be turned. */
   paint(spec: PoseSpec, want: number, now: number, o: PaintOpts = {}): boolean {
     let d = (want - this.yaw) % (2 * PI);

@@ -93,6 +93,11 @@ export class Rig {
     }
   }
 
+  /** The stroke stands still for `ms`: what is left of it happens that much later. */
+  hold(ms: number): void {
+    this.keys = this.keys.map((k) => ({ ...k, at: k.at + ms }));
+  }
+
   /** Follows a pose that changes every frame (a run or side-step cycle); the switch from the pose before is smoothed. */
   drive(pose: PoseSpec): void {
     this.driven = pose;

@@ -57,6 +57,15 @@ describe('match view', () => {
     }
   });
 
+  it('shows the camp court and its players as big as in the match', () => {
+    for (const h of [640, 700, 780, 800]) for (const z of [2, 10, 13, 17, 19.6]) {
+      setCameraView(matchView(h));
+      const match = project(0, z).scale;
+      setCameraView(campView(h));
+      expect(project(0, z).scale).toBeCloseTo(match);
+    }
+  });
+
   it('keeps the camp court over its panel', () => {
     for (const h of [640, 700, 780, 800]) {
       setCameraView(campView(h));

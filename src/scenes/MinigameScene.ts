@@ -325,6 +325,10 @@ export class MinigameScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setStroke(NAVY_CSS, 6)
       .setDepth(8400);
+    // whole on the screen, also for a player by the side glass
+    const c = this.cameras.main;
+    const half = WIDTH / 2 / (c.zoom / HD_SCALE) - t.width / 2 - 6;
+    t.x = Math.max(c.midPoint.x - half, Math.min(c.midPoint.x + half, x));
     this.tweens.add({ targets: t, y: y - 30, alpha: 0, delay: 500, duration: 500, onComplete: () => t.destroy() });
   }
 

@@ -63,6 +63,7 @@ public/assets/
   `crate.mp3` are gone; `tools/make_mesh_v187.py` stays as history). A "cleaned" variant (spectral subtraction + expander) was rejected.
 - Licence register (v0.187): `mesh_soft_01`, `mesh_01`, `mesh_hard_01` from the owner's file "crate.mp3" of 2026-11-30 (supplied
   in chat, his responsibility for the licence). Source `tools/sounds_src/owner_2026-11-30_crate.mp3`, script `tools/make_mesh_v187.py`.
+- Licence register (v0.301): `hall_murmur_01`, `heartbeat_01`, `perfect_01` are made only of recordings already listed here (`crowd_ooh_*`, `crowd_game_01`, `floor_01`, `power_smash_01`). Script `tools/make_match_feel.py`.
 - Licence register (v0.192): `crowd_ooh_01/02`, `crowd_ooh_soft_01/02`, `crowd_ooh_big_01/02` re-cut from the owner's `crowd2_surprised.mp3` (30.11, his responsibility for the licence), soft attack, pitch / layer variants. Script `tools/make_crowd_v192.py`; replace `crowd_ooh_01` of v0.184.
 - Licence register (v0.185): `coin_flip_01` from the owner's file "Coin Toss Flip - Sounds Effect" (backgroundsoundeffect, supplied by
   the owner in chat, his responsibility for the licence; not verified here), hall reverb added; replaces Freesound 677853.

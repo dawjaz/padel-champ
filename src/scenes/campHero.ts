@@ -8,13 +8,14 @@ import { VIEW } from '../art/toon/ops';
 import { placeToonSprite } from '../art/toonTexture';
 import type { PoseName } from '../art/pose';
 import type { Appearance } from '../game/types';
+import { STROKE_GAP } from '../art/stance';
+import { PLAYER_HEIGHT_M } from '../view';
 
 const UNIT = 0.55;
 /** The walls are a hard limit: a player's body stays this far inside the side glass and the back glass (court metres). */
 export const WALL_ROOM = 0.45;
 export const clampX = (x: number): number => Math.max(-5 + WALL_ROOM, Math.min(5 - WALL_ROOM, x));
 const clampZ = (z: number): number => Math.max(WALL_ROOM, Math.min(20 - WALL_ROOM, z));
-const HEIGHT_M = 1.75;
 const RUN_CYCLE_M = 1.7;
 const SHUFFLE_CYCLE_M = 0.9;
 
@@ -209,7 +210,7 @@ export class CampHero {
 
   private place(): void {
     const p = project(this.x, this.z);
-    placeToonSprite(this.sprite, p.x, p.y - this.lift - this.look.bob * p.scale, p.scale * HEIGHT_M);
+    placeToonSprite(this.sprite, p.x, p.y - this.lift - this.look.bob * p.scale, p.scale * PLAYER_HEIGHT_M);
     this.sprite.setScale(this.sprite.scaleX * this.look.scaleX, this.sprite.scaleY * this.look.scaleY).setRotation(this.look.rotation).setDepth(p.y);
   }
 
@@ -235,6 +236,6 @@ export class CampHero {
 
   /** Where the racket meets a ball for a stroke (court metres): a little to his right and in front. */
   contact(h = 1): { x: number; z: number; h: number } {
-    return this.base === 'front' ? { x: this.x - 0.5, z: this.z + 0.35, h } : { x: this.x + 0.5, z: this.z - 0.35, h };
+    return this.base === 'front' ? { x: this.x - STROKE_GAP, z: this.z + 0.35, h } : { x: this.x + STROKE_GAP, z: this.z - 0.35, h };
   }
 }

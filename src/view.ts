@@ -14,6 +14,9 @@ export interface CameraView {
   y1: number;
 }
 
+/** How tall a player looks on the screen, in court metres (a big head, so a bit exaggerated): the same in the match and in the camp. */
+export const PLAYER_HEIGHT_M = 2.05;
+
 export const MIN_H = 640;
 export const MAX_H = 800;
 /** The arena picture is this much wider than the screen on both sides: room for the camera to travel along the side glass. */
@@ -26,9 +29,10 @@ export const matchHeight = (w: number, h: number): number => (w > 0 && h > 0 ? M
 export const CAMP_PANEL_H = 150;
 /** Top edge of the camp's instruction panel. */
 export const campPanel = (h: number, insetBottom = 0): number => Math.round(h - CAMP_PANEL_H - Math.max(insetBottom, Math.min(1, (h - MIN_H) / 140) * 14));
+/** The match's camera (same size of the court and of the players); only where the court lies on the screen differs. */
 export function campView(h: number, panel = campPanel(h)): CameraView {
   const tall = Math.max(0, Math.min(1, (h - MIN_H) / 140));
-  return { id: `camp${h}-${panel}`, h, near: Math.round(35 + 8 * tall), dist: 15.5 - 2 * tall, y0: Math.round(150 + 66 * tall), y1: panel - 10 };
+  return { id: `camp${h}-${panel}`, h, near: 43, dist: 13.5, y0: Math.round(150 + 66 * tall), y1: panel - 10 };
 }
 
 /**

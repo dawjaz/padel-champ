@@ -166,7 +166,7 @@ export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_ha
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
  */
 export type UiSample =
-  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire';
+  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire' | 'hall_murmur' | 'heartbeat' | 'perfect';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
@@ -185,7 +185,7 @@ let glassQuietUntil = 0;
 const sampleBuffers: Partial<Record<ImpactKind, AudioBuffer[]>> = {};
 /** Where the blow itself begins in a recording of a hit or an impact (s): the quiet before it is skipped, or it would be heard late. */
 const attackAt = new WeakMap<AudioBuffer, number>();
-const NOT_A_BLOW = /^(crowd|jingle|coin|tour|retire|special|ui_)/;
+const NOT_A_BLOW = /^(crowd|jingle|coin|tour|retire|special|ui_|hall_murmur|heartbeat)/;
 let samplesRequested = false;
 
 function loadSamples(c: AudioContext): void {
@@ -540,4 +540,79 @@ export function specialSound(): void {
     // Audio is optional.
   }
   sfx('point', 0.8);
+}
+
+// ---------- the feel of a match (1.1): recordings from tools/make_match_feel.py, silent until they have loaded ----------
+
+function quiet(play: (c: AudioContext) => void): void {
+  if (!getSave().settings.sound) return;
+  try {
+    const c = audioContext();
+    if (!c) return;
+    if (c.state === 'suspended') void c.resume();
+    loadSamples(c);
+    play(c);
+  } catch {
+    // Audio is optional.
+  }
+}
+
+/** The weight under a perfectly timed hit; the crack of the racket is the shot's own sound. */
+export const perfectSound = (gain = 0.75): void => quiet((c) => void playJingle(c, 'perfect', gain));
+/** One beat of the heart before a big point (`strength` 0..1). */
+export const heartbeatSound = (strength: number): void => quiet((c) => void playJingle(c, 'heartbeat', 0.7 * strength));
+/** The hit and the bounce of a slow-motion replay: the same recordings, slowed. */
+export const replaySound = (what: 'hit' | 'floor'): void => quiet((c) => void playSample(c, what === 'hit' ? 'hit_flat' : 'floor', 1, what === 'hit' ? 0.85 : 1.1, what === 'hit' ? 0.55 : 0.5));
+
+let hall: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+let hallAt = 0;
+let watching = false;
+/** The loudest the hall gets (its murmur lies well under the hits). */
+const HALL_GAIN = 0.3;
+
+/**
+ * The murmur of the hall: `level` 0..1, reached in about `secs`. Call it as often as you like; it starts by itself once the recording
+ * has loaded and goes silent while the app is in the background or the sound is off.
+ */
+export function hallMurmur(level: number, secs = 0.8): void {
+  if (!getSave().settings.sound) {
+    hallOff();
+    return;
+  }
+  if (hall && Math.abs(level - hallAt) < 0.015) return;
+  quiet((c) => {
+    if (!hall) {
+      const buffer = sampleBuffers.hall_murmur?.[0];
+      if (!buffer || document.hidden) return;
+      const src = c.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const gain = c.createGain();
+      gain.gain.value = 0;
+      src.connect(gain);
+      gain.connect(c.destination);
+      src.start(0, Math.random() * buffer.duration);
+      hall = { src, gain };
+      if (!watching) {
+        watching = true;
+        // a loop would go on playing behind another app; it comes back by itself with the next call
+        document.addEventListener('visibilitychange', () => { if (document.hidden) hallOff(0.05); });
+      }
+    }
+    hallAt = level;
+    hall.gain.gain.setTargetAtTime(level * HALL_GAIN, c.currentTime, Math.max(0.02, secs / 3));
+  });
+}
+
+export function hallOff(secs = 0.4): void {
+  if (!hall || !ctx) return;
+  const h = hall;
+  hall = null;
+  hallAt = 0;
+  try {
+    h.gain.gain.setTargetAtTime(0, ctx.currentTime, secs / 3);
+    h.src.stop(ctx.currentTime + secs * 2);
+  } catch {
+    // already stopped
+  }
 }
