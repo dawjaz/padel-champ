@@ -12,7 +12,6 @@ export interface MoodNow {
   big: boolean;
   /** The timing ring is closing. */
   ring: boolean;
-  /** The player has a choice to make: only then the heart is felt in the hand as well. */
   /** Shots of the rally so far (0: no ball in play). */
   hits: number;
   replay: boolean;
