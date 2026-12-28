@@ -6,9 +6,22 @@ import { old, open, result, screen, type Group, type Test } from './tests';
 const ph = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `ph-${id}`, name, look, run });
 const summary = { finished: { event: 'Regional Open Warsaw', roundsWon: 3, champion: true, prize: { coins: 420, xp: 600, rank: 90 }, matches: { xp: 300, coins: 180 }, cup: { id: 'Warsaw|regional', city: 'Warsaw', division: 'regional', kind: 'gold' } } };
 
+/** The third round on the phone (v0.311). */
+const p3 = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `p3-${id}`, name, look, run });
+export const PHONE: Group[] = [
+  {
+    id: 'p3fix', name: 'Poprawki',
+    tests: [
+      p3('scr-win', 'Osiągnięcia', 'Są dwa. Każde ląduje osobno: z uderzeniem w panel, dźwiękiem i wibracją. Potem tylko zmieniają się napisy, już po cichu.'),
+      p3('mp', 'MATCH POINT bez wibracji serca', 'Bicie serca tylko słychać. Telefon wibruje dopiero przy Twoim uderzeniu.'),
+      p3('full', 'Cały szybki mecz, pomiar płynności', 'Zagraj do końca i wróć zakładką po lewej. Wynik pomiaru dopisze się do raportu.'),
+    ],
+  },
+];
+
 /** The second round on the phone (v0.310): vibration and stutter. */
 const p2 = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `p2-${id}`, name, look, run });
-export const PHONE: Group[] = [
+const PHONE2: Group[] = [
   {
     id: 'p2buzz', name: 'Wibracje', note: 'Wcześniej telefon traktował je jak wibracje klawiatury i mógł je blokować. Teraz gra zgłasza je jako wibracje gry.',
     tests: [
@@ -32,7 +45,7 @@ export const PHONE: Group[] = [
   },
 ];
 
-export const PHONE1: Group[] = [
+const PHONE1: Group[] = [
   {
     id: 'phstart', name: 'Start i telefon',
     tests: [
@@ -90,3 +103,6 @@ export const PHONE1: Group[] = [
     ],
   },
 ];
+
+/** The rounds before, newest first. */
+export const PHONE_BEFORE: Group[] = [...PHONE2, ...PHONE1];

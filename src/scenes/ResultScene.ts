@@ -234,16 +234,29 @@ export class ResultScene extends Phaser.Scene {
     };
     put(0);
     const c = this.add.container(WIDTH / 2, 131, [plate, head, name]).setDepth(20).setAlpha(0).setScale(1.5);
-    this.tweens.add({
-      targets: c, alpha: 1, scale: 1, delay: 650, duration: 240, ease: 'Back.easeOut',
-      onStart: () => { sfx('win'); rhythm([[0, 'medium'], [110, 'light']]); },
-      onComplete: () => this.tweens.add({ targets: c, scale: 1.035, duration: 700, yoyo: true, repeat: 5, ease: 'Sine.easeInOut' }),
-    });
+    const land = (delay: number): void => {
+      this.tweens.killTweensOf(c);
+      this.tweens.add({
+        targets: c, alpha: 1, scale: 1, delay, duration: 240, ease: 'Back.easeOut',
+        onStart: () => { sfx('win'); rhythm([[0, 'medium'], [110, 'light']]); },
+        onComplete: () => this.tweens.add({ targets: c, scale: 1.035, duration: 700, yoyo: true, repeat: 5, ease: 'Sine.easeInOut' }),
+      });
+    };
+    land(650);
     if (list.length < 2) return;
     let i = 0;
+    let shown = 1;
     this.time.addEvent({
       delay: 2600, loop: true, callback: () => {
         i = (i + 1) % list.length;
+        // every one lands in its own right the first time; after that they only take turns
+        if (shown < list.length) {
+          shown++;
+          put(i);
+          c.setScale(1.3);
+          land(0);
+          return;
+        }
         this.tweens.add({ targets: [head, name], alpha: 0, duration: 110, onComplete: () => { put(i); this.tweens.add({ targets: [head, name], alpha: 1, duration: 140 }); } });
       },
     });

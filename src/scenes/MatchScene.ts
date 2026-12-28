@@ -1616,7 +1616,7 @@ export class MatchScene extends Phaser.Scene {
       this.stepCamera(delta);
       if (!this.practice && !this.over) this.remember();
     }
-    if (!this.practice) this.mood.step(delta, { big: this.big !== null && !this.over, ring: this.ringOpen, waiting: this.menu.length > 0, hits: this.pointLive ? this.point.hits : 0, replay: this.replay.playing });
+    if (!this.practice) this.mood.step(delta, { big: this.big !== null && !this.over, ring: this.ringOpen, hits: this.pointLive ? this.point.hits : 0, replay: this.replay.playing });
     this.stepTrail(delta);
     this.nearWall.step(delta, TEAMS[0].map((p) => this.pos[p.id]).filter(Boolean), this.ball.visible ? this.ballFloor.z : null);
     if (!this.replay.playing) this.placeLabels();

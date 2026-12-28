@@ -12,7 +12,7 @@ const MINE = 'portres-test:my-save';
 /** Inside the app "PorTres Test" (or with ?phone in a browser): its own list, and the game on the whole screen. */
 const PHONE_APP = Capacitor.isNativePlatform() || /[?&]phone\b/.test(location.search);
 /** Every round has its own verdicts. */
-const STATE = PHONE_APP ? 'portres-test:1.1-phone2' : 'portres-test:1.1-r6';
+const STATE = PHONE_APP ? 'portres-test:1.1-phone3' : 'portres-test:1.1-r6';
 const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };
@@ -33,18 +33,18 @@ const keep = (): void => write(STATE, JSON.stringify(state));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
-  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, APP_ONLY, stopAll }, { PHONE, PHONE1 }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
+  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, APP_ONLY, stopAll }, { PHONE, PHONE_BEFORE }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
     import('../main'), import('./tests'), import('./phone'), import('./stage'), import('../share'), import('../save'), import('../save'),
   ]);
   const RETEST = PHONE_APP ? PHONE : ROUND6;
-  const GROUPS = [...(PHONE_APP ? [...PHONE1, ...ROUND6] : []), ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
+  const GROUPS = [...(PHONE_APP ? [...PHONE_BEFORE, ...ROUND6] : []), ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
   type Test = (typeof GROUPS)[number]['tests'][number];
   const all = RETEST.flatMap((g) => g.tests);
   const first = GROUPS.flatMap((g) => g.tests);
   Object.assign(window, { __game: game }); // for automated checks
   if (PHONE_APP) {
     document.body.classList.add('app');
-    $('title').textContent = 'PorTres Test: telefon, runda 2';
+    $('title').textContent = 'PorTres Test: telefon, runda 3';
     $('intro').textContent = 'Dotknij Uruchom. Gra zajmuje cały ekran, a wąska zakładka przy lewej krawędzi wysuwa pasek z ocenami i powrotem do listy.';
     $('h-app').hidden = true;
     $('app').hidden = true;
@@ -182,7 +182,9 @@ async function start(): Promise<void> {
     if (n > 0 && menuWas === 0) menuAt = now;
     menuWas = n;
   };
-  const measure = (now: number): void => {
+  // (the clock of the page, not the one the frame brings: in the app the report stayed empty with that)
+  const measure = (): void => {
+    const now = performance.now();
     const s = speed;
     if (!s) return;
     const d = now - s.last;
@@ -210,7 +212,11 @@ async function start(): Promise<void> {
   const clockOff = (): void => {
     const s = speed;
     speed = null;
-    if (!s || s.ms < 3000) return;
+    if (!s) return;
+    if (s.ms < 3000) {
+      if (performance.now() - s.from > 8000) { (state.speed ??= {})[s.t] = `pomiar nie wyszedł (${s.n} klatek, ${Math.round(s.ms)} ms)`; keep(); }
+      return;
+    }
     (state.speed ??= {})[s.t] = `${Math.round((s.n * 1000) / s.ms)} kl./s, przycięcia ${((s.slow * 100) / s.n).toFixed(1)}%, najdłuższe ${Math.round(s.worst)} ms`;
     keep();
   };
@@ -268,7 +274,7 @@ async function start(): Promise<void> {
     cover(false);
     stopAll();
     game.loop.wake();
-    if (PHONE_APP) clock('p2-normal');
+    if (PHONE_APP) clock('own');
     game.scene.start('StudioScene');
   };
 
@@ -280,7 +286,7 @@ async function start(): Promise<void> {
     const bad = [...all, ...first].filter((t) => state.done[t.id] === 'bad');
     const noted = [...all, ...first].filter((t) => state.done[t.id] !== 'bad' && state.notes[t.id]?.trim());
     const open = all.filter((t) => !state.done[t.id]);
-    const speeds = all.filter((t) => state.speed?.[t.id]).map((t) => `- ${t.name}: ${state.speed![t.id]}`);
+    const speeds = Object.entries(state.speed ?? {}).map(([id, v]) => `- ${[...all, ...first].find((t) => t.id === id)?.name ?? 'Zwykła gra'}: ${v}`);
     const slow = Object.entries(state.slow ?? {}).sort((a, b) => b[1][0] - a[1][0]).slice(0, 14).map(([k, v]) => `- ${k}: ${v[0]} razy, najdłużej ${v[1]} ms`);
     return [`${PHONE_APP ? 'Test na telefonie' : 'Retest'} PorTres 1.1 (v${GAME_VERSION}): sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), ...(speeds.length ? ['Płynność:', ...speeds] : []), ...(slow.length ? ['Kiedy obraz stanął:', ...slow] : []), ...(motor ? [`Wibracje: ${motor}`] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, `Ekran ${screen.width}x${screen.height}, x${devicePixelRatio}`, navigator.userAgent].join('\n');
   };

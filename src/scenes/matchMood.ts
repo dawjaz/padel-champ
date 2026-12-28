@@ -1,7 +1,6 @@
 import type Phaser from 'phaser';
 import { hallMurmur, hallOff, heartbeatSound } from '../audio';
 import { HD_SCALE, WIDTH } from '../config';
-import { rhythm } from '../haptics';
 
 const VEIL_KEY = 'match:veil';
 /** Milliseconds between two beats of the heart: while the point is waited for or played, and while the ring closes. */
@@ -14,7 +13,6 @@ export interface MoodNow {
   /** The timing ring is closing. */
   ring: boolean;
   /** The player has a choice to make: only then the heart is felt in the hand as well. */
-  waiting: boolean;
   /** Shots of the rally so far (0: no ball in play). */
   hits: number;
   replay: boolean;
@@ -80,7 +78,7 @@ export class MatchMood {
     if (this.beat > 0) return;
     this.beat = now.ring ? BEAT_RING_MS : BEAT_MS;
     heartbeatSound(now.ring ? 1 : 0.65);
-    if (now.waiting || now.ring) rhythm(now.ring ? [[0, 'medium'], [190, 'light']] : [[0, 'light'], [190, 'light']]);
+    // heard, never felt: a beat in the hand all through a big point was annoying (owner, 28.12)
   }
 
   stop(): void {
