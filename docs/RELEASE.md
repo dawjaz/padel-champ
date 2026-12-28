@@ -11,8 +11,8 @@ which commit a store build was made from.
   `MARKETING_VERSION` (`ios/App/App.xcodeproj/project.pbxproj`, twice). `npm run build:app` stops when they differ (`src/version.test.ts`).
   Players see only this number; test-ads and web builds add `GAME_VERSION` in brackets.
 - **`main` = the 1.0.x line, Android and iOS** (owner, 2026-12-27): only fixes. iOS is built from the branch `ios`, so every fix goes to `main`
-  first and is then merged into `ios` and into `release/1.1`. Every build uploaded to Play gets a higher `versionCode` (1.0.2 is 3, the next
-  one is 4) and its own tag.
+  first and is then merged into `ios` and into `release/1.1`. Every build uploaded to Play gets a higher `versionCode` (1.0.2 is 3, 1.1.0
+  is 4, the next one is 5) and its own tag.
 - **1.1 is made on `release/1.1`** and merged into `main` only when 1.1 ships. Its `GAME_VERSION` counts from 0.300, so that a fix on `main`
   (0.255 and up) never has the same number. `APP_VERSION` and the two store numbers become 1.1.0 when the release is prepared.
 - **Other new things go on their own branch** (online rankings, 1.2: `online`).

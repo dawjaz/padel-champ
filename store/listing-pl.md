@@ -30,10 +30,15 @@ ODPAL ZAGRANIA SPECJALNE
 • Mocni obrońcy potrafią jeszcze odegrać piłkę, jeśli został im zapas energii.
 
 ZBUDUJ SWOJĄ KARIERĘ
-• Stwórz zawodnika, wybierz stronę kortu i partnera spośród dziesięciu.
+• Stwórz zawodnika, wybierz stronę kortu i partnera spośród dwunastu.
 • 24-tygodniowe sezony w 24 miastach, od Pucharu Klubu po Finały Sezonu.
 • Wspinaj się w rankingu światowym, pokonuj rywali i zapełniaj gablotę z pucharami.
 • Zdobywaj poziomy, wydawaj punkty umiejętności i zbieraj 120 elementów sprzętu od sześciu marek. Sprzęt zmienia wygląd i podnosi statystyki.
+
+ZRÓB TO PO SWOJEMU
+• Szatnia: stroje, rakiety, ślady piłki i celebracje. Wszystko przymierzysz na korcie, zanim wybierzesz.
+• Wygląd nigdy nie zmienia statystyk, a najcenniejsze rzeczy zdobywa się tytułami, nie pieniędzmi.
+• Zdobądź tytuł i pokaż znajomym swoją kartę mistrza.
 
 TRENUJ NA OBOZIE
 • Cztery gry treningowe: celność, serwisy, timing i Smash Show.
@@ -41,10 +46,11 @@ TRENUJ NA OBOZIE
 
 POCZUJ MECZ
 • Kort jak z telewizyjnej transmisji i zawodnicy z dużymi głowami w komiksowym stylu.
+• Punkty meczowe w ucichłej hali i powtórki Twoich najlepszych zagrań w zwolnionym tempie.
 • Publiczność, która wstaje po wielkich punktach, i areny w sześciu stylach w różnych miastach.
 • Krótkie animowane lekcje uczą gry, a w każdej chwili możesz je pominąć.
 
-Gra dla jednego gracza. Interfejs po angielsku i hiszpańsku. Bez konta. Darmowa, z opcjonalnymi reklamami i jednym opcjonalnym ulepszeniem Pro.
+Gra dla jednego gracza. Interfejs po angielsku i hiszpańsku. Bez konta. Darmowa, z reklamami i opcjonalnymi zakupami: ulepszenie Pro i wygląd.
 
 **Category:** Gry › Sportowe
 **Tags (wybrać w Play Console):** Sport, Sporty rakietowe, Taktyka, Jeden gracz, Stylizowana grafika (bez tagu „Offline”: nagrody wymagają reklamy, a ta połączenia)

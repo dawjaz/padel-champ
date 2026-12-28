@@ -7,7 +7,7 @@ export const HEIGHT = 640;
 export const GAME_TITLE = 'POR TRES';
 export const GAME_SUBTITLE = 'PADEL CAREER';
 /** The version in the stores (Android `versionName`, iOS `MARKETING_VERSION`): the one players see. `version.test.ts` keeps the three equal. */
-export const APP_VERSION = '1.0.2';
+export const APP_VERSION = '1.1.0';
 /** Our own running number: goes up with every visible change. Shown in brackets in test builds and on the web, never in a store build. */
 export const GAME_VERSION = '0.312';
 /** Set by `npm run build:app`; the test-ads build made from it counts as a test build. */

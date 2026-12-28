@@ -1,7 +1,7 @@
 # PorTres: Padel Career — store listing (English)
 
 Draft for Google Play and the App Store. Character limits are checked by `store/check.py` (run it after edits).
-Everything claimed here exists in the game as of v0.161. Do not add features that are not in the build you upload.
+Everything claimed here exists in the game as of v0.312 (1.1.0). Do not add features that are not in the build you upload.
 
 ---
 
@@ -29,10 +29,15 @@ UNLEASH SPECIAL SHOTS
 • Strong defenders can still get one back, if they have the guts left.
 
 BUILD YOUR CAREER
-• Create your player, choose your side of the court and pick a partner from ten.
+• Create your player, choose your side of the court and pick a partner from twelve.
 • 24-week seasons across 24 cities, from the Club Cup to the Season Finals.
 • Climb the world ranking, beat your rivals and fill your trophy cabinet.
 • Level up, spend skill points and collect 120 pieces of gear from six brands. Gear changes your look and raises your stats.
+
+MAKE IT YOURS
+• The locker room: outfits, rackets, ball trails and celebrations. Try everything on court before you choose.
+• Looks never change your stats, and the rarest ones are won with titles, not bought.
+• Win a title and share your title card with your friends.
 
 TRAIN AT CAMP
 • Four training games: target practice, serves, timing and the Smash Show.
@@ -40,10 +45,11 @@ TRAIN AT CAMP
 
 FEEL THE MATCH
 • A TV-broadcast court with comic big-head players.
+• Match points in a hushed arena, slow-motion replays of your best winners.
 • A crowd that rises after the big points, and arenas in six styles across the cities.
 • Short animated lessons teach you the game, and you can skip them at any time.
 
-Single player. English and Spanish. No account needed. Free to play, with optional ads and one optional Pro upgrade.
+Single player. English and Spanish. No account needed. Free to play, with ads and optional purchases: the Pro upgrade and looks.
 
 **Category:** Games › Sports
 **Tags (choose in Play Console):** Sports, Racket sports, Tactics, Single player, Stylized (no "Offline" tag: rewards need an ad, which needs a connection)
