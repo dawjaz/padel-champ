@@ -1,6 +1,7 @@
 // The private test page: the whole game under a list of what to check (tests.ts). The list lies over the game; a bar above the game
 // leads back and takes the verdict. The tester's own career is kept apart from the players the tests make up.
 import { GAME_VERSION } from '../config';
+import { hapticsInfo } from '../haptics';
 import { Capacitor } from '@capacitor/core';
 import { Share } from '@capacitor/share';
 import '@fontsource/baloo-2/latin-ext-800.css';
@@ -11,7 +12,7 @@ const MINE = 'portres-test:my-save';
 /** Inside the app "PorTres Test" (or with ?phone in a browser): its own list, and the game on the whole screen. */
 const PHONE_APP = Capacitor.isNativePlatform() || /[?&]phone\b/.test(location.search);
 /** Every round has its own verdicts. */
-const STATE = PHONE_APP ? 'portres-test:1.1-phone1' : 'portres-test:1.1-r6';
+const STATE = PHONE_APP ? 'portres-test:1.1-phone2' : 'portres-test:1.1-r6';
 const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };
@@ -24,7 +25,7 @@ if (left !== null) {
 }
 
 type Verdict = 'ok' | 'bad';
-interface State { done: Record<string, Verdict>; notes: Record<string, string>; speed?: Record<string, string>; lang: 'en' | 'es'; gender: 'male' | 'female' }
+interface State { done: Record<string, Verdict>; notes: Record<string, string>; speed?: Record<string, string>; /** Where the picture stood still: how often, the longest (ms). */ slow?: Record<string, [number, number]>; lang: 'en' | 'es'; gender: 'male' | 'female' }
 const state: State = { done: {}, notes: {}, lang: 'en', gender: 'male' };
 try { const o = JSON.parse(read(FIRST) ?? '{}'); state.lang = o.lang ?? 'en'; state.gender = o.gender ?? 'male'; } catch { /* the defaults */ }
 try { Object.assign(state, JSON.parse(read(STATE) ?? '{}')); } catch { /* a fresh list */ }
@@ -32,18 +33,18 @@ const keep = (): void => write(STATE, JSON.stringify(state));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
-  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, APP_ONLY, stopAll }, { PHONE }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
+  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, APP_ONLY, stopAll }, { PHONE, PHONE1 }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
     import('../main'), import('./tests'), import('./phone'), import('./stage'), import('../share'), import('../save'), import('../save'),
   ]);
   const RETEST = PHONE_APP ? PHONE : ROUND6;
-  const GROUPS = [...(PHONE_APP ? ROUND6 : []), ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
+  const GROUPS = [...(PHONE_APP ? [...PHONE1, ...ROUND6] : []), ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
   type Test = (typeof GROUPS)[number]['tests'][number];
   const all = RETEST.flatMap((g) => g.tests);
   const first = GROUPS.flatMap((g) => g.tests);
   Object.assign(window, { __game: game }); // for automated checks
   if (PHONE_APP) {
     document.body.classList.add('app');
-    $('title').textContent = 'PorTres Test: telefon';
+    $('title').textContent = 'PorTres Test: telefon, runda 2';
     $('intro').textContent = 'Dotknij Uruchom. Gra zajmuje cały ekran, a wąska zakładka przy lewej krawędzi wysuwa pasek z ocenami i powrotem do listy.';
     $('h-app').hidden = true;
     $('app').hidden = true;
@@ -163,6 +164,24 @@ async function start(): Promise<void> {
   };
   // how smooth a test was: frames as the phone really showed them (the first moments, breaks and ads do not count)
   let speed: { t: string; from: number; last: number; n: number; ms: number; slow: number; worst: number } | null = null;
+  let menuAt = 0;
+  let menuWas = 0;
+  let seen = '';
+  let seenAt = 0;
+  /** What the game was doing, in words for the report. */
+  const moment = (now: number): string => {
+    const m = game.scene.getScene('MatchScene') as unknown as { menu?: unknown[]; replay?: { playing: boolean }; started?: boolean; big?: unknown; pointLive?: boolean } | null;
+    let what = seen;
+    if (seen.startsWith('Match') && m) what += m.replay?.playing ? ', powtórka' : now - menuAt < 300 ? ', menu się otwiera' : m.menu?.length ? ', wybór' : m.started === false ? ', początek' : m.pointLive ? ', wymiana' : ', między punktami';
+    return now - seenAt < 1500 ? `${what}, zaraz po zmianie ekranu` : what;
+  };
+  const watch = (now: number): void => {
+    const on = game.scene.getScenes(true).map((x) => x.scene.key.replace('Scene', '')).join('+');
+    if (on !== seen) { seen = on; seenAt = now; }
+    const n = (game.scene.getScene('MatchScene') as unknown as { menu?: unknown[] } | null)?.menu?.length ?? 0;
+    if (n > 0 && menuWas === 0) menuAt = now;
+    menuWas = n;
+  };
   const measure = (now: number): void => {
     const s = speed;
     if (!s) return;
@@ -171,15 +190,21 @@ async function start(): Promise<void> {
     if (now - s.from > 2000 && d > 0 && d < 1000) {
       s.n++;
       s.ms += d;
-      if (d > 34) s.slow++;
+      if (d > 34) {
+        s.slow++;
+        const w = moment(now);
+        const was = (state.slow ??= {})[w] ?? [0, 0];
+        state.slow[w] = [was[0] + 1, Math.max(was[1], Math.round(d))];
+      }
       s.worst = Math.max(s.worst, d);
     }
+    watch(now);
     requestAnimationFrame(measure);
   };
-  const clock = (t: Test): void => {
+  const clock = (id: string): void => {
     const at = performance.now();
     const idle = !speed;
-    speed = { t: t.id, from: at, last: at, n: 0, ms: 0, slow: 0, worst: 0 };
+    speed = { t: id, from: at, last: at, n: 0, ms: 0, slow: 0, worst: 0 };
     if (idle) requestAnimationFrame(measure);
   };
   const clockOff = (): void => {
@@ -200,7 +225,7 @@ async function start(): Promise<void> {
     tuck();
     paint();
     game.loop.wake();
-    if (PHONE_APP) clock(t);
+    if (PHONE_APP) clock(t.id);
     t.run({ lang: state.lang, gender: state.gender });
   }
   function back(): void {
@@ -243,17 +268,21 @@ async function start(): Promise<void> {
     cover(false);
     stopAll();
     game.loop.wake();
+    if (PHONE_APP) clock('p2-normal');
     game.scene.start('StudioScene');
   };
 
   // ---------- the report ----------
+  let motor = '';
+  if (PHONE_APP) void hapticsInfo().then((x) => { motor = x; });
   const report = (): string => {
     const line = (t: Test): string => `- ${t.name}${state.notes[t.id] ? `: ${state.notes[t.id].trim()}` : ''}`;
     const bad = [...all, ...first].filter((t) => state.done[t.id] === 'bad');
     const noted = [...all, ...first].filter((t) => state.done[t.id] !== 'bad' && state.notes[t.id]?.trim());
     const open = all.filter((t) => !state.done[t.id]);
     const speeds = all.filter((t) => state.speed?.[t.id]).map((t) => `- ${t.name}: ${state.speed![t.id]}`);
-    return [`${PHONE_APP ? 'Test na telefonie' : 'Retest'} PorTres 1.1 (v${GAME_VERSION}): sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), ...(speeds.length ? ['Płynność:', ...speeds] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, `Ekran ${screen.width}x${screen.height}, x${devicePixelRatio}`, navigator.userAgent].join('\n');
+    const slow = Object.entries(state.slow ?? {}).sort((a, b) => b[1][0] - a[1][0]).slice(0, 14).map(([k, v]) => `- ${k}: ${v[0]} razy, najdłużej ${v[1]} ms`);
+    return [`${PHONE_APP ? 'Test na telefonie' : 'Retest'} PorTres 1.1 (v${GAME_VERSION}): sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), ...(speeds.length ? ['Płynność:', ...speeds] : []), ...(slow.length ? ['Kiedy obraz stanął:', ...slow] : []), ...(motor ? [`Wibracje: ${motor}`] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, `Ekran ${screen.width}x${screen.height}, x${devicePixelRatio}`, navigator.userAgent].join('\n');
   };
   $('send').onclick = () => void Share.share({ text: report() }).catch(() => undefined);
   $('copy').onclick = () => {

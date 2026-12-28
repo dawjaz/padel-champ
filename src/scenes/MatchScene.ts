@@ -35,7 +35,8 @@ import playersData from '../data/players.json';
 import { applyHd } from '../hd';
 import { eventStamp, touchTime } from '../touchTime';
 import { playSettings } from '../debug';
-import { DISPLAY, BODY, bakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
+import { keyFace } from './keyFace';
+import { DISPLAY, BODY, bakedShape, type BakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from '../game/ai';
 import { baseId, DIRECTIONS, shotsOfKind, SPECIALS } from '../game/catalog';
 import { laneSign, landingX, landingZ, NET_Z, restPos, serveSetup, targetMissChance } from '../game/court';
@@ -447,6 +448,7 @@ export class MatchScene extends Phaser.Scene {
 
     // The dock: empty and out of sight until there is a choice to make.
     // (baked: a Graphics with round corners is worked out again on every frame)
+    this.heat = null;
     this.dock = bakedShape(this, 0, vh + 4, WIDTH, 420, (g) => {
       g.fillStyle(INK, 0.95).fillRoundedRect(0, 0, WIDTH, 420, { tl: 16, tr: 16, bl: 0, br: 0 });
       g.lineStyle(1.5, 0xffffff, 0.16).beginPath().arc(16, 16, 15.2, Math.PI, Math.PI * 1.5).lineTo(WIDTH - 16, 0.8).arc(WIDTH - 16, 16, 15.2, Math.PI * 1.5, Math.PI * 2).strokePath();
@@ -669,19 +671,26 @@ export class MatchScene extends Phaser.Scene {
     const themeId = themeIdOfCity(this.career?.city);
     const { netY, backKey } = ensureArenaTextures(this, themeId);
     this.add.image(ARENA_X, 0, backKey).setOrigin(0, 0).setDisplaySize(ARENA_W, this.L.h).setDepth(-10);
-    // The cheering crowd, in groups (each one another render of the stands), made one by one after the match has started so they do
-    // not delay the opening.
+    // The cheering crowd comes in groups, each one another render of the stands: made in `prepareCheer`.
     this.cheer = [];
-    for (let k = 0; k < CHEER_GROUPS; k++) {
-      this.time.delayedCall(600 + k * 400, () => {
-        if (!this.scene.isActive()) return;
-        this.cheer.push(this.add.image(ARENA_X, 0, ensureCheerTexture(this, themeId, k)).setOrigin(0, 0).setDisplaySize(ARENA_W, cheerStripH()).setDepth(-9).setAlpha(0));
-      });
-    }
+    this.stillFor = 0;
     this.paintLetterbox(backKey);
     // The net is its own strip, sorted with the players: far players stand behind it, near players in front.
     const net = this.add.image(ARENA_X, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
     net.setDisplaySize(ARENA_W, net.height / HD_SCALE);
+  }
+
+  /** How long (ms) a menu without a clock has been open. */
+  private stillFor = 0;
+  /** The menu open now runs out of time (the receiver's choice). */
+  private hurried = false;
+  /** Draws the cheering crowd, one group at a time, only while a menu waits for the player and nothing moves: a pause of the picture is not seen then. */
+  private prepareCheer(delta: number): void {
+    if (this.cheer.length >= CHEER_GROUPS) return;
+    this.stillFor = this.menu.length > 0 && !this.busy && !this.hurried && !this.aiming && !this.ringOpen ? this.stillFor + delta : 0;
+    if (this.stillFor < 260) return;
+    this.stillFor = 0;
+    this.cheer.push(this.add.image(ARENA_X, 0, ensureCheerTexture(this, themeIdOfCity(this.career?.city), this.cheer.length)).setOrigin(0, 0).setDisplaySize(ARENA_W, cheerStripH()).setDepth(-9).setAlpha(0));
   }
 
   /**
@@ -1599,6 +1608,7 @@ export class MatchScene extends Phaser.Scene {
     this.stepStandStill(delta);
     this.stepCele(delta);
     this.stepCheer(delta);
+    if (!this.replay.playing) this.prepareCheer(delta);
     if (this.replay.playing) this.replay.step(delta);
     if (!this.replay.playing) {
       this.stepBodies(time / 1000, delta / 1000);
@@ -1934,7 +1944,9 @@ export class MatchScene extends Phaser.Scene {
   private clearMenu(): void {
     for (const o of this.menu) o.destroy();
     this.menu = [];
+    this.heat?.rt.setVisible(false);
     this.aiming = false;
+    this.hurried = false;
     this.moveDock(false);
   }
 
@@ -1988,13 +2000,11 @@ export class MatchScene extends Phaser.Scene {
       const quietOne = item.label === 'BACK' || item.label === 'EXIT' || item.label === 'CHANGE' || item.label === 'DONE';
       const edge = TONE_EDGE[quietOne ? 'normal' : item.tone];
       const marked = !quietOne && item.tone !== 'normal';
-      const paint = (hover: boolean, pressed: boolean) => (g: Phaser.GameObjects.Graphics): void => {
-        g.clear().fillStyle(quietOne ? INK : item.tone === 'special' ? KEY_SPECIAL : KEY, 1).fillRoundedRect(0, pressed ? 1.5 : 0, w, h, 10);
-        if (pressed) g.fillStyle(0xffffff, 0.14).fillRoundedRect(0, 1.5, w, h, 10);
-        if (!quietOne) g.fillStyle(edge, 1).fillRoundedRect(3, 8, 4, h - 16, 2);
-        g.lineStyle(1.5, marked ? edge : 0xffffff, hover ? 0.9 : marked ? 0.75 : 0.22).strokeRoundedRect(0.75, 0.75, w - 1.5, h - 1.5, 10);
-      };
-      const baked = bakedShape(this, x - w / 2, y - h / 2, w, h, paint(false, false));
+      const face = (hover: boolean, pressed: boolean): string => keyFace(this, w, h, {
+        fill: quietOne ? INK : item.tone === 'special' ? KEY_SPECIAL : KEY, stripe: quietOne ? null : edge,
+        line: marked ? edge : 0xffffff, lineAlpha: hover ? 0.9 : marked ? 0.75 : 0.22, pressed,
+      });
+      const key = this.add.image(x - w / 2, y - h / 2, face(false, false)).setOrigin(0, 0).setScale(1 / HD_SCALE).setDepth(9100);
       const bg = this.add.zone(x, y, w, h).setDepth(9101);
       // "Name\n[cost] RISKY": the cost becomes dots under the name
       const m = /^([\s\S]*?)\s*(?:\nSPECIAL )?\s*\[(\d+)\](.*)$/.exec(item.label);
@@ -2009,7 +2019,7 @@ export class MatchScene extends Phaser.Scene {
         .setLineSpacing(-3)
         .setDepth(9102);
       text.setScale(Math.min(1, (w - 20) / text.width, (h - (cost > 0 || risky ? 13 : 4)) / text.height));
-      this.menu.push(baked.rt.setDepth(9100), bg, text);
+      this.menu.push(key, bg, text);
       if (cost > 0 || risky) {
         const g = this.add.graphics().setDepth(9102);
         const yy = y + h / 2 - 9;
@@ -2022,11 +2032,11 @@ export class MatchScene extends Phaser.Scene {
       }
       if (item.disabled) return;
       bg.setInteractive({ useHandCursor: true });
-      bg.on('pointerover', () => baked.repaint(paint(true, false)));
-      bg.on('pointerout', () => baked.repaint(paint(false, false)));
+      bg.on('pointerover', () => key.setTexture(face(true, false)));
+      bg.on('pointerout', () => key.setTexture(face(false, false)));
       bg.on('pointerdown', () => {
         if (this.busy) return;
-        baked.repaint(paint(false, true));
+        key.setTexture(face(false, true));
         this.busy = true;
         sfx('select');
         this.clearMenu();
@@ -2663,6 +2673,7 @@ export class MatchScene extends Phaser.Scene {
           { label: 'AFTER BOUNCE\nfast, clean', tone: 'normal', onPick: () => choose('bounce') },
           { label: 'WAIT FOR THE GLASS\nmore time', tone: 'normal', onPick: () => choose('wall') },
         ]);
+        this.hurried = true;
         const title = this.add
           .text(14, this.row2Y, `${kmh} km/h`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '20px', color: kmh >= 95 ? '#ffb36a' : '#ffe066' })
           .setOrigin(0, 0.5)
@@ -2942,8 +2953,9 @@ export class MatchScene extends Phaser.Scene {
   /**
    * Draws a heat map of the opponents' half while the direction menu is open: every spot is coloured by how much of their defence
    * the opponents keep against a ball that comes down there (green = a gap, yellow = stretched, red = right at them), with a marker
-   * where each direction lands. It is painted once into a texture and removed with the menu.
+   * where each direction lands. It is painted into a texture for every shot and hidden with the menu.
    */
+  private heat: (BakedShape & { high: number }) | null = null;
   private drawReach(shot: ShotDef, aim: Record<Direction, { x: number; z: number; factor: number }>, markers = true, only: readonly Direction[] = DIRECTION_ORDER): void {
     const defenders: [PlayerDef, PlayerDef] = [TEAMS[1][0], TEAMS[1][1]];
     const formation = this.point.formation[1];
@@ -2956,7 +2968,7 @@ export class MatchScene extends Phaser.Scene {
     };
     const at = this.reachPositions();
     const step = 0.34;
-    const heat = bakedShape(this, 0, 0, WIDTH, Math.ceil(project(0, NET_Z).y) + 8, (g) => {
+    const paint = (g: Phaser.GameObjects.Graphics): void => {
       for (let x = -5; x < 5 - 1e-6; x += step) {
         for (let d = 0.2; d < 9.8; d += step) {
           const f = reachAgainst(defenders, 1, formation, shot, x + step / 2, d + step / 2, at);
@@ -2967,9 +2979,15 @@ export class MatchScene extends Phaser.Scene {
           g.fillPoints(q.map((p) => new Phaser.Math.Vector2(p.x, p.y)).concat(), true);
         }
       }
-    }, 0);
-    heat.rt.setDepth(2).setAlpha(0.42);
-    this.menu.push(heat.rt);
+    };
+    // one picture for the whole match, painted again for every shot
+    const high = Math.ceil(project(0, NET_Z).y) + 8;
+    if (this.heat?.high !== high) {
+      this.heat?.rt.destroy();
+      this.heat = { ...bakedShape(this, 0, 0, WIDTH, high, paint, 0), high };
+      this.heat.rt.setDepth(2).setAlpha(0.42);
+    } else this.heat.repaint(paint);
+    this.heat.rt.setVisible(true);
     if (!markers) return;
     const g = this.add.graphics().setDepth(3);
     for (const d of only) {

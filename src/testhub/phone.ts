@@ -1,11 +1,38 @@
 // What to check on a phone, in the app "PorTres Test" (npm run build:phone): only what a browser cannot show.
 import { updateSave } from '../save';
+import { rhythm } from '../haptics';
 import { old, open, result, screen, type Group, type Test } from './tests';
 
 const ph = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `ph-${id}`, name, look, run });
 const summary = { finished: { event: 'Regional Open Warsaw', roundsWon: 3, champion: true, prize: { coins: 420, xp: 600, rank: 90 }, matches: { xp: 300, coins: 180 }, cup: { id: 'Warsaw|regional', city: 'Warsaw', division: 'regional', kind: 'gold' } } };
 
+/** The second round on the phone (v0.310): vibration and stutter. */
+const p2 = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `p2-${id}`, name, look, run });
 export const PHONE: Group[] = [
+  {
+    id: 'p2buzz', name: 'Wibracje', note: 'Wcześniej telefon traktował je jak wibracje klawiatury i mógł je blokować. Teraz gra zgłasza je jako wibracje gry.',
+    tests: [
+      p2('three', 'Trzy siły wibracji', 'Trzymaj telefon w dłoni. Po otwarciu menu przychodzą po kolei: słaba, średnia i mocna. Powtarza się to trzy razy.', (o) => {
+        screen('TitleScene')(o);
+        for (let i = 0; i < 3; i++) (['light', 'medium', 'heavy'] as const).forEach((kind, k) => setTimeout(() => rhythm([[0, kind]]), 1200 + i * 3200 + k * 800));
+      }),
+      p2('perfect', 'Wibracja przy uderzeniu', 'Wybierz uderzenie z dopiskiem (ring). Wibracja przychodzi razem z dźwiękiem i obrazem, a PERFECT czuć wyraźnie mocniej.'),
+      p2('mp', 'Bicie serca przy MATCH POINT', 'Czujesz je w dłoni w tym samym rytmie co dźwięk. Nie przeszkadza w celowaniu.'),
+      p2('scr-win', 'Osiągnięcia', 'Każda złota tabliczka ląduje z krótkim stuknięciem w dłoni.'),
+      p2('off', 'Wyłączone wibracje', 'Wyłącz VIBRATION, wróć strzałką i podotykaj menu i bohatera: telefon milczy. Włącz z powrotem i wibracje wracają.', screen('SettingsScene')),
+    ],
+  },
+  {
+    id: 'p2smooth', name: 'Płynność', note: 'Mecz przycinał najbardziej w chwili, gdy wysuwało się menu uderzeń, i podczas rzutu monetą. Oba miejsca są przerobione.',
+    tests: [
+      p2('full', 'Cały szybki mecz', 'Zagraj do końca. Patrz na rzut monetą i na chwile, gdy wysuwa się menu uderzeń albo celowania: obraz nie staje.'),
+      p2('celematch', 'Publiczność po meczu', 'Łatwa piłka: wygraj punkt. Trybuny wstają i wiwatują tak jak wcześniej.'),
+      p2('normal', '10 minut zwykłej gry', 'Dotknij „Zagraj normalnie” na górze listy i zagraj turniej. Aplikacja zapisuje, kiedy obraz stanął, więc nie musisz tego zapamiętywać. Potem zakładką po lewej wróć do listy i wyślij raport.', null),
+    ],
+  },
+];
+
+export const PHONE1: Group[] = [
   {
     id: 'phstart', name: 'Start i telefon',
     tests: [

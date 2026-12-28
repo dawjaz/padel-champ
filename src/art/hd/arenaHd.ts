@@ -424,9 +424,9 @@ function drawNet(scale: number): { c: HTMLCanvasElement; y: number } {
   return { c, y: y0 };
 }
 
-export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_THEME_ID], opts: { cheerGroup?: number; read?: boolean } = {}): HdArena {
+export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_THEME_ID], opts: { cheerGroup?: number; read?: boolean; /** Only the top of the picture, so high (logical px). */ top?: number } = {}): HdArena {
   H = cameraView().h;
-  const { c: back, g } = canvasOf(WW * scale, H * scale, opts.read);
+  const { c: back, g } = canvasOf(WW * scale, (opts.top ?? H) * scale, opts.read);
   g.scale(scale, scale);
   g.translate(M, 0);
   const rnd = makeRng(20261119);
@@ -439,6 +439,7 @@ export function renderArena(scale = 2, theme: CourtTheme = COURT_THEMES[DEFAULT_
   drawCourtside(g, theme);
   drawWalls(g);
   drawVignette(g);
+  if (opts.top !== undefined) return { back, net: back, netY: 0, scale };
   const net = drawNet(scale);
   return { back, net: net.c, netY: net.y, scale };
 }
