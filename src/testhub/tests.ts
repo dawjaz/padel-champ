@@ -10,6 +10,7 @@ import { eventsOfWeek } from '../career/season';
 import { divisionById } from '../career/tournament';
 import { newWardrobe, type Wardrobe } from '../career/wardrobe';
 import playersData from '../data/players.json';
+import { SHOTS } from '../game/catalog';
 import type { MatchScore } from '../game/scoring';
 import type { Appearance, Gender } from '../game/types';
 import type { Lang } from '../i18n';
@@ -29,7 +30,7 @@ export interface Group { id: string; name: string; note?: string; tests: Test[] 
 // ---------- getting there ----------
 
 /** What the next match does by itself: its score, and whether every shot of the hero wins the point. */
-const aid: { score: Partial<MatchScore> | null; wins: boolean; server: 0 | 1 } = { score: null, wins: false, server: 0 };
+const aid: { score: Partial<MatchScore> | null; wins: boolean; server: 0 | 1; porTres: boolean } = { score: null, wins: false, server: 0, porTres: false };
 
 type Inside = Phaser.Scene & Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const inside = MatchScene.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
@@ -44,6 +45,22 @@ inside.coinToss = function (this: Inside): void {
   this.started = true;
   this.refreshScore();
   this.beginPoint();
+  if (!aid.porTres) return;
+  // the hero's Por Tres goes out over the side wall, with an opponent near enough to run after it
+  this.time.delayedCall(900, () => {
+    this.clearMenu();
+    this.point = this.practiceState(0, getSave().profile.heroSide === 'right' ? 1 : 0);
+    for (const [id, v] of Object.entries(this.views as Record<string, { side: number }>)) if (v.side === 1) this.pos[id] = { x: Math.sign(this.pos[id].x) * 4, z: 8 };
+    this.ballH = 2.4;
+    this.ballToHand(this.heroId);
+    const chance = Math.random;
+    Math.random = () => chance() * 0.5;
+    try {
+      this.performHit(SHOTS.find((s) => s.id === 'smash_x3'), chance() < 0.5 ? 'parallel' : 'cross', undefined, { force: 'winner', ignoreRequires: true, timing: 0.9 });
+    } finally {
+      Math.random = chance;
+    }
+  });
 };
 const hit = inside.performHit;
 inside.performHit = function (this: Inside, ...a: unknown[]): unknown {
@@ -68,6 +85,7 @@ function player(o: Options, x: Player = {}): Profile {
   aid.score = null;
   aid.wins = false;
   aid.server = 0;
+  aid.porTres = false;
   let p: Profile = withGender(newProfile(), o.gender);
   const level = x.level ?? 14;
   const season = p.career.season;
@@ -96,6 +114,26 @@ const match = (o: Options, score: Partial<MatchScore> | null, x: Player & { wins
   aid.wins = x.wins ?? false;
   aid.server = x.server ?? 0;
   open('MatchScene', { practice: null, career: null });
+};
+/** Your Por Tres, and an opponent runs after it. */
+export const porTres = (o: Options): void => {
+  player(o);
+  aid.score = { points: [3, 0] };
+  aid.porTres = true;
+  open('MatchScene', { practice: null, career: null });
+};
+/** Theirs: you run. */
+export const yourRun = (o: Options): void => {
+  player(o);
+  open('MatchScene', { practice: 'court', career: null });
+  const s = game.scene.getScene('MatchScene') as Inside;
+  // (the scene may be up already, or come up with the next frame)
+  setTimeout(() => {
+    if (!s.scene.isActive() || s.practice !== 'court') return;
+    s.court.sit = 'runout';
+    s.clearMenu();
+    s.courtRunOut();
+  }, 900);
 };
 export const screen = (key: string, data: object = {}, x: Player = {}) => (o: Options): void => {
   player(o, x);

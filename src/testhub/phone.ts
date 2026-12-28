@@ -1,14 +1,27 @@
 // What to check on a phone, in the app "PorTres Test" (npm run build:phone): only what a browser cannot show.
 import { updateSave } from '../save';
 import { rhythm } from '../haptics';
-import { old, open, result, screen, type Group, type Test } from './tests';
+import { old, open, porTres, result, screen, type Group, type Test, yourRun } from './tests';
 
 const ph = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `ph-${id}`, name, look, run });
 const summary = { finished: { event: 'Regional Open Warsaw', roundsWon: 3, champion: true, prize: { coins: 420, xp: 600, rank: 90 }, matches: { xp: 300, coins: 180 }, cup: { id: 'Warsaw|regional', city: 'Warsaw', division: 'regional', kind: 'gold' } } };
 
+/** The fourth round on the phone (v0.312). */
+const p4 = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `p4-${id}`, name, look, run });
+export const PHONE: Group[] = [
+  {
+    id: 'p4ball', name: 'Lot piłki przy Por Tres',
+    tests: [
+      p4('chase', 'Rywal wybiega za Twoją piłką', 'Uderzenie zagra się samo. Piłka odbija się, leci jednym łukiem nad ścianą i spada, ani na chwilę nie staje. Jeśli rywal nie zdąży, zaraz potem jest powtórka: tam też leci płynnie, aż do ziemi. Uruchom 2-3 razy, bo czasem rywal nie wybiega albo ją odegra.', porTres),
+      p4('run', 'Ty wybiegasz', 'Rywale zagrywają Por Tres. Gdy wybierasz RUN OUT i LOB albo DOOR, piłka zwalnia, ale cały czas się rusza. Potem spada prosto na rakietę, równo z pierścieniem.', yourRun),
+      p4('full', 'Cały szybki mecz', 'Ostatnie spojrzenie na całość: nic się nie zawiesza, punkty idą po kolei.'),
+    ],
+  },
+];
+
 /** The third round on the phone (v0.311). */
 const p3 = (id: string, name: string, look: string, run: Test['run'] = old(id).run): Test => ({ id: `p3-${id}`, name, look, run });
-export const PHONE: Group[] = [
+const PHONE3: Group[] = [
   {
     id: 'p3fix', name: 'Poprawki',
     tests: [
@@ -105,4 +118,4 @@ const PHONE1: Group[] = [
 ];
 
 /** The rounds before, newest first. */
-export const PHONE_BEFORE: Group[] = [...PHONE2, ...PHONE1];
+export const PHONE_BEFORE: Group[] = [...PHONE3, ...PHONE2, ...PHONE1];

@@ -32,7 +32,7 @@ export interface ReplayHost<F extends string = string> {
   /** The hero's ball comes down there. */
   landed: (p: { x: number; y: number; scale: number }) => void;
 }
-export interface ReplayInfo { title: string; kmh: number; hitAt: number; landAt: number; perfect: boolean }
+export interface ReplayInfo { title: string; kmh: number; hitAt: number; landAt: number; /** When a ball somebody ran after came down outside (0: nobody did): the replay follows it so far. */ downAt: number; perfect: boolean }
 
 /** So much of the match is remembered (ms). */
 const KEEP_MS = 6000;
@@ -66,7 +66,7 @@ export class Replay<F extends string = string> {
     const F = this.frames;
     if (F.length < 10 || info.hitAt < F[0].t + 60) return false;
     const from = Math.max(F[0].t, info.hitAt - BEFORE_MS);
-    const to = Math.min(F[F.length - 1].t, (info.landAt || info.hitAt + 700) + AFTER_MS);
+    const to = Math.min(F[F.length - 1].t, Math.max((info.landAt || info.hitAt + 700) + AFTER_MS, info.downAt ? info.downAt + 160 : 0));
     if (to - from < 400) return false;
     // the match holds the ball on the racket for a beat; slowed down that would show, so here it leaves with the blow
     let leftAt = info.hitAt;
@@ -136,7 +136,7 @@ export class Replay<F extends string = string> {
     const F = this.frames;
     r.real += delta;
     // slow on the way in, almost still on the racket, then with the ball
-    const speed = Math.abs(r.t - r.info.hitAt) < 60 ? 0.14 : r.t < r.info.hitAt ? 0.5 : 0.42;
+    const speed = Math.abs(r.t - r.info.hitAt) < 60 ? 0.14 : r.t < r.info.hitAt ? 0.5 : r.info.downAt > 0 && r.t > (r.info.landAt || r.info.hitAt) + 350 ? 0.75 : 0.42;
     r.t += Math.min(delta, 50) * speed;
     if (r.t >= r.to) {
       this.finish();

@@ -54,6 +54,7 @@ import { playCutscene, type CutCast } from './CutsceneScene';
 import { showTitleCard } from './TitleCardScene';
 import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
 import { loadCelebrationAudio, loadCoinToss, loadGameCues, loadPreMatchCues, playCoinToss } from '../celebrationAudio';
+import { glide, runOutArc, type RunOutArc } from '../art/runOutArc';
 import { findRunOutContact, RUN_OUT_PRACTICE_STRETCH, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
@@ -132,6 +133,8 @@ const DIRECTION_ORDER: Direction[] = ['parallel', 'middle', 'cross'];
 
 /** How far outside the court the run-out ball is kept (the screen ends there). */
 const RUN_OUT_MAX_X = 6;
+/** While you choose whether and how to run after the ball it goes on in slow motion: this share of the way it still has, every second. */
+const SLOW_SHARE = 0.13;
 /** Practice > RUN OUT: the runner is this much faster (share of the normal ms per metre), so that every ball can be played. */
 const RUN_OUT_PRACTICE_PACE = 0.65;
 /** A run-out that can be played: where he meets the ball, how much slower than life the ball moves, when it is there, how long his two legs of the run take (ms). */
@@ -440,7 +443,7 @@ export class MatchScene extends Phaser.Scene {
     this.stood = 0;
     this.time.timeScale = 1;
     this.tweens.timeScale = 1;
-    this.lastHit = { at: 0, land: 0, perfect: false };
+    this.lastHit = { at: 0, land: 0, down: 0, perfect: false };
     this.lastStep = null;
     this.showyReplays = 0;
     this.ringOpen = false;
@@ -1075,7 +1078,7 @@ export class MatchScene extends Phaser.Scene {
     // a perfect hit has a feel of its own (perfectFx)
     if (id === this.heroId && !this.perfect) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
     hitFlashFx(this, x, y, r, power, p.y + 1);
-    this.lastHit = { at: this.clock, land: 0, perfect: id === this.heroId && this.perfect };
+    this.lastHit = { at: this.clock, land: 0, down: 0, perfect: id === this.heroId && this.perfect };
     if (this.lastHit.perfect) this.perfectFx(id, this.lastStep?.kind === 'serve');
     this.perfect = false;
   }
@@ -1177,8 +1180,8 @@ export class MatchScene extends Phaser.Scene {
   /** Milliseconds the world still stands still on the racket, and all it has stood still so far (the replay runs on a clock without them). */
   private stopFor = 0;
   private stood = 0;
-  /** The hero's last shot: when he hit it and where it bounced first (match clock), whether it was perfect. */
-  private lastHit = { at: 0, land: 0, perfect: false };
+  /** The hero's last shot: when he hit it and where it bounced first (match clock), whether it was perfect. `down`: when it came to the ground outside, after somebody had run for it. */
+  private lastHit = { at: 0, land: 0, down: 0, perfect: false };
   private lastStep: Step | null = null;
   private showyReplays = 0;
   /** The height of the drawn ball. */
@@ -1330,7 +1333,7 @@ export class MatchScene extends Phaser.Scene {
     const showy = this.lastHit.perfect && (s.shot.kind === 'special' || baseId(s.shot) === 'smash_x3' || baseId(s.shot) === 'smash_x4');
     const won = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : 'point';
     if (!worthReplay({ mine, won, showy }, this.showyReplays, getSave().settings.cutscenes)) return false;
-    const info = { title: shotLabel(s), kmh: Math.round(s.shot.flight.speed * 3.6), hitAt: this.lastHit.at, landAt: this.lastHit.land, perfect: this.lastHit.perfect };
+    const info = { title: shotLabel(s), kmh: Math.round(s.shot.flight.speed * 3.6), hitAt: this.lastHit.at, landAt: this.lastHit.land, downAt: this.lastHit.down, perfect: this.lastHit.perfect };
     this.stopCoast();
     this.clearBanner();
     this.clearMenu();
@@ -3447,16 +3450,21 @@ export class MatchScene extends Phaser.Scene {
       const d = this.pos[defender.id];
       targets[defender.id] = { x: clampX(d.x + 0.4 * (flight.hit.x - d.x)), z: clampZ(d.z + 0.3 * (flight.hit.z - d.z)) };
     }
-    // A Por Tres that bounced in his half and left over the side wall: the ball hangs in the air at the wall while the runner decides
-    // (the whole match waits), so everything of this ball stops there (see `runOutPhase`).
+    // A Por Tres that bounced in his half and left over the side wall: when somebody goes after it, it flies one long arc down to his racket
+    // (`runOutArc`), and what happens from the wall on is `runOutPhase`.
     const runner = TEAMS[other(step.side)][step.defenderIdx];
     const offer = this.runOutOffer(step, next, flight, from, duration);
-    const coast = offer.coast;
-    const plan = offer.plan;
-    let exit = plan ? offer.exit : undefined;
+    // the CPU (and your partner) goes for it most of the time when he has the legs and the guts; decided now, so that nobody waits for it
+    const goes = this.isHuman(other(step.side), step.defenderIdx) || Math.random() < 0.4 + 0.08 * runner.stats.speed;
+    const plan = goes ? offer.plan : null;
+    const exit = plan ? offer.exit : undefined;
     if (plan && offer.reach) targets[runner.id] = offer.reach;
     const hangU = exit && flight.duration > 0 && from < 1 ? Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) : 1;
     const remain = duration * (hangU - from);
+    const wallMs = duration * hangU;
+    const arc = plan && exit
+      ? runOutArc({ path: flight.path, flightMs: duration, from: Math.max(0, ...flight.events.filter((e) => e.kind !== 'out' && e.t < exit.t).map((e) => e.t)), contact: { ...plan.contact, h: plan.h }, hitMs: wallMs + plan.hitMs, maxX: RUN_OUT_MAX_X })
+      : null;
     this.movePlayers(targets, remain, undefined, endPose, endFacing);
     // Hit-stop: the ball stays on the racket for a moment at contact (not on a serve), so the contact reads.
     const hold = from !== 0 ? 0 : step.kind === 'serve' ? lead : Math.max(HIT_STOP + 60, lead + 70);
@@ -3480,7 +3488,7 @@ export class MatchScene extends Phaser.Scene {
 
     // What the ball touches right after the end of the flight comes too soon to start its sound early from there, so it is scheduled now.
     const isOver = ['winner', 'ace', 'error', 'double-fault', 'fault'].includes(step.outcome);
-    // (not when the ball hangs at the wall first: the runner decides how long that takes)
+    // (not when somebody runs after it)
     const soonMs = isOver && !exit && hangU >= 1 ? audioLeadMs() : 0;
     if (soonMs > 0) {
       const c = buildCoast(flight, step.shot.flight.spin);
@@ -3500,37 +3508,19 @@ export class MatchScene extends Phaser.Scene {
       if (coast.end && !step.reboundBack && (step.outcome === 'winner' || step.outcome === 'ace')) this.chaseBall(defender.id, other(step.side), coast.end, coast.ms);
       this.afterStep(step, next, headline, coast.ms);
     };
-    /** The rest of the flight after the hang (the runner did not go, or did not get there), then the end as usual. */
-    const resume = (): void => {
-      if (hangU >= 1) {
-        settle();
-        return;
-      }
-      const rest = Math.max(200, duration * (1 - hangU));
-      this.tweens.addCounter({
-        from: hangU,
-        to: 1,
-        duration: rest,
-        onUpdate: (tween: Phaser.Tweens.Tween) => {
-          const p = ballPoint(flight.path, tween.getValue() ?? 0);
-          this.setBall(p.x, p.z, p.h);
-        },
-        onComplete: settle,
-      });
-    };
-
     this.tweens.addCounter({
       from,
       to: hangU,
       delay: hold,
       duration: remain,
       onUpdate: (tween: Phaser.Tweens.Tween) => {
-        const p = ballPoint(flight.path, tween.getValue() ?? 0);
+        const u = tween.getValue() ?? 0;
+        const p = arc ? arc.at(u * duration) : ballPoint(flight.path, u);
         this.setBall(p.x, p.z, p.h);
       },
       onComplete: () => {
-        if (exit) {
-          this.runOutPhase(step, next, headline, exit, coast!, plan!, resume);
+        if (arc && plan) {
+          this.runOutPhase(step, next, headline, arc, plan, wallMs);
           return;
         }
         settle();
@@ -3608,7 +3598,7 @@ export class MatchScene extends Phaser.Scene {
 
   /**
    * Is a RUN OUT offered for this step (a Por Tres that bounced in the court and left over the side wall, a runner with enough guts, a ball
-   * he can still reach)? The runner sets off for the door while the ball is still in the air, so he is by the door when it hangs. Also used
+   * he can still reach)? The runner sets off for the door while the ball is still in the air, so he is by the door when it goes over the wall. Also used
    * by the practice to pick only balls that can be played.
    */
   private runOutOffer(step: Step, next: PointState, flight: Flight, from: number, duration: number): { exit?: FlightEvent; coast?: Coast; plan: RunOutPlan | null; reach?: CourtPos } {
@@ -3650,36 +3640,63 @@ export class MatchScene extends Phaser.Scene {
 
   /**
    * Out-of-court play after a Por Tres (FIP rules, `canRunOut`): the defender may run out through the opening by the net after the
-   * ball and play it back. The ball HANGS in the air at the wall and the match waits; yours: a RUN OUT! button (it costs guts), the
-   * CPU decides by itself. Then the ball carries on, a long way, while the runner runs at his ordinary pace to meet it, and you choose
-   * how to play it: a LOB over the wall or, where the angles allow it (`doorShot`), flat and low through the door. The timing ring
-   * closes as the ball comes down on the racket. Made (`runOutReturn`): the rally goes on, but a ball from outside is very hard to keep
-   * in play. Not made (or not tried): the point ends as a winner (`resume`: the rest of the flight, then `afterStep`).
+   * ball and play it back. The ball never stops: it flies its one arc (`arc`, `wallMs`: where it is when this begins). The CPU has decided
+   * already and runs; for you the ball glides on in slow motion while you choose: a RUN OUT! button (it costs guts), then a LOB over
+   * the wall or, where the angles allow it (`doorShot`), flat and low through the door. The timing ring closes as the ball comes down on
+   * the racket. Made (`runOutReturn`): the rally goes on, but a ball from outside is very hard to keep in play. Not made (or not
+   * tried): the ball comes down outside, bounces and rolls, and the point ends as a winner.
    */
-  private runOutPhase(step: Step, next: PointState, headline: string, exit: FlightEvent, coast: Coast, plan: RunOutPlan, resume: () => void): void {
+  private runOutPhase(step: Step, next: PointState, headline: string, arc: RunOutArc, plan: RunOutPlan, wallMs: number): void {
     const runSide = other(step.side);
     const runner = TEAMS[runSide][step.defenderIdx];
     const id = runner.id;
     const human = this.isHuman(runSide, step.defenderIdx);
-    if (human && showTip(this, 'runout', () => this.runOutPhase(step, next, headline, exit, coast, plan, resume))) return;
-    const sgn = Math.sign(exit.x) || 1;
+    if (human && showTip(this, 'runout', () => this.runOutPhase(step, next, headline, arc, plan, wallMs))) return;
     this.powerStyle = null;
-    this.trail = [];
-    this.drawTrail();
-    const p0 = coast.path[0];
-    this.setBall(p0.x, p0.z, p0.h, false);
-    const hangX = p0.x;
-    const hangZ = p0.z;
-    const hangH = (this.ballH = p0.h);
-    // where he meets the ball (the ball's own path, see `runOutPlan`) and the door by the net on that side, in his half
+    // where he meets the ball (see `runOutPlan`) and the door by the net on that side, in his half
     const contact: CourtPos = plan.contact;
+    const sgn = Math.sign(contact.x) || 1;
     const spot: CourtPos = { x: contact.x + sgn * 0.45, z: contact.z + (runSide === 0 ? 0.4 : -0.4) };
     const door = doorShot(runSide, contact);
     const gate: CourtPos = { x: sgn * 4.95, z: door.gate.z };
-    // (the screen ends a little way outside the wall: the ball is kept inside it)
-    const posAt = (ms: number): { x: number; z: number; h: number } => {
-      const p = ballPoint(coast.path, Math.max(0, Math.min(1, ms / plan.stretch / (coast.duration * TIME_SCALE * 1000))));
-      return { ...p, x: Math.sign(p.x) * Math.min(Math.abs(p.x), RUN_OUT_MAX_X) };
+    /** Where the ball is on its arc (ms), and how fast its time runs (1: as the rest of the match). */
+    let at = wallMs;
+    let pace = 1;
+    const show = (ms: number): void => {
+      const p = arc.at(ms);
+      this.setBall(p.x, p.z, p.h);
+      this.ballH = p.h;
+    };
+    /** Nobody plays it: down it comes, bounces and rolls; the point is over as it touches the ground. `over`: the end is on its way already. */
+    const fall = (over = false): void => {
+      const a0 = at;
+      const v0 = pace;
+      const far = arc.endMs - a0;
+      const long = far * (1 + 0.25 * (1 - v0));
+      const where = (ms: number): number => glide(a0, arc.endMs, (v0 * long) / far, long / far, Math.min(1, ms / long));
+      const left = arc.bounces.slice();
+      const ground = left[0]?.ms ?? arc.hitMs;
+      this.coastRunning = true;
+      this.coastTween = this.tweens.addCounter({
+        from: 0,
+        to: long,
+        duration: long,
+        onUpdate: (tw) => {
+          const ms = where(tw.getValue() ?? 0);
+          show(ms);
+          while (left.length > 0 && left[0].ms <= ms + audioLeadMs()) {
+            const b = left.shift()!;
+            if (this.lastHit.down === 0) this.lastHit.down = this.clock;
+            impactSound('floor', Math.min(1, b.v / 11));
+            if (b.v > 1.5) impactPicture(this, 'bounce', project(b.x, b.z, 0));
+          }
+          if (!over && ms >= ground) {
+            over = true;
+            this.afterStep(step, next, headline, 600);
+          }
+        },
+        onComplete: () => { this.coastRunning = false; },
+      });
     };
     let mode: RunOutMode = 'lob';
     const extras: Phaser.GameObjects.GameObject[] = [];
@@ -3687,42 +3704,46 @@ export class MatchScene extends Phaser.Scene {
       for (const o of extras.splice(0)) o.destroy();
     };
 
-    // --- the run at his ordinary pace; the ball carries on along its own path (the real bounces outside the court, a little slower than
-    // life so that he can get there) and comes to the racket as the ring closes
+    // --- the run at his ordinary pace; the ball carries on along its arc and comes to the racket as the ring closes
     const RING = 900;
     const go = (): void => {
       this.say(`${runner.name} runs out after it!`);
       this.movePlayers({ [id]: gate }, plan.m1, () => this.movePlayers({ [id]: spot }, plan.m2, undefined, {}, {}, [id]), {}, {}, [id]);
-      const lead = Math.max(1, plan.hitMs - RING);
+      // he needs so long; what is left of the arc is spread over it (all of it at the ordinary pace, when nobody had to choose)
+      const left = arc.hitMs - at;
+      const need = Math.max(left, plan.m1 + plan.m2 + 300);
+      const a0 = at;
+      const v0 = pace;
+      const posAt = (ms: number): number => (ms < need ? glide(a0, arc.hitMs, (v0 * need) / left, 1, ms / need) : arc.hitMs + ((ms - need) * left) / need);
+      const lead = Math.max(1, need - RING);
       this.tweens.addCounter({
         from: 0,
         to: 1,
         duration: lead,
-        onUpdate: (tw) => {
-          const p = posAt((tw.getValue() ?? 0) * lead);
-          this.setBall(p.x, p.z, p.h, false);
-        },
-        onComplete: () => arrive(lead),
+        onUpdate: (tw) => show(posAt((tw.getValue() ?? 0) * lead)),
+        onComplete: () => arrive(lead, posAt, left / need),
       });
-      // (the human chose LOB or DOOR before the run, while the ball hangs: see `runOutChoice`)
+      // (the human chose LOB or DOOR before the run: see `runOutChoice`)
       if (!human && door.open && Math.random() < 0.3 + 0.4 * door.window) mode = 'door';
     };
-    const arrive = (lead: number): void => {
+    const arrive = (lead: number, posAt: (ms: number) => number, v: number): void => {
       clearExtras();
       this.stopCoast();
       this.ball.setVisible(true);
-      const pathAt = (ms: number): { x: number; z: number; h: number } => posAt(lead + ms);
-      if (human && playSettings().timing !== 'auto') this.timingRing('out', runner, (q) => resolve(q), pathAt);
+      const t0 = this.time.now;
+      const done = (q: number | undefined): void => {
+        at = human ? posAt(lead + (this.time.now - t0)) : arc.hitMs;
+        pace = v;
+        resolve(q);
+      };
+      if (human && playSettings().timing !== 'auto') this.timingRing('out', runner, done, (ms) => arc.at(posAt(lead + ms)));
       else {
         this.tweens.addCounter({
           from: 0,
           to: 1,
           duration: RING,
-          onUpdate: (tw) => {
-            const p = pathAt((tw.getValue() ?? 0) * RING);
-            this.setBall(p.x, p.z, p.h, false);
-          },
-          onComplete: () => resolve(undefined),
+          onUpdate: (tw) => show(posAt(lead + (tw.getValue() ?? 0) * RING)),
+          onComplete: () => done(undefined),
         });
       }
     };
@@ -3747,18 +3768,9 @@ export class MatchScene extends Phaser.Scene {
         this.planLunge(id, { x: spot.x + sgn * 0.6, z: spot.z }, 160, 1);
         this.setPose(id, 'fhHit');
         this.say(useDoor ? `${runner.name} gets there but the ball does not find the door!` : `${runner.name} gets there but cannot play it back: TOO FAR!`);
-        // the ball carries on along its own path outside and the point is over (the WINNER! banner of the point follows)
-        const t1 = plan.hitMs;
-        this.tweens.addCounter({
-          from: 0,
-          to: 1,
-          duration: 600,
-          onUpdate: (tw) => {
-            const p = posAt(t1 + (tw.getValue() ?? 0) * 600);
-            this.setBall(p.x, p.z, p.h, false);
-          },
-          onComplete: () => this.afterStep(step, next, headline, 600),
-        });
+        // the ball drops past him, bounces and rolls, and the point is over (the WINNER! banner of the point follows)
+        fall(true);
+        this.afterStep(step, next, headline, 600);
         return;
       }
       this.announce('RUN OUT!', '#4ade80', useDoor ? `${runner.name} fires it through the door` : `${runner.name} gets it back`);
@@ -3811,16 +3823,28 @@ export class MatchScene extends Phaser.Scene {
       });
     };
 
-    // --- the hang: the ball stays where it is, the match waits for the decision
-    const decline = (): void => {
-      clearExtras();
-      resume();
-    };
     if (!human) {
-      // the CPU (and your partner) goes for it most of the time when he has the legs and the guts
-      this.time.delayedCall(450, () => (Math.random() < 0.4 + 0.08 * runner.stats.speed ? go() : decline()));
+      go();
       return;
     }
+    // --- your choice: the ball glides on in slow motion, always moving, until you have made it
+    const slow = (_: number, delta: number): void => {
+      if (this.scene.isPaused()) return;
+      const d = Math.min(50, delta);
+      pace += (((arc.hitMs - at) / 1000) * SLOW_SHARE - pace) * (1 - Math.exp(-d / 110));
+      at += d * pace;
+      show(at);
+    };
+    this.events.on(Phaser.Scenes.Events.UPDATE, slow);
+    const chosen = (): void => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, slow);
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, chosen);
+    const decline = (): void => {
+      chosen();
+      clearExtras();
+      fall();
+    };
     this.clearMenu();
     const bx = WIDTH / 2;
     const by = this.L.bottom - 42;
@@ -3860,8 +3884,9 @@ export class MatchScene extends Phaser.Scene {
         const el = this.time.now - t0;
         const left = 1 - el / window;
         bar.clear().fillStyle(0x0f2a3d, 0.85).fillRect(bx - 110, by + 38, 220 * Math.max(0, left), 5);
-        // the ball hangs, a ring pulses round it
-        const p = project(hangX, hangZ, hangH);
+        // a ring pulses round the ball
+        const b = arc.at(at);
+        const p = project(b.x, b.z, b.h);
         const k = 0.5 + 0.5 * Math.sin(el / 120);
         halo.clear().lineStyle(3, 0xffe066, 0.9 - 0.4 * k).strokeCircle(p.x, p.y, 16 + 8 * k);
         if (left <= 0 && !decided) {
@@ -3876,14 +3901,16 @@ export class MatchScene extends Phaser.Scene {
       decided = true;
       sfx('select');
       close();
-      // the shot is chosen now, with the ball still hanging and nobody running (a choice during the sprint was gone in a blink);
+      // the shot is chosen now, with the ball in slow motion and nobody running (a choice during the sprint was gone in a blink);
       // no angle for the door means the lob and no question
       if (!door.open) {
+        chosen();
         go();
         return;
       }
       this.runOutChoice(door, (m) => {
         mode = m;
+        chosen();
         clearExtras();
         go();
       }, extras);
@@ -3891,7 +3918,7 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /**
-   * After RUN OUT!, while the ball still hangs and the match waits: the choice of the shot, LOB (over the wall, safe) or DOOR (flat
+   * After RUN OUT!, while the ball glides in slow motion: the choice of the shot, LOB (over the wall, safe) or DOOR (flat
    * through the opening by the net; only where the angle allows it). `done` gets the choice when he taps one; no touch within
    * `CHOICE_MS` means the lob. (Until v0.244 the two buttons were shown during the sprint and gone after a fraction of a second.)
    */
