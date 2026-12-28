@@ -26,7 +26,7 @@ button[aria-pressed=true]{background:var(--gold);color:#14202a}
 <style>
 /* in the app (PorTres Test) the game has the whole screen, as in the real one; the bar comes out from the tab on the left edge */
 #tab{display:none}body.app #tab{display:block;position:fixed;left:0;top:44%;z-index:4;width:24px;min-height:64px;padding:0;border-radius:0 12px 12px 0;background:#07151f;opacity:.5;font-size:20px}
-body.app #game{inset:0}body.app #bar{height:auto;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;display:none}body.app.bar #bar{display:flex}body.app.bar #tab{opacity:1}
+body.app #game{inset:0}body.app #bar{height:auto;background:#07151ff2;padding:calc(6px + env(safe-area-inset-top,0px)) 6px 6px;display:none}body.app.bar #bar{display:flex}body.app.bar #tab{opacity:1}
 body.app .sheet{padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}body.app #last{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 </style>
 <button id="tab" aria-label="Pokaż lub schowaj pasek testu">›</button>
