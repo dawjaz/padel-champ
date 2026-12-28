@@ -6,19 +6,23 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:testpage": "tsc --noEmit && cross-env VITE_TEST_ADS=1 vite build --config vite.testpage.config.ts",
     "preview": "vite preview --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:version": "vitest run src/version.test.ts",
     "build:app": "npm run check:version && cross-env VITE_STORE=1 npm run build && node -e \"for (const p of ['dist/landing','dist/proto','dist/sounds.html']) require('fs').rmSync(p,{recursive:true,force:true})\" && cap sync",
-    "build:app:testads": "cross-env VITE_TEST_ADS=1 npm run build:app"
+    "build:app:testads": "cross-env VITE_TEST_ADS=1 npm run build:app",
+    "build:phone": "npm run build:app && npm run build:testpage && node scripts/phoneTest.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.5.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.6.3",
+    "@capacitor/filesystem": "^8.1.7",
     "@capacitor/haptics": "^8.0.3",
+    "@capacitor/share": "^8.0.4",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.4",
     "@fontsource/anton": "^5.3.0",

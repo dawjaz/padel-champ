@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { addToonHead } from '../art/toonTexture';
@@ -152,7 +153,7 @@ export class PartnerScene extends Phaser.Scene {
     // Footer: page arrows and the action for the selected partner.
     const foot = add(this.add.graphics());
     foot.fillStyle(TC.bgDeep, 1);
-    foot.fillRect(0, 572, WIDTH, 68);
+    foot.fillRect(0, 572, WIDTH, 68 + 160); // (to the edge of a taller phone)
     foot.fillStyle(TC.onBg, 0.16);
     foot.fillRect(0, 570, WIDTH, 2);
     const prev = makeArrowButton(this, 30, 606, 'left', () => { this.page = (this.page + pages - 1) % pages; this.redraw(); });
@@ -165,12 +166,13 @@ export class PartnerScene extends Phaser.Scene {
     const lvlOk = level >= def.minLevel;
     const label = chosen ? 'PLAYING' : owned ? 'SELECT' : lvlOk ? T('BUY {0}', def.price) : T('LEVEL {0}', def.minLevel);
     const can = !chosen && (owned || (lvlOk && p.coins >= def.price));
-    const act = makeThemeButton(this, 262, 606, 172, 44, `${def.name.toUpperCase()}: ${label}`, () => {
+    const act = makeThemeButton(this, 262, 606, 172, 44, `${def.name.toUpperCase()}: ${T(label)}`, () => {
       if (!can) return;
       updateSave((d) => ({ ...d, profile: (owned ? choosePartner(d.profile, def.id) : buyPartner(d.profile, def.id)) ?? d.profile }));
       this.redraw();
     }, can ? 'primary' : 'secondary', 14);
     act.text.setAlpha(can || chosen ? 1 : 0.5);
     this.dyn.push(...act.parts);
+    spread(this);
   }
 }

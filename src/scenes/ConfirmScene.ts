@@ -1,3 +1,4 @@
+import { menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
@@ -33,9 +34,9 @@ export class ConfirmScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this, HEIGHT, TC.navyDark, 0.78);
+    applyHd(this);
     const d = this.data0;
-    const veil = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.78).setInteractive();
+    const veil = this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(this).h, TC.navyDark, 0.78).setInteractive();
     veil.on('pointerdown', () => undefined); // taps do not reach the scene underneath
     const g = this.add.graphics().setPosition(24, 190);
     drawCard(g, WIDTH - 48, 256, { radius: 20, shadow: 5 });

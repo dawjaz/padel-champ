@@ -1,10 +1,11 @@
+import { menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
 import { cityAccent, drawCup } from '../art/cupArt';
 import { CUT_FULL_MS, CUT_SHORT_MS, cutDecision, type CutOccasion } from '../art/cutscenes';
-import { disappointSteps, easeOut, fistSteps, frustrationSteps, highFiveSteps, inOut, type Step } from '../art/rig';
-import { POSES, type PoseSpec } from '../art/toon/character';
+import { disappointSteps, easeOut, fistSteps, frustrationSteps, highFiveSteps, inOut, type Step, pose } from '../art/rig';
+import { POSES } from '../art/toon/character';
 import type { Appearance } from '../game/types';
 import { applyHd } from '../hd';
 import { getSave, updateSave } from '../save';
@@ -69,11 +70,9 @@ export function playCutscene(scene: Phaser.Scene, occasion: CutOccasion, cast: C
   go();
 }
 
-type P = Partial<PoseSpec>;
-const pose = (p: P): PoseSpec => ({ ...POSES.ready, ...p });
 const WAVE_A = pose({ hand: [156, 34], racket: 18, off: [60, 190], crouch: 2 });
 const WAVE_B = pose({ hand: [176, 46], racket: 40, off: [60, 190], crouch: 2 });
-const ARMS_UP = pose({ hand: [124, 6], racket: -8, off: [76, 6], crouch: -6, lean: 0 });
+const ARMS_UP = pose({ hand: [152, 4], racket: 6, off: [48, 4], crouch: -6, lean: 0 });
 const HOLD_LOW = pose({ hand: [118, 120], racket: 170, off: [82, 120], crouch: 2 });
 const CLAP_A = pose({ hand: [112, 136], racket: 170, off: [90, 134], crouch: 4 });
 const CLAP_B = pose({ hand: [124, 140], racket: 170, off: [76, 138], crouch: 4 });
@@ -92,7 +91,7 @@ export class CutsceneScene extends Phaser.Scene {
   }
 
   create(data: { occasion: CutOccasion; variant: string; short: boolean; cast: CutCast; under: string }): void {
-    applyHd(this, HEIGHT, 0x000000);
+    applyHd(this);
     // a new start: the fade-out that ended the last cutscene must not carry over
     this.cameras.main.resetFX();
     this.cameras.main.setAlpha(1);
@@ -101,23 +100,26 @@ export class CutsceneScene extends Phaser.Scene {
     this.over = false;
     this.under = data.under;
     this.len = data.short ? CUT_SHORT_MS : CUT_FULL_MS;
-    const shade = this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.72).setOrigin(0, 0).setAlpha(0);
+    const shade = this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, 0x050b1a, 0.72).setOrigin(0, 0).setAlpha(0);
     this.tweens.add({ targets: shade, alpha: 1, duration: 180 });
     this.spotlight(WIDTH / 2, 330);
     this.stage(data);
     // cinema bars, over everything
-    const top = this.add.rectangle(0, -70, WIDTH, 70, 0x000000).setOrigin(0, 0).setDepth(100);
-    const bottom = this.add.rectangle(0, HEIGHT, WIDTH, 70, 0x000000).setOrigin(0, 0).setDepth(100);
-    this.tweens.add({ targets: top, y: 0, duration: 220, ease: 'Cubic.easeOut' });
-    this.tweens.add({ targets: bottom, y: HEIGHT - 70, duration: 220, ease: 'Cubic.easeOut' });
+    const f = menuFrame(this);
+    const barTop = 70 + (f.safeTop - f.top) * 0.6;
+    const barFoot = 70 + (f.bottom - f.safeBottom) * 0.6;
+    const top = this.add.rectangle(0, f.top - barTop, WIDTH, barTop, 0x000000).setOrigin(0, 0).setDepth(100);
+    const bottom = this.add.rectangle(0, f.bottom, WIDTH, barFoot, 0x000000).setOrigin(0, 0).setDepth(100);
+    this.tweens.add({ targets: top, y: f.top, duration: 220, ease: 'Cubic.easeOut' });
+    this.tweens.add({ targets: bottom, y: f.bottom - barFoot, duration: 220, ease: 'Cubic.easeOut' });
     this.add
-      .text(WIDTH - 12, HEIGHT - 14, 'TAP TO SKIP', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#ffffff' })
+      .text(WIDTH - 12, f.safeBottom - 14, 'TAP TO SKIP', { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '10px', color: '#ffffff' })
       .setOrigin(1, 1)
       .setAlpha(0.55)
       .setDepth(101);
     // a touch skips (not in the first moment: the touch that started it must not end it)
     this.time.delayedCall(250, () => {
-      const z = this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(102).setInteractive();
+      const z = this.add.zone(0, menuFrame(this).top, WIDTH, menuFrame(this).h).setOrigin(0, 0).setDepth(102).setInteractive();
       z.on('pointerdown', () => this.finish());
     });
     this.time.delayedCall(this.len, () => this.finish());
@@ -190,7 +192,7 @@ export class CutsceneScene extends Phaser.Scene {
     const key = cityBackdropKey(city);
     if (!this.textures.exists(key)) return false;
     const img = this.add.image(WIDTH / 2, HEIGHT / 2, key).setDepth(1.5).setAlpha(0);
-    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    const cover = Math.max(WIDTH / img.width, menuFrame(this).h / img.height);
     img.setScale(cover * 1.02);
     this.tweens.add({ targets: img, alpha: 1, duration: 220 });
     this.tweens.add({ targets: img, scale: cover * 1.09, x: WIDTH / 2 - 6, duration: this.len + 400, ease: 'Sine.easeOut' });
@@ -204,12 +206,12 @@ export class CutsceneScene extends Phaser.Scene {
   private gameBackdrop(won: boolean): boolean {
     if (!this.textures.exists('cut_game_bg')) return false;
     const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_game_bg').setDepth(1.5).setAlpha(0);
-    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    const cover = Math.max(WIDTH / img.width, menuFrame(this).h / img.height);
     img.setScale(cover * 1.02);
     if (!won) img.preFX?.addColorMatrix().saturate(-0.45);
     this.tweens.add({ targets: img, alpha: 1, duration: 200 });
     this.tweens.add({ targets: img, scale: cover * 1.07, duration: this.len + 400, ease: 'Sine.easeOut' });
-    if (!won) this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x07142e, 0.45).setOrigin(0, 0).setDepth(1.6);
+    if (!won) this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, 0x07142e, 0.45).setOrigin(0, 0).setDepth(1.6);
     return true;
   }
 
@@ -217,13 +219,13 @@ export class CutsceneScene extends Phaser.Scene {
   private versusBackdrop(): boolean {
     if (!this.textures.exists('cut_game_bg')) return false;
     const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_game_bg').setDepth(1.5).setAlpha(0);
-    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    const cover = Math.max(WIDTH / img.width, menuFrame(this).h / img.height);
     img.setScale(cover * 1.04);
     this.tweens.add({ targets: img, alpha: 1, duration: 200 });
     this.tweens.add({ targets: img, scale: cover * 1.09, duration: this.len + 400, ease: 'Sine.easeOut' });
     const wash = this.add.graphics().setDepth(1.6).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0);
-    wash.fillGradientStyle(0xff6a10, 0x1f5fd6, 0xff6a10, 0x1f5fd6, 0.42, 0.42, 0.42, 0.42).fillRect(0, 0, WIDTH, HEIGHT);
-    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, 0.25).setOrigin(0, 0).setDepth(1.55);
+    wash.fillGradientStyle(0xff6a10, 0x1f5fd6, 0xff6a10, 0x1f5fd6, 0.42, 0.42, 0.42, 0.42).fillRect(0, menuFrame(this).top, WIDTH, menuFrame(this).h);
+    this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, 0x050b1a, 0.25).setOrigin(0, 0).setDepth(1.55);
     this.tweens.add({ targets: wash, alpha: 1, duration: 300 });
     return true;
   }
@@ -232,12 +234,12 @@ export class CutsceneScene extends Phaser.Scene {
   private tunnelBackdrop(cold = false): boolean {
     if (!this.textures.exists('cut_tunnel')) return false;
     const img = this.add.image(WIDTH / 2, HEIGHT / 2, 'cut_tunnel').setDepth(1.5).setAlpha(0);
-    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    const cover = Math.max(WIDTH / img.width, menuFrame(this).h / img.height);
     img.setScale(cover * 1.02);
     this.tweens.add({ targets: img, alpha: 1, duration: 220 });
     this.tweens.add({ targets: img, scale: cover * 1.12, duration: this.len + 400, ease: 'Sine.easeIn' });
     if (cold) img.preFX?.addColorMatrix().saturate(-0.5);
-    this.add.rectangle(0, 0, WIDTH, HEIGHT, cold ? 0x07142e : 0x050b1a, cold ? 0.5 : 0.2).setOrigin(0, 0).setDepth(1.6);
+    this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, cold ? 0x07142e : 0x050b1a, cold ? 0.5 : 0.2).setOrigin(0, 0).setDepth(1.6);
     return true;
   }
 
@@ -325,10 +327,10 @@ export class CutsceneScene extends Phaser.Scene {
   private confetti(n: number): void {
     const cols = [0xffd23f, 0xff6b4a, 0x4ade80, 0x5db4ff, 0xffffff, 0xc77dff];
     for (let i = 0; i < n; i++) {
-      const c = this.add.rectangle(Math.random() * WIDTH, -10 - Math.random() * 120, 5, 9, cols[i % cols.length]).setDepth(40);
+      const c = this.add.rectangle(Math.random() * WIDTH, menuFrame(this).top - 10 - Math.random() * 120, 5, 9, cols[i % cols.length]).setDepth(40);
       this.tweens.add({
         targets: c,
-        y: HEIGHT + 20,
+        y: menuFrame(this).bottom + 20,
         x: c.x + (Math.random() - 0.5) * 80,
         angle: 360 + Math.random() * 540,
         delay: this.at(Math.random() * 800),
@@ -340,7 +342,7 @@ export class CutsceneScene extends Phaser.Scene {
 
   private rain(): void {
     const g = this.add.graphics().setDepth(41);
-    const drops = Array.from({ length: 70 }, () => ({ x: Math.random() * WIDTH, y: Math.random() * HEIGHT, v: 9 + Math.random() * 6 }));
+    const drops = Array.from({ length: 70 }, () => ({ x: Math.random() * WIDTH, y: menuFrame(this).top + Math.random() * menuFrame(this).h, v: 9 + Math.random() * 6 }));
     this.time.addEvent({
       delay: 16,
       loop: true,
@@ -349,8 +351,8 @@ export class CutsceneScene extends Phaser.Scene {
         for (const d of drops) {
           d.y += d.v;
           d.x -= 1.5;
-          if (d.y > HEIGHT) {
-            d.y = -10;
+          if (d.y > menuFrame(this).bottom) {
+            d.y = menuFrame(this).top - 10;
             d.x = Math.random() * (WIDTH + 40);
           }
           g.lineBetween(d.x, d.y, d.x + 3, d.y - 12);

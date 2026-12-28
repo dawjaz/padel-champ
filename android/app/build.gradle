@@ -7,8 +7,8 @@ android {
         applicationId "studio.davj.portres"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.0.2"
+        versionCode 4
+        versionName "1.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -17,6 +17,12 @@ android {
         }
     }
     buildTypes {
+        // "PorTres Test" (npm run build:phone, then Run in Android Studio): its own id, so it stands next to the store version and has its
+        // own save. src/debug holds its name, icon and test page. It cannot buy: the store sells only to studio.davj.portres.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

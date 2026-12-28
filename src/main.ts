@@ -9,7 +9,8 @@ import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-700.css';
 import '@fontsource/nunito/latin-800.css';
 import '@fontsource/anton/latin-400.css';
-import { COLORS, css, HD_SCALE, HEIGHT, WIDTH } from './config';
+import { COLORS, css, HD_SCALE, WIDTH } from './config';
+import { screenHeight } from './screen';
 import { enforceMinHitArea } from './hitArea';
 import { initNative } from './native';
 import { BootScene } from './scenes/BootScene';
@@ -35,6 +36,7 @@ import { MapScene } from './scenes/MapScene';
 import { RankingScene } from './scenes/RankingScene';
 import { ConfirmScene } from './scenes/ConfirmScene';
 import { CutsceneScene } from './scenes/CutsceneScene';
+import { TitleCardScene } from './scenes/TitleCardScene';
 import { CeremonyScene } from './scenes/CeremonyScene';
 import { RewardsScene } from './scenes/RewardsScene';
 import { NameEditScene } from './scenes/NameEditScene';
@@ -43,6 +45,8 @@ import { TutorialScene } from './scenes/TutorialScene';
 import { TipScene } from './scenes/TipScene';
 import { SeasonEndScene } from './scenes/SeasonEndScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { WardrobeScene } from './scenes/WardrobeScene';
+import { LooksScene } from './scenes/LooksScene';
 import { ProScene } from './scenes/ProScene';
 import { TitleScene } from './scenes/TitleScene';
 import { SplashScene } from './scenes/SplashScene';
@@ -51,12 +55,12 @@ import { StartScene } from './scenes/StartScene';
 
 enforceMinHitArea();
 
-// Portrait layout (360x640 logical), drawn on a canvas HD_SCALE times bigger and scaled to fit any screen.
-const game = new Phaser.Game({
+// Portrait layout (360 px wide, as tall as the phone: 640 to 800 logical px), drawn on a canvas HD_SCALE times bigger and scaled to fit any screen.
+export const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: WIDTH * HD_SCALE,
-  height: HEIGHT * HD_SCALE,
+  height: screenHeight() * HD_SCALE,
   backgroundColor: css(COLORS.bg),
   // Smooth rendering (the 128-bit look): no pixel-art mode.
   pixelArt: false,
@@ -67,7 +71,7 @@ const game = new Phaser.Game({
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
   // The first scene in the list starts automatically.
-  scene: [BootScene, StudioScene, SplashScene, StartScene, TitleScene, SettingsScene, ProScene, CharacterScene, SpecialScene, GearScene, ShopScene, PackScene, CalendarScene, BracketScene, PartnerScene, MatchScene, ResultScene, AchievementsScene, CupsScene, CampScene, MinigameScene, CampResultScene, CampGoalsScene, DailyScene, WeeklyScene, MapScene, RankingScene, ConfirmScene, NameEditScene, CollectionScene, TutorialScene, TipScene, SeasonEndScene, CutsceneScene, CeremonyScene, RewardsScene],
+  scene: [BootScene, StudioScene, SplashScene, StartScene, TitleScene, SettingsScene, ProScene, CharacterScene, SpecialScene, GearScene, ShopScene, LooksScene, WardrobeScene, PackScene, CalendarScene, BracketScene, PartnerScene, MatchScene, ResultScene, AchievementsScene, CupsScene, CampScene, MinigameScene, CampResultScene, CampGoalsScene, DailyScene, WeeklyScene, MapScene, RankingScene, ConfirmScene, NameEditScene, CollectionScene, TutorialScene, TipScene, SeasonEndScene, CutsceneScene, CeremonyScene, TitleCardScene, RewardsScene],
 });
 
 

@@ -1,3 +1,4 @@
+import { menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
@@ -52,8 +53,8 @@ export class TipScene extends Phaser.Scene {
   }
 
   create(): void {
-    applyHd(this, HEIGHT, TC.navyDark, 0.82);
-    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.82).setInteractive().on('pointerdown', () => undefined);
+    applyHd(this);
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(this).h, TC.navyDark, 0.82).setInteractive().on('pointerdown', () => undefined);
     this.markSeen();
     this.render();
   }
@@ -137,7 +138,7 @@ export class TipScene extends Phaser.Scene {
       close();
       this.render();
     };
-    parts.push(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, TC.navyDark, 0.7).setDepth(9000).setInteractive().on('pointerdown', () => undefined));
+    parts.push(this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(this).h, TC.navyDark, 0.7).setDepth(9000).setInteractive().on('pointerdown', () => undefined));
     const card = this.add.graphics().setPosition(36, 218).setDepth(9001);
     parts.push(card);
     const many = this.d.queue.length > 1;

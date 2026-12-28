@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { inOut, poseSignature, Rig, type Step } from '../art/rig';
-import { buildToon, POSES, runFrame, RUN_FRAMES } from '../art/toon/character';
+import { Painter, racketOf, yawOf } from '../art/human/figure';
+import { inOut, REST, Rig, type Step } from '../art/rig';
+import { POSES, runFrame, RUN_FRAMES } from '../art/toon/character';
 import type { PoseSpec } from '../art/toon/character';
-import { drawOps, VIEW } from '../art/toon/ops';
+import { VIEW } from '../art/toon/ops';
 import type { Appearance } from '../game/types';
 
 /** Figure units per pixel of the actor's own picture (sharp at the cutscene's size). */
@@ -17,7 +18,8 @@ export class StageActor {
   readonly sprite: Phaser.GameObjects.Image;
   private rig = new Rig();
   private canvas: Phaser.Textures.CanvasTexture;
-  private drawn = '';
+  private painter: Painter;
+  private left = false;
   private view: 'front' | 'back' | 'side';
   private walking: Phaser.Tweens.Tween | null = null;
   private lift = 0;
@@ -35,22 +37,28 @@ export class StageActor {
     this.view = base;
     this.key = `stage:${serial++}`;
     this.canvas = scene.textures.createCanvas(this.key, Math.round(VIEW.w * UNIT), Math.round(VIEW.h * UNIT))!;
+    this.painter = new Painter(this.canvas, UNIT, appearance, yawOf(base), scene.time.now);
     this.sprite = scene.add.image(x, y, this.key).setDepth(depth);
-    this.rig.to(scene.time.now, POSES.ready, 1);
+    this.rig.to(scene.time.now, this.calm(POSES.ready), 1);
     this.redraw(true);
     this.place();
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
   }
 
+  /** Facing the camera he stands at ease between two moves, not in the ready stance. */
+  private calm(p: PoseSpec): PoseSpec {
+    return p === POSES.ready && this.base === 'front' ? REST : p;
+  }
+
   /** Glides into a pose. */
   to(p: PoseSpec, ms = 220): this {
-    this.rig.to(this.scene.time.now, p, ms, inOut);
+    this.rig.to(this.scene.time.now, this.calm(p), ms, inOut);
     return this;
   }
 
   /** Plays a sequence (fist pump, high five, ...). */
   play(steps: Step[]): this {
-    this.rig.play(this.scene.time.now, steps);
+    this.rig.play(this.scene.time.now, steps.map(([ms, p, e]) => [ms, this.calm(p), e]));
     return this;
   }
 
@@ -73,7 +81,7 @@ export class StageActor {
       onComplete: () => {
         this.walking = null;
         this.setView(this.base, false);
-        this.rig.to(this.scene.time.now, POSES.ready, 160);
+        this.rig.to(this.scene.time.now, this.calm(POSES.ready), 160);
         done?.();
       },
     });
@@ -86,17 +94,16 @@ export class StageActor {
     return this;
   }
 
-  /** The point a hand is at in screen pixels (figure units of the pose: x 0..200, y down from the head, ground 304). */
-  screenOf(pt: [number, number]): { x: number; y: number } {
+  /** The tip of the racket in a pose, in screen pixels. */
+  racketTip(pose: PoseSpec): { x: number; y: number } {
+    const [x, y] = racketOf(pose, yawOf(this.view, this.left), this.appearance.gender === 'female').far;
     const s = this.height / 300;
-    const flip = this.sprite.flipX ? -1 : 1;
-    return { x: this.x + flip * (pt[0] - 100) * s, y: this.y - this.lift - (304 - pt[1]) * s };
+    return { x: this.x + (x - 100) * s, y: this.y - this.lift - (334 - y) * s };
   }
 
-  private setView(view: 'front' | 'back' | 'side', flip: boolean): void {
+  private setView(view: 'front' | 'back' | 'side', left: boolean): void {
     this.view = view;
-    // the front view is drawn as seen from behind and mirrored (as in a match)
-    this.sprite.setFlipX(view === 'front' ? !flip : flip);
+    this.left = left;
     this.redraw(true);
   }
 
@@ -116,16 +123,7 @@ export class StageActor {
   }
 
   private redraw(force: boolean): void {
-    const pose = this.rig.pose;
-    const sig = `${this.view}|${poseSignature(pose)}`;
-    if (!force && sig === this.drawn) return;
-    this.drawn = sig;
-    const ctx = this.canvas.getContext();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(UNIT, 0, 0, UNIT, -VIEW.x * UNIT, -VIEW.y * UNIT);
-    drawOps(ctx, buildToon(this.appearance, this.view, pose, false));
-    this.canvas.refresh();
+    this.painter.paint(this.rig.pose, yawOf(this.view, this.left), this.scene.time.now, { force });
   }
 
   destroy(): void {

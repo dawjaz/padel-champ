@@ -77,7 +77,7 @@ let cheerPlain: { prefix: string; data: Uint8ClampedArray } | null = null;
  * One group of the crowd celebrating (see venueHd.ts, CHEER_GROUPS): the arena picture rendered with that group standing and
  * cheering, cut down to the strip that holds the stands, and made transparent wherever it matches the plain picture. So several
  * groups can be faded in together over the arena, and the walls in front of the stands stay as they are. Rendered on demand (a second
- * arena render each), so call it after the match has started.
+ * arena render each), so call it while nothing moves.
  */
 export function ensureCheerTexture(scene: Phaser.Scene, themeId: string, group: number): string {
   const prefix = `${ARENA_CHEER_PREFIX}${cameraView().id}:${themeId}:`;
@@ -89,7 +89,7 @@ export function ensureCheerTexture(scene: Phaser.Scene, themeId: string, group: 
   const w = Math.ceil(ARENA_W * scale);
   const h = Math.ceil(cheerStripH() * scale);
   const pixels = (cheerGroup?: number): ImageData => {
-    const c = renderArena(scale, themeById(themeId), { cheerGroup, read: true }).back;
+    const c = renderArena(scale, themeById(themeId), { cheerGroup, read: true, top: cheerStripH() }).back;
     return c.getContext('2d')!.getImageData(0, 0, w, h);
   };
   if (cheerPlain?.prefix !== prefix) cheerPlain = { prefix, data: pixels().data };

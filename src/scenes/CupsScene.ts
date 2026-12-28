@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -5,6 +6,8 @@ import { CHALLENGES, CUPS, challengeProgress, goldCount, type Cup } from '../car
 import { divisionById } from '../career/tournament';
 import { cityAccent, drawCup } from '../art/cupArt';
 import { drawIcon } from '../art/icons';
+import { shareButton } from './shareButton';
+import { showTitleCard } from './TitleCardScene';
 import { getSave } from '../save';
 import { showTip } from '../tutorial/tips';
 import { applyLightScreen, bakedShape, drawBar, drawCard, makeArrowButton, makeThemeButton, screenHeader, TC, themeText } from '../theme';
@@ -66,6 +69,7 @@ export class CupsScene extends Phaser.Scene {
     makeArrowButton(this, 116, 614, 'right', () => { this.page = (this.page + 1) % pages; this.selected = null; this.render(); });
     makeThemeButton(this, 202, 614, 84, 36, MODE_LABEL[this.mode], () => { this.mode = NEXT_MODE[this.mode]; this.page = 0; this.selected = null; this.render(); }, 'blue', 13);
     makeThemeButton(this, 300, 614, 96, 36, 'ACHIEVEMENTS', () => this.scene.start('AchievementsScene', { from: this.from }), 'secondary', 9);
+    spread(this);
   }
 
   private pageCount(): number {
@@ -146,11 +150,17 @@ export class CupsScene extends Phaser.Scene {
       makeThemeButton(this, WIDTH / 2, 566, 220, 38, 'TITLE REWARDS', () => this.scene.start('RewardsScene', { from: this.from }), 'primary', 15);
       return;
     }
-    themeText(this, WIDTH / 2, 522, cup.name.toUpperCase(), { size: 15, color: TC.navy, font: 'display' });
+    const won = (rec?.gold ?? 0) > 0;
+    const cx = won ? WIDTH / 2 - 40 : WIDTH / 2;
+    const room = won ? 236 : WIDTH - 48;
+    if (won) shareButton(this, 306, 545, () => showTitleCard(this, { division: cup.division, city: cup.city, season: rec!.season }));
+    const name = themeText(this, cx, 522, cup.name.toUpperCase(), { size: 15, color: TC.navy, font: 'display' });
+    if (name.width > room) name.setScale(room / name.width);
     const line = rec ? T('GOLD x{0}   ·   SILVER x{1}   ·   LAST: SEASON {2}', rec.gold, rec.silver, rec.season) : 'NOT WON YET: WIN THE TITLE FOR GOLD, REACH THE FINAL FOR SILVER';
-    themeText(this, WIDTH / 2, 548, line, { size: 10, color: rec ? TC.orange : TC.sub, wrap: WIDTH - 48 });
+    const info = themeText(this, cx, 548, line, { size: 10, color: rec ? TC.orange : TC.sub, ...(rec ? {} : { wrap: room }) });
+    if (rec && info.width > room) info.setScale(room / info.width);
     const sets = CHALLENGES.filter((c) => (c.divisions?.includes(cup.division) ?? false) || (c.cities?.includes(cup.city) ?? false)).map((c) => c.name);
-    if (sets.length) themeText(this, WIDTH / 2, 578, T('PART OF: {0}', sets.join(', ').toUpperCase()), { size: 9, color: TC.blue, wrap: WIDTH - 48 });
+    if (sets.length) themeText(this, cx, 576, T('PART OF: {0}', sets.join(', ').toUpperCase()), { size: 9, color: TC.blue, wrap: room });
   }
 
   private renderSets(): void {

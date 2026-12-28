@@ -11,6 +11,7 @@ The apps are only a shell around the web build (`dist/`); the game code is the s
 ## Android (needs Android Studio or the Android SDK + JDK 21)
     npx cap open android  # then Run on a phone with USB debugging, or Build > Build APK(s)
 Command line: `cd android && ./gradlew assembleDebug` -> `android/app/build/outputs/apk/debug/app-debug.apk` (install on a phone directly).
+Test app next to the store version: `npm run build:phone`, then open Android Studio and Run (debug build, `studio.davj.portres.test`, see docs/HANDOFF.md).
 Release (Play Store): create a keystore once (`keytool -genkey -v -keystore portres.keystore -alias portres -keyalg RSA -keysize 2048 -validity 10000`),
 keep it OUT of git (ignored: `*.keystore`, `keystore.properties`) and back it up in a password manager (lose it and you cannot update the app).
 Then Build > Generate Signed App Bundle (.aab) and upload it in Google Play Console. Needs a Google Play developer account (25 USD once).

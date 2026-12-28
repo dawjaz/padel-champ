@@ -4,6 +4,7 @@ import { award, levelOf, type Profile, type Reward } from './profile';
 import { closeSeason } from './seasonEnd';
 import { advanceWeek, entryProblem, eventById, eventName, HISTORY_LIMIT, partnerById, type CalendarEvent } from './season';
 import { cupOfEvent, recordCup, unclaimed, type CupKind } from './cups';
+import { afterTitle } from './wardrobe';
 import { ceremonyOf, grantTitle, titlesIn, unlockedHonours, type CeremonyKind } from './honours';
 import { buildBracket, divisionById, prizeFor, type Bracket, type Prize } from './tournament';
 
@@ -69,7 +70,8 @@ function finish(p: Profile, bracket: Bracket): Finished {
     // the title rewards: looks only, put on with the first title that unlocks them
     const had = unlockedHonours(next.cups);
     first = kindOfShow === 'tour' || kindOfShow === 'cup' ? titlesIn(next.cups, event.division) === 0 : kindOfShow === 'premier' ? !had.salute : kindOfShow === 'slam' ? !had.champion : !had.golden;
-    next = { ...next, honours: grantTitle(next.honours, next.cups, event.division) };
+    const honours = grantTitle(next.honours, next.cups, event.division);
+    next = { ...next, honours, wardrobe: afterTitle(next.wardrobe, next.honours, honours) };
   }
   if (cup) {
     next = { ...next, cups: recordCup(next.cups, cup.id, cup.kind, next.career.season) };

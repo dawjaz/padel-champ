@@ -12,7 +12,8 @@ import { newProfile, sanitizeProfile, type Profile } from './career/profile';
 import { newTips, sanitizeTips, type TipState } from './tutorial/lessons';
 import { sanitizeCutHistory, type CutHistory, type CutMode } from './art/cutscenes';
 import { parseLang, setLang, type Lang } from './i18n';
-import { newAdPacing, newPurchases, sanitizeAdPacing, sanitizePurchases, type AdPacing, type Purchases } from './monetization';
+import { sanitizeWardrobe } from './career/wardrobe';
+import { newAdPacing, newPurchases, ownsAnything, sanitizeAdPacing, sanitizePurchases, type AdPacing, type Purchases } from './monetization';
 
 export interface SaveData {
   version: 2;
@@ -69,6 +70,7 @@ export function parseSave(raw: string | null): SaveData {
   if (!raw) return base;
   try {
     const p = JSON.parse(raw) as Partial<SaveData> | null;
+    const purchases = sanitizePurchases(p?.purchases);
     // Version 1 saves have no profile: they migrate to a fresh one.
     return {
       version: 2,
@@ -84,7 +86,7 @@ export function parseSave(raw: string | null): SaveData {
         cutscenes: p?.settings?.cutscenes === 'short' || p?.settings?.cutscenes === 'off' ? p.settings.cutscenes : 'full',
       },
       stats: { played: count(p?.stats?.played), won: count(p?.stats?.won), lost: count(p?.stats?.lost) },
-      profile: sanitizeProfile(p?.profile),
+      profile: { ...sanitizeProfile(p?.profile), wardrobe: sanitizeWardrobe((p?.profile as { wardrobe?: unknown } | undefined)?.wardrobe, purchases) },
       achievements: sanitizeUnlocked(p?.achievements),
       records: sanitizeRecords(p?.records),
       daily: sanitizeDaily(p?.daily),
@@ -92,7 +94,7 @@ export function parseSave(raw: string | null): SaveData {
       campGoals: sanitizeCampGoals(p?.campGoals),
       cuts: sanitizeCutHistory(p?.cuts),
       tips: sanitizeTips(p?.tips, p?.settings?.tutorialSeen === true),
-      purchases: sanitizePurchases(p?.purchases),
+      purchases,
       adPacing: sanitizeAdPacing(p?.adPacing),
       seasonIntro: typeof p?.seasonIntro === 'number' && Number.isFinite(p.seasonIntro) ? Math.max(0, Math.floor(p.seasonIntro)) : 0,
     };
@@ -148,7 +150,7 @@ export function resetSave(store: KeyValueStore | null = defaultStore()): SaveDat
   cache = { ...defaultSave(), settings: { ...defaultSave().settings, language }, purchases };
   try {
     store?.removeItem(KEY);
-    if (cache.purchases.pro) store?.setItem(KEY, JSON.stringify(cache));
+    if (ownsAnything(cache.purchases)) store?.setItem(KEY, JSON.stringify(cache));
   } catch {
     // ignore
   }

@@ -68,7 +68,7 @@ export function sanitizeAdPacing(v: unknown): AdPacing {
 export const tournamentFinished = (p: AdPacing): AdPacing => ({ ...p, tournaments: p.tournaments + 1, sinceAd: p.sinceAd + 1 });
 
 /** Whether the forced ad is due now (call after `tournamentFinished`). */
-export function interstitialDue(p: AdPacing, owned: Purchases, now: number): boolean {
+export function interstitialDue(p: AdPacing, owned: Pick<Purchases, 'pro'>, now: number): boolean {
   if (owned.pro) return false;
   if (p.tournaments < INTERSTITIAL.fromTournament) return false;
   if (p.lastAdAt > 0 && p.sinceAd < INTERSTITIAL.everyTournaments) return false;
@@ -93,24 +93,38 @@ export const purchasesConfigured = (platform: AdPlatform): boolean => REVENUECAT
 /** Store product ids (the same id in Google Play Console and App Store Connect; one-time, non-consumable). */
 export const PRODUCT = {
   pro: 'portres_pro',
+  // looks (1.1): see career/wardrobe.ts for what each one holds
+  starter: 'portres_starter',
+  marea: 'portres_outfit_marea',
+  solera: 'portres_outfit_solera',
+  nocturno: 'portres_outfit_nocturno',
+  rackets: 'portres_rackets_1',
+  celebrations: 'portres_celebrations_1',
+  trails: 'portres_trails_1',
 } as const;
 
 export type ProductId = (typeof PRODUCT)[keyof typeof PRODUCT];
+export type LookProduct = Exclude<ProductId, 'portres_pro'>;
+export const LOOK_PRODUCTS = Object.values(PRODUCT).filter((p): p is LookProduct => p !== PRODUCT.pro);
 
 /** What the player owns, kept in the save so it works offline (the store confirms it again at start and on RESTORE). */
 export interface Purchases {
   pro: boolean;
+  /** The bought looks (product ids). */
+  looks: LookProduct[];
 }
 
-export const newPurchases = (): Purchases => ({ pro: false });
+export const newPurchases = (): Purchases => ({ pro: false, looks: [] });
+export const ownsAnything = (p: Purchases): boolean => p.pro || p.looks.length > 0;
 
 export function sanitizePurchases(v: unknown): Purchases {
   const p = v as Partial<Purchases> | null | undefined;
-  return { pro: p?.pro === true };
+  const looks = Array.isArray(p?.looks) ? (p.looks as unknown[]) : [];
+  return { pro: p?.pro === true, looks: LOOK_PRODUCTS.filter((id) => looks.includes(id)) };
 }
 
-/** The products the store says the player owns -> what the game unlocks. Never takes Pro away: a failed or empty store answer must not lock a paid feature. */
+/** The products the store says the player owns -> what the game unlocks. Never takes anything away: a failed or empty store answer must not lock what was paid for. */
 export function applyOwned(current: Purchases, ownedProductIds: readonly string[]): Purchases {
-  return { pro: current.pro || ownedProductIds.includes(PRODUCT.pro) };
+  return { pro: current.pro || ownedProductIds.includes(PRODUCT.pro), looks: LOOK_PRODUCTS.filter((id) => current.looks.includes(id) || ownedProductIds.includes(id)) };
 }
 

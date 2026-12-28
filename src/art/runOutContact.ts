@@ -13,6 +13,8 @@ export interface CourtXZ {
 
 export interface RunOutPlan {
   contact: CourtXZ;
+  /** Height of the ball there (m). */
+  h: number;
   stretch: number;
   hitMs: number;
   m1: number;
@@ -67,7 +69,7 @@ export function findRunOutContact(coast: Coast, o: RunOutContactOpts): RunOutPla
     const m2 = Math.max(240, Math.hypot(spot.x - gate.x, spot.z - gate.z) * o.per) / o.fresh;
     const natural = s.t * TIME_SCALE * 1000;
     const stretch = Math.max(1, (m1 + m2 + 300) / natural);
-    if (stretch <= (o.maxStretch ?? RUN_OUT_MAX_STRETCH)) return { contact: { x: cx, z: s.z }, stretch, hitMs: natural * stretch, m1, m2 };
+    if (stretch <= (o.maxStretch ?? RUN_OUT_MAX_STRETCH)) return { contact: { x: cx, z: s.z }, h: s.h, stretch, hitMs: natural * stretch, m1, m2 };
   }
   return null;
 }

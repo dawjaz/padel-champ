@@ -63,22 +63,41 @@ describe('purchases', () => {
   });
 
   it('bad save data means nothing owned', () => {
-    expect(sanitizePurchases(undefined)).toEqual({ pro: false });
-    expect(sanitizePurchases({ pro: 'yes' })).toEqual({ pro: false });
+    expect(sanitizePurchases(undefined)).toEqual({ pro: false, looks: [] });
+    expect(sanitizePurchases({ pro: 'yes', looks: ['x', 7] })).toEqual({ pro: false, looks: [] });
     expect(parseSave(JSON.stringify({ purchases: { pro: true } })).purchases.pro).toBe(true);
     expect(defaultSave().purchases.pro).toBe(false);
+  });
+
+  it('the store adds looks and never takes them away', () => {
+    const owned = applyOwned(newPurchases(), [PRODUCT.starter, 'something.else']);
+    expect(owned).toEqual({ pro: false, looks: [PRODUCT.starter] });
+    expect(applyOwned(owned, [])).toEqual(owned);
+    expect(applyOwned(owned, [PRODUCT.pro, PRODUCT.trails]).looks).toEqual([PRODUCT.starter, PRODUCT.trails]);
+  });
+
+  it('a bought look alone survives RESET SAVE, and what was not bought is not worn after a load', () => {
+    const store = memStore();
+    resetSave(store);
+    updateSave((d) => ({ ...d, purchases: { pro: false, looks: [PRODUCT.solera] } }), store);
+    resetSave(store);
+    expect(parseSave(store.getItem('padel-champ-26:save')).purchases.looks).toEqual([PRODUCT.solera]);
+    const wardrobe = { outfit: 'solera', racket: 'ola', trail: null, cele: null };
+    expect(parseSave(JSON.stringify({ purchases: { looks: [PRODUCT.solera] }, profile: { wardrobe } })).profile.wardrobe).toEqual({ ...wardrobe, racket: null });
+    updateSave((d) => ({ ...d, purchases: newPurchases() }), store);
   });
 
   it('RESET SAVE keeps what was paid for', () => {
     const store = memStore();
     resetSave(store);
-    updateSave((d) => ({ ...d, purchases: { pro: true }, profile: { ...d.profile, coins: 999 } }), store);
+    updateSave((d) => ({ ...d, purchases: { pro: true, looks: [PRODUCT.marea] }, profile: { ...d.profile, coins: 999 } }), store);
     resetSave(store);
     expect(getSave(store).purchases.pro).toBe(true);
+    expect(getSave(store).purchases.looks).toEqual([PRODUCT.marea]);
     expect(getSave(store).profile.coins).not.toBe(999);
     expect(parseSave(store.getItem('padel-champ-26:save')).purchases.pro).toBe(true);
     resetSave(store);
-    updateSave((d) => ({ ...d, purchases: { pro: false } }), store);
+    updateSave((d) => ({ ...d, purchases: newPurchases() }), store);
   });
 });
 

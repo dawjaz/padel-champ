@@ -3,31 +3,40 @@ import { T } from '../i18n';
 import { serveBallH, SERVE_DUE_MS, DROP_MS } from '../art/serveDrop';
 import { ARRIVAL_HEIGHT, ballPoint, buildCoast, buildFlight, flightDuration, HIT_HEIGHT_M, speedAt, TIME_SCALE, type Coast, type Flight, type FlightEvent, type Sample } from '../art/ballPath';
 import { cameraView, project, setCameraView, unproject } from '../art/camera';
-import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, servePanFor, type MatchLayout } from '../view';
-import { fillScreen, resetScreen, safeInsets, wantsLessMotion } from '../screen';
-import { buzz } from '../haptics';
+import { dockGrid, dockHeight, DOCK_GAP, matchLayout, matchView, panFor, PLAYER_HEIGHT_M, ARENA_MARGIN, servePanFor, type MatchLayout } from '../view';
+import { fillScreen, safeInsets, wantsLessMotion } from '../screen';
+import { buzz, rhythm } from '../haptics';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
 import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
 import { placeToonSprite } from '../art/toonTexture';
-import { buildToon } from '../art/toon/character';
-import { drawOps, VIEW } from '../art/toon/ops';
-import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, poseSignature, racketEnds, Rig, smashSteps, strokeSteps } from '../art/rig';
+import { MatchMood } from './matchMood';
+import { Replay, type PlayerFrame } from './replay';
+import { bigPoint, worthReplay, type BigPoint } from '../game/bigPoint';
+import { Painter, yawOf } from '../art/human/figure';
+import { gazeAt, netYaw, runPose, runYaw, waitYaw, yawTo, type Gaze } from '../art/running';
+import { VIEW } from '../art/toon/ops';
+import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, Rig, smashSteps, strokeSteps } from '../art/rig';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
-import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
+import { FIG, POSES } from '../art/toon/character';
 import { chooseStance, standingSpot } from '../art/stance';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { CHEER_GROUPS, standHeads } from '../art/hd/venueHd';
 import { NearWall } from './nearWall';
 import { drawRibbon, hitFlashFx, impactPicture } from './courtFx';
+import { SPARKS, TrailPainter } from './trails';
+import { CLIPS } from '../art/human/clips';
+import { Motion } from '../art/human/motion';
+import { celeClipOf, trailOf, type CeleClip } from '../career/wardrobe';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { audioLeadMs, crowdOoh, crowdSound, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdHush, crowdSound, crowdWave, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
 import { applyHd } from '../hd';
 import { eventStamp, touchTime } from '../touchTime';
 import { playSettings } from '../debug';
-import { DISPLAY, BODY, bakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
+import { keyFace } from './keyFace';
+import { DISPLAY, BODY, bakedShape, type BakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from '../game/ai';
 import { baseId, DIRECTIONS, shotsOfKind, SPECIALS } from '../game/catalog';
 import { laneSign, landingX, landingZ, NET_Z, restPos, serveSetup, targetMissChance } from '../game/court';
@@ -42,8 +51,10 @@ import { practicePoint, situation, SITUATIONS, type SituationId } from '../game/
 import { tournamentEnd, type CutOccasion } from '../art/cutscenes';
 import { CUPS } from '../career/cups';
 import { playCutscene, type CutCast } from './CutsceneScene';
+import { showTitleCard } from './TitleCardScene';
 import { playCeremony, prefetchCeremonyClip, type CeremonyInfo } from './CeremonyScene';
 import { loadCelebrationAudio, loadCoinToss, loadGameCues, loadPreMatchCues, playCoinToss } from '../celebrationAudio';
+import { glide, runOutArc, type RunOutArc } from '../art/runOutArc';
 import { findRunOutContact, RUN_OUT_PRACTICE_STRETCH, type RunOutPlan } from '../art/runOutContact';
 import { divisionById } from '../career/tournament';
 import { flipCoin, tossWinner, type CoinFace } from '../game/toss';
@@ -80,6 +91,7 @@ const HUMAN_SIDE: SideIndex = 0;
 let HUMAN_IDX = 0;
 /** Pauses in milliseconds: relaxed, like the rallies at a real tournament. */
 const CPU_DELAY = 28;
+const RIBBON_DEPTH = 4980;
 /** Pixels per figure unit of a player's own picture: near pair, far pair (smaller on the screen). */
 const RIG_UNIT_NEAR = 0.55;
 const RIG_UNIT_FAR = 0.42;
@@ -90,8 +102,6 @@ const RIGS_PER_FRAME = 2;
 /** The longest a stroke waits for its sound (ms). More would be felt as a slow answer to your touch, so on a slow device the sound is late instead. */
 const MAX_STRIKE_WAIT = 40;
 /** Run and side-step cycles: metres per cycle (two steps). */
-const RUN_CYCLE_M = 1.7;
-const SHUFFLE_CYCLE_M = 0.9;
 /** A winner passes at least this far (m) from where the beaten defender's run ends, so it never looks as if it went past his racket. */
 const WINNER_MISS_M = 1.8;
 /** ... and he covers at most this share of the way to it. */
@@ -110,16 +120,21 @@ const POINT_PAUSE = 1100;
 /** How long after the deciding bounce / wall hit the crowd starts to react (a beat, like people seeing what happened). */
 const CROWD_REACTION_MS = 140;
 const GAME_PAUSE = 1500;
+/** A touch ends a celebration, but not the touch that was still on its way when it began. */
+const CELE_SKIP_AFTER_MS = 500;
+const TRY_ON_SITUATION: SituationId = 'short_lob';
+/** What is worn on the court for a try, before it is bought. */
+export type TryOn = Pick<Profile, 'honours' | 'wardrobe'>;
 /** A player who hits a ball off the back glass stands this far (m) behind the ball, so that it is at his side and a little in front. */
 const REBOUND_BEHIND_BALL = 0.55;
 const SIDE_NAME = ['YOU', 'CPU'] as const;
 const DIRECTION_ORDER: Direction[] = ['parallel', 'middle', 'cross'];
 
-/** How tall a character looks on screen, in court metres (chibi: big head, so a bit exaggerated). */
-const VISUAL_HEIGHT_M = 2.05;
 
 /** How far outside the court the run-out ball is kept (the screen ends there). */
 const RUN_OUT_MAX_X = 6;
+/** While you choose whether and how to run after the ball it goes on in slow motion: this share of the way it still has, every second. */
+const SLOW_SHARE = 0.13;
 /** Practice > RUN OUT: the runner is this much faster (share of the normal ms per metre), so that every ball can be played. */
 const RUN_OUT_PRACTICE_PACE = 0.65;
 /** A run-out that can be played: where he meets the ball, how much slower than life the ball moves, when it is there, how long his two legs of the run take (ms). */
@@ -145,6 +160,8 @@ const KEY = 0x2a2433;
 const KEY_SPECIAL = 0x4a3608;
 /** Everything from this depth up belongs to the screen (scoreboard, dock, banners) and is drawn by the second camera, which never moves. */
 const UI_DEPTH = 8000;
+/** How fast time runs while the world stands still on a perfect hit. */
+const STILL = 0.1;
 /** Guts bar over/under a player: green when full, lime, orange, red below 30% of the bar. */
 const GUTS_BAR_W = 34;
 const GUTS_BAR_H = 5;
@@ -169,18 +186,16 @@ interface PlayerView {
   pose: PoseName;
   /** Which way the player looks: towards the net by default, to the side when running. */
   facing: Facing;
+  /** Turned to any angle instead (running, or waiting with an eye on the ball); null: as `facing` says. */
+  turn: number | null;
   /** The player is playing a stroke (swing animation) until this time (ms), so running must not overwrite it. */
   busyUntil: number;
   /** The rig: the pose drawn every frame (rig.ts). */
   rig: Rig;
   /** The player's own picture, drawn again whenever the pose or the view changes (`drawRig`). */
-  canvas: Phaser.Textures.CanvasTexture;
-  unit: number;
-  drawn: string;
+  painter: Painter;
   /** A reaction (after a point) plays until then (ms): a plain return to ready does not cut it short. */
   reactUntil: number;
-  /** Recent racket positions for the smear (figure units), newest last. */
-  trail: Array<[[number, number], [number, number]]>;
   /** Width in pixels of the guts bar as last drawn (-1: not drawn yet). */
   barShown: number;
   /** Lean, squash, step bob and breathing (see bodyDynamics.ts), stepped every frame in `update`. */
@@ -330,8 +345,9 @@ export class MatchScene extends Phaser.Scene {
   }
 
   // Phaser keeps the data of the previous start when a scene is started without any: a normal match is always started with { practice: null }.
-  init(data?: { practice?: 'attack' | 'defend' | 'court' | null; career?: CareerMatch | null }): void {
+  init(data?: { practice?: 'attack' | 'defend' | 'court' | null; career?: CareerMatch | null; tryOn?: TryOn | null }): void {
     this.practice = data?.practice ?? null;
+    this.tryOn = data?.tryOn ?? null;
     this.court = { sit: null, shots: 0, winners: 0, inPlay: 0, errors: 0, perfect: 0 };
     this.career = data?.career ?? null;
     this.pr = { ball: 'mid', glass: false, weakLob: false, me: 'back', opp: 'back', result: 'auto', page: 0, bounced: false, hard: false, atWall: false, setupPage: 0 };
@@ -355,7 +371,13 @@ export class MatchScene extends Phaser.Scene {
     this.aiming = false;
     this.cutIn = false;
     this.headSpots = null;
-    const profile = getSave().profile;
+    const profile: Profile = { ...getSave().profile, ...(this.tryOn ?? {}) };
+    this.trailPainter = new TrailPainter(trailOf(profile));
+    this.celeClip = celeClipOf(profile);
+    this.salute = profile.honours.salute;
+    this.cele = null;
+    this.celeK = 0;
+    this.heroBall = false;
     // The boost chosen before a tournament match boosts that match only and is used up when it starts.
     this.inventoryBefore = this.career ? profile.inventory : null;
     this.started = false;
@@ -384,6 +406,7 @@ export class MatchScene extends Phaser.Scene {
     this.coastRunning = false;
     this.coastTween = null;
     this.crowdFor = null;
+    this.cheerFor = null;
     this.powerStyle = null;
     this.lastSaid = '';
     this.serveSpots = {};
@@ -406,15 +429,29 @@ export class MatchScene extends Phaser.Scene {
     this.ring = this.add.image(0, 0, RING_KEY).setDepth(1).setVisible(false);
     this.createViews();
     this.redrawBall = ensureBallTextures(this).redrawBall;
-    this.ribbon = this.add.graphics().setDepth(4980).setBlendMode(Phaser.BlendModes.ADD);
+    this.ribbon = this.add.graphics().setDepth(RIBBON_DEPTH).setBlendMode(Phaser.BlendModes.ADD);
     this.ballGlow = this.add.image(0, 0, GLOW_KEY).setDepth(4999).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.8).setVisible(false);
     // Hidden until the first serve puts it down: before that it would show at its full texture size in the corner (coin toss).
     this.ball = this.add.image(0, 0, BALL_KEY).setDepth(5000).setVisible(false);
 
     this.nearWall = new NearWall(this);
+    this.mood = new MatchMood(this, vh);
+    this.makeReplay();
+    this.big = null;
+    this.perfect = false;
+    this.stopFor = 0;
+    this.stood = 0;
+    this.time.timeScale = 1;
+    this.tweens.timeScale = 1;
+    this.lastHit = { at: 0, land: 0, down: 0, perfect: false };
+    this.lastStep = null;
+    this.showyReplays = 0;
+    this.ringOpen = false;
+    this.pointLive = false;
 
     // The dock: empty and out of sight until there is a choice to make.
     // (baked: a Graphics with round corners is worked out again on every frame)
+    this.heat = null;
     this.dock = bakedShape(this, 0, vh + 4, WIDTH, 420, (g) => {
       g.fillStyle(INK, 0.95).fillRoundedRect(0, 0, WIDTH, 420, { tl: 16, tr: 16, bl: 0, br: 0 });
       g.lineStyle(1.5, 0xffffff, 0.16).beginPath().arc(16, 16, 15.2, Math.PI, Math.PI * 1.5).lineTo(WIDTH - 16, 0.8).arc(WIDTH - 16, 16, 15.2, Math.PI * 1.5, Math.PI * 2).strokePath();
@@ -464,20 +501,25 @@ export class MatchScene extends Phaser.Scene {
       .setVisible(false);
 
     this.makeExitButton();
+    this.input.on('pointerdown', () => { if (this.cele && this.cele.since > CELE_SKIP_AFTER_MS) this.cele.tapped = true; });
     this.events.on('retire-confirmed', () => this.retire());
     this.events.on('leave-confirmed', () => this.leaveTo('TitleScene'));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.events.off('retire-confirmed');
       this.events.off('leave-confirmed');
       document.body.style.background = '';
-      resetScreen(this);
+      this.mood.stop();
+      this.time.timeScale = 1;
+      this.tweens.timeScale = 1;
     });
 
     this.refreshScore();
     this.refreshGuts();
     if (this.practice) {
+      // from the locker room: straight to a ball to smash, everything he tries on is seen at once
+      if (this.tryOn) this.court.sit = TRY_ON_SITUATION;
       this.practiceMenu();
-      this.time.delayedCall(400, () => showTip(this, 'practice'));
+      if (!this.tryOn) this.time.delayedCall(400, () => showTip(this, 'practice'));
     }
     // a career match opens with the two pairs (now and then, see art/cutscenes.ts)
     else if (this.career) playCutscene(this, 'preMatch', this.cutCast(), () => this.coinToss());
@@ -494,6 +536,10 @@ export class MatchScene extends Phaser.Scene {
     icon.fillStyle(0xffffff, 1).fillRect(30 - 7, y - 7, 5, 14).fillRect(30 + 2, y - 7, 5, 14);
     const exit = makeThemeButton(this, 30, y, 38, 38, '', () => {
       if (this.over) return;
+      if (this.tryOn) {
+        this.leavePractice();
+        return;
+      }
       if (this.career && !this.started) {
         // Nothing has happened yet: back to the tournament, with the boost of this match given back.
         if (this.inventoryBefore) {
@@ -526,6 +572,13 @@ export class MatchScene extends Phaser.Scene {
     this.exitButton = exit;
     exit.parts.push(icon);
     for (const part of exit.parts) (part as Phaser.GameObjects.GameObject & { setDepth: (d: number) => unknown }).setDepth(part === icon ? 10003 : 10002);
+  }
+
+  /** Out of the practice: to the menu, or back to the locker room with what is being tried on. */
+  private leavePractice(): void {
+    if (this.over) return;
+    if (this.tryOn) this.leaveTo('WardrobeScene', { trying: this.tryOn });
+    else this.scene.start('TitleScene');
   }
 
   /** Leaves the match with a quick fade to light (the menus are light screens), not a hard cut. */
@@ -621,19 +674,26 @@ export class MatchScene extends Phaser.Scene {
     const themeId = themeIdOfCity(this.career?.city);
     const { netY, backKey } = ensureArenaTextures(this, themeId);
     this.add.image(ARENA_X, 0, backKey).setOrigin(0, 0).setDisplaySize(ARENA_W, this.L.h).setDepth(-10);
-    // The cheering crowd, in groups (each one another render of the stands), made one by one after the match has started so they do
-    // not delay the opening.
+    // The cheering crowd comes in groups, each one another render of the stands: made in `prepareCheer`.
     this.cheer = [];
-    for (let k = 0; k < CHEER_GROUPS; k++) {
-      this.time.delayedCall(600 + k * 400, () => {
-        if (!this.scene.isActive()) return;
-        this.cheer.push(this.add.image(ARENA_X, 0, ensureCheerTexture(this, themeId, k)).setOrigin(0, 0).setDisplaySize(ARENA_W, cheerStripH()).setDepth(-9).setAlpha(0));
-      });
-    }
+    this.stillFor = 0;
     this.paintLetterbox(backKey);
     // The net is its own strip, sorted with the players: far players stand behind it, near players in front.
     const net = this.add.image(ARENA_X, netY, ARENA_NET_KEY).setOrigin(0, 0).setDepth(project(0, NET_Z).y);
     net.setDisplaySize(ARENA_W, net.height / HD_SCALE);
+  }
+
+  /** How long (ms) a menu without a clock has been open. */
+  private stillFor = 0;
+  /** The menu open now runs out of time (the receiver's choice). */
+  private hurried = false;
+  /** Draws the cheering crowd, one group at a time, only while a menu waits for the player and nothing moves: a pause of the picture is not seen then. */
+  private prepareCheer(delta: number): void {
+    if (this.cheer.length >= CHEER_GROUPS) return;
+    this.stillFor = this.menu.length > 0 && !this.busy && !this.hurried && !this.aiming && !this.ringOpen ? this.stillFor + delta : 0;
+    if (this.stillFor < 260) return;
+    this.stillFor = 0;
+    this.cheer.push(this.add.image(ARENA_X, 0, ensureCheerTexture(this, themeIdOfCity(this.career?.city), this.cheer.length)).setOrigin(0, 0).setDisplaySize(ARENA_W, cheerStripH()).setDepth(-9).setAlpha(0));
   }
 
   /**
@@ -675,7 +735,7 @@ export class MatchScene extends Phaser.Scene {
           .setDepth(7900);
         const baked = bakedShape(this, 0, 0, GUTS_BAR_W, GUTS_BAR_H, () => undefined, 3);
         const bar = baked.rt.setDepth(7900);
-        this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, busyUntil: 0, rig: new Rig(), canvas, unit, drawn: '', trail: [], reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
+        this.views[player.id] = { sprite, label, bar, barRepaint: baked.repaint, player, side, lift: 0, pose: 'ready', facing, turn: null, busyUntil: 0, rig: new Rig(), painter: new Painter(canvas, unit, player.appearance, yawOf(toonViewOf(facing, side), false), this.time.now), reactUntil: 0, barShown: -1, body: newBody(Object.keys(this.views).length * 1.7), look: { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false }, lastFeet: null };
         this.showSprite(player.id);
         this.placeView(player.id);
       });
@@ -687,7 +747,7 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     const pos = this.pos[id];
     const p = project(pos.x, pos.z);
-    const spriteHeight = p.scale * VISUAL_HEIGHT_M;
+    const spriteHeight = p.scale * PLAYER_HEIGHT_M;
     const bob = v.look.bob * p.scale;
     placeToonSprite(v.sprite, p.x, p.y - v.lift - bob, spriteHeight);
     v.sprite.setScale(v.sprite.scaleX * v.look.scaleX, v.sprite.scaleY * v.look.scaleY).setRotation(v.look.rotation);
@@ -700,6 +760,14 @@ export class MatchScene extends Phaser.Scene {
    * or a banner is not shown.
    */
   private placeLabels(): void {
+    // he celebrates: nothing stands between him and the camera
+    if (this.cele || this.celeK > 0.2) {
+      for (const v of Object.values(this.views)) {
+        v.label.setVisible(false);
+        v.bar.setVisible(false);
+      }
+      return;
+    }
     const cam = this.cameras.main;
     const z = cam.zoom / HD_SCALE;
     const boxes = Object.values(this.views).map((v) => {
@@ -707,7 +775,7 @@ export class MatchScene extends Phaser.Scene {
       const p = project(pos.x, pos.z);
       const below = v.side === 0 && pos.z < 17.4;
       const w = Math.max(v.label.width, GUTS_BAR_W + 4) + 6;
-      return { v, x: p.x, y: below ? p.y + 5 : p.y - p.scale * VISUAL_HEIGHT_M - v.lift - 25, w, h: 24 };
+      return { v, x: p.x, y: below ? p.y + 5 : p.y - p.scale * PLAYER_HEIGHT_M - v.lift - 25, w, h: 24 };
     });
     for (let pass = 0; pass < 3; pass++) {
       for (let i = 0; i < boxes.length; i++) {
@@ -760,7 +828,7 @@ export class MatchScene extends Phaser.Scene {
       sh.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.1, p.scale * 0.4);
     }
     const b = project(this.ballFloor.x, this.ballFloor.z);
-    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(Math.max(7, b.scale * 0.4), Math.max(3, b.scale * 0.14)).setVisible(true);
+    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(this.ballSize(b.scale) * 1.15, this.ballSize(b.scale) * 0.4).setVisible(!this.cele);
     if (this.activeId) {
       const p = project(this.pos[this.activeId].x, this.pos[this.activeId].z);
       this.ring.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.5 + 4, p.scale * 0.6 + 4).setVisible(true);
@@ -774,6 +842,26 @@ export class MatchScene extends Phaser.Scene {
     this.redrawOverlay();
   }
 
+  /**
+   * Puts the ball where he plays it from, as at the end of a run in a rally: beside him at arm's length (his forehand; towards the glass when the
+   * practice says so), a high one over his racket shoulder, and he is set for the stroke.
+   */
+  private ballToHand(id: string): void {
+    const side = this.views[id].side;
+    const p = this.pos[id];
+    const forehand = side === 0 ? 1 : -1;
+    const toward = this.practice && this.pr.atWall ? Math.sign(p.x) || forehand : forehand;
+    const stance = chooseStance(side, p.x, p.x + toward, this.ballH);
+    const back = this.practice && this.pr.glass && stance !== 'smash' ? REBOUND_BEHIND_BALL : 0;
+    const spot = standingSpot(side, stance, { x: 0, z: 10 }, back);
+    const net = this.point?.formation[side] === 'net';
+    const set: Stance = stance !== 'smash' && net ? (stance === 'bh' ? 'bhv' : 'fhv') : stance;
+    this.stance[id] = set;
+    this.hitHeight[id] = this.ballH;
+    this.setBall(p.x - spot.x, p.z - (spot.z - 10), this.ballH, false);
+    this.setPose(id, poseOf(set, 'Prep'));
+  }
+
   /** The ball of a serve is held in the server's free hand: in front of the body (towards the net) and on the side of that hand, at waist height. */
   private putServeBall(serverId: string, side: SideIndex): void {
     const pos = this.pos[serverId];
@@ -783,12 +871,24 @@ export class MatchScene extends Phaser.Scene {
     this.setBall(pos.x + dx, pos.z + dz, this.ballH, false);
   }
 
+  private ballDepth(d: number): void {
+    this.ball.setDepth(d);
+    this.ballGlow.setDepth(d - 0.1);
+    this.ribbon.setDepth(d - 0.2);
+  }
+
+  /** Diameter of the ball in the picture: a few times the real one, or it would be lost on a phone. A replay comes close with the camera, so there it can be nearer to life. */
+  private ballSize(scale: number): number {
+    return this.replay?.playing ? Math.max(3.6, scale * 0.19) : Math.max(8, scale * 0.29);
+  }
+
   /** Places the ball. `trail` = false puts it down without a trail (a new serve). */
   private setBall(x: number, z: number, h: number, trail = true): void {
     const p = project(x, z, h);
     const prev = this.ballFloor;
     this.ballFloor = { x, z };
-    const d = Math.max(9, p.scale * 0.34);
+    this.drawnH = h;
+    const d = this.ballSize(p.scale);
     const now = this.time.now;
     if (trail) {
       const dt = Math.min(0.05, Math.max(0, (now - this.ballTurnedAt) / 1000));
@@ -824,7 +924,25 @@ export class MatchScene extends Phaser.Scene {
 
   /** The ball's path of the last moments: a light band that narrows and fades towards its end. */
   private drawTrail(): void {
-    drawRibbon(this.ribbon, this.trail);
+    if (this.ownTrail) this.trailMoved = true;
+    else drawRibbon(this.ribbon, this.trail);
+  }
+
+  /** The hero's own shot leaves the trail he chose in the locker room; every other ball the plain one, so that nobody is misled. */
+  private get ownTrail(): boolean {
+    return this.heroBall && this.trailPainter.id !== 'classic';
+  }
+  private trailPainter = new TrailPainter('classic');
+  private heroBall = false;
+  private trailMoved = false;
+
+  private stepTrail(delta: number): void {
+    if (!this.ownTrail) return;
+    // the ball lies still: the trail runs into it instead of hanging in the air
+    if (!this.trailMoved && this.trail.length > 0) this.trail.shift();
+    const slow = this.stopFor > 0 ? STILL : this.replay.playing ? 0.45 : 1;
+    this.trailPainter.draw(this.ribbon, this.trail, Math.min(0.05, delta / 1000) * slow, this.trailMoved && this.drawnH > 0.12);
+    this.trailMoved = false;
   }
 
   /** The sound of a ball event (bounce, glass, fence, net): the material and how hard the ball arrives decide it. */
@@ -867,7 +985,10 @@ export class MatchScene extends Phaser.Scene {
 
   /** Dust where the ball bounces, a flash where it hits the glass or the net (the sound is scheduled separately, see `scheduleImpactSound`). */
   private impactFx(e: FlightEvent): void {
+    const first = e.kind === 'bounce' && this.lastHit.land === 0;
+    if (first) this.lastHit.land = this.clock;
     const p = project(e.x, e.z, e.h);
+    if (first && this.ownTrail) this.trailPainter.land(this, p);
     if (e.kind === 'bounce' && this.powerStyle !== null) {
       this.powerImpact(p, this.powerStyle);
       this.powerStyle = null;
@@ -949,13 +1070,17 @@ export class MatchScene extends Phaser.Scene {
   private hitFlash(id: string, power: number): void {
     const v = this.views[id];
     const p = project(this.pos[id].x, this.pos[id].z);
-    const h = p.scale * VISUAL_HEIGHT_M;
-    const x = p.x + (v.sprite.flipX ? -1 : 1) * h * 0.22;
+    const h = p.scale * PLAYER_HEIGHT_M;
+    const x = p.x + (toonViewOf(v.facing, v.side) === 'front' || v.facing === 'left' ? -1 : 1) * h * 0.22;
     const y = p.y - v.lift - h * (this.stance[id] === 'smash' ? 1.05 : 0.55);
     const r = Math.max(3, h * (0.06 + 0.08 * power));
     this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
-    if (id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
+    // a perfect hit has a feel of its own (perfectFx)
+    if (id === this.heroId && !this.perfect) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
     hitFlashFx(this, x, y, r, power, p.y + 1);
+    this.lastHit = { at: this.clock, land: 0, down: 0, perfect: id === this.heroId && this.perfect };
+    if (this.lastHit.perfect) this.perfectFx(id, this.lastStep?.kind === 'serve');
+    this.perfect = false;
   }
 
   private powerSmashFx(): void {
@@ -1003,48 +1128,15 @@ export class MatchScene extends Phaser.Scene {
    * Puts the right picture on the sprite for the player's pose and facing: front, back, or profile for a player running or turned sideways.
    */
   private showSprite(id: string): void {
-    const v = this.views[id];
-    const view = toonViewOf(v.facing, v.side);
-    // The front view is mirrored (the racket is on the picture's right and everybody is right-handed); the profile faces right and is mirrored for a runner going left.
-    v.sprite.setFlipX(view === 'front' || (view === 'side' && v.facing === 'left'));
     this.drawRig(id, true);
   }
 
-  /**
-   * Draws the player's picture from his rig when it changed (a new pose or view). `force`: now, even beyond the frame's budget.
-   * Returns whether it drew. While the racket moves fast a smear of its last positions is drawn behind it.
-   */
+  /** Draws the player's picture from his rig when it changed (a new pose, or he turns). `force`: now, even beyond the frame's budget. */
   private drawRig(id: string, force = false): boolean {
     const v = this.views[id];
-    const view = toonViewOf(v.facing, v.side);
-    const pose = v.rig.pose;
-    const sig = `${view}|${v.trail.length}|${poseSignature(pose)}`;
-    if (!force && sig === v.drawn) return false;
-    v.drawn = sig;
-    const ctx = v.canvas.getContext();
-    const u = v.unit;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, v.canvas.width, v.canvas.height);
-    ctx.setTransform(u, 0, 0, u, -VIEW.x * u, -VIEW.y * u);
-    if (view !== 'side' && v.trail.length > 1) {
-      for (let i = 1; i < v.trail.length; i++) {
-        const [a1, b1] = v.trail[i - 1];
-        const [a2, b2] = v.trail[i];
-        ctx.globalAlpha = (i / v.trail.length) * 0.45;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.moveTo(a1[0], a1[1]);
-        ctx.lineTo(b1[0], b1[1]);
-        ctx.lineTo(b2[0], b2[1]);
-        ctx.lineTo(a2[0], a2[1]);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    drawOps(ctx, buildToon(v.player.appearance, view, pose, false));
-    v.canvas.refresh();
-    return true;
+    if (this.cele && id === this.heroId) return v.painter.live(this.cele.motion, this.wantYaw(v), this.time.now);
+    const swing = this.time.now < v.busyUntil;
+    return v.painter.paint(v.rig.pose, this.wantYaw(v), this.time.now, { force, swing, mood: swing ? 'effort' : 'focus', small: this.closeUp !== id, gaze: this.gazeOf(id), running: v.rig.driving() });
   }
 
   /** Moves every rig on and draws the pictures that changed, within a budget of milliseconds per frame (the rest wait a frame, in turn). */
@@ -1059,30 +1151,219 @@ export class MatchScene extends Phaser.Scene {
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
       const v = this.views[id];
-      const before = v.rig.pose;
-      // eyes on the ball: the head turns towards it while the player waits (not in a stroke, a run or a reaction)
-      const view = toonViewOf(v.facing, v.side);
-      if (view !== 'side' && this.time.now >= v.busyUntil && this.time.now >= v.reactUntil && !v.rig.playing(now)) {
-        const look = Math.round(Math.max(-1, Math.min(1, (this.ballFloor.x - this.pos[id].x) / 3)) * 2) / 2;
-        v.rig.setLook(view === 'front' ? -look : look);
-      } else v.rig.setLook(null);
-      const pose = v.rig.update(now, dt);
-      // the smear: racket ends while the racket moves fast during a stroke
-      if (this.time.now < v.busyUntil && pose !== before) {
-        const [n1, f1] = racketEnds(before);
-        const [n2, f2] = racketEnds(pose);
-        const speed = Math.hypot(f2[0] - f1[0], f2[1] - f1[1]) / Math.max(1, dt);
-        if (speed > 0.9) v.trail.push([n2, f2]);
-        else if (v.trail.length) v.trail.shift();
-        if (v.trail.length > 6) v.trail.shift();
-        void n1;
-      } else if (v.trail.length) v.trail.shift();
+      const waits = toonViewOf(v.facing, v.side) !== 'side' && this.time.now >= v.busyUntil && this.time.now >= v.reactUntil && !v.rig.playing(now) && !v.rig.driving();
+      if (waits) {
+        const bx = this.ballFloor.x - this.pos[id].x;
+        const bz = this.ballFloor.z - this.pos[id].z;
+        // the body opens to the ball too, in steps of about 10 degrees (each one is a new picture); not when he is set for a stroke
+        if (this.pointLive && v.pose === 'ready') {
+          const net = netYaw(v.side);
+          const to = net + Math.round((waitYaw(v.side, bx, bz, v.painter.yaw) - net) / 0.18) * 0.18;
+          const at = v.turn ?? net;
+          v.turn = Math.abs(to - at) < 0.03 ? to : at + (to - at) * (1 - Math.exp(-dt / 130));
+        } else v.turn = null;
+      }
+      v.rig.update(now, dt);
       if (drawn >= RIGS_PER_FRAME || (performance.now() - t0 > RIG_BUDGET_MS && drawn > 0)) continue;
       if (this.drawRig(id)) drawn++;
     }
   }
 
   private rigTurn = 0;
+  // ---------- the feel of the big moments (1.1) ----------
+  private mood!: MatchMood;
+  private replay!: Replay<Facing>;
+  /** The point being played, when it is a big one. */
+  private big: BigPoint | null = null;
+  /** The hero's last touch on the ring was perfect; used up by his hit. */
+  private perfect = false;
+  /** Milliseconds the world still stands still on the racket, and all it has stood still so far (the replay runs on a clock without them). */
+  private stopFor = 0;
+  private stood = 0;
+  /** The hero's last shot: when he hit it and where it bounced first (match clock), whether it was perfect. `down`: when it came to the ground outside, after somebody had run for it. */
+  private lastHit = { at: 0, land: 0, down: 0, perfect: false };
+  private lastStep: Step | null = null;
+  private showyReplays = 0;
+  /** The height of the drawn ball. */
+  private drawnH = 0;
+  private get clock(): number {
+    return this.time.now - this.stood;
+  }
+  private get heroId(): string {
+    return TEAMS[HUMAN_SIDE][HUMAN_IDX].id;
+  }
+
+  /** A perfect hit: the world holds its breath on the racket. Ball, strokes and sparks stop together and go on together. */
+  private standStill(ms: number): void {
+    this.stopFor = ms;
+    this.time.timeScale = STILL;
+    this.tweens.timeScale = STILL;
+  }
+
+  private stepStandStill(delta: number): void {
+    if (this.stopFor <= 0) return;
+    const lost = delta * (1 - STILL);
+    this.stood += lost;
+    for (const v of Object.values(this.views)) {
+      v.rig.hold(lost);
+      v.busyUntil += lost;
+      v.reactUntil += lost;
+    }
+    this.stopFor -= delta;
+    if (this.stopFor <= 0) {
+      this.time.timeScale = 1;
+      this.tweens.timeScale = 1;
+    }
+  }
+
+  /** The burst of a perfectly timed hit, at the racket itself: gold, never a white screen. */
+  private perfectFx(id: string, serve: boolean): void {
+    const at = this.racketPoint(id);
+    const h = project(this.pos[id].x, this.pos[id].z).scale * PLAYER_HEIGHT_M;
+    this.standStill(serve ? 70 : 120);
+    if (!this.calm) this.cam.punch = Math.max(this.cam.punch, serve ? 0.08 : 0.13);
+    perfectSound(serve ? 0.5 : 0.75);
+    rhythm([[0, 'heavy'], [70, 'medium']]);
+    this.mood.excite(serve ? 0.5 : 0.9);
+    const spark = SPARKS[this.trailPainter.id];
+    const core = this.add.circle(at.x, at.y, h * 0.075, 0xfff3b0, 0.95).setDepth(7983);
+    this.tweens.add({ targets: core, scale: 3, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => core.destroy() });
+    for (let i = 0; i < 2; i++) {
+      const ring = this.add.circle(at.x, at.y, h * 0.13).setStrokeStyle(3 - i, spark[i], 1).setDepth(7982);
+      this.tweens.add({ targets: ring, scale: (serve ? 4 : 7) + i * 3, alpha: 0, delay: i * 50, duration: 460, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    }
+    const n = serve ? 8 : 14;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.1;
+      const l = h * (0.7 + ((i * 7) % 5) * 0.16);
+      const ray = this.add.rectangle(at.x + Math.cos(a) * h * 0.2, at.y + Math.sin(a) * h * 0.2, h * 0.17, 2, spark[i % 2], 1).setRotation(a).setDepth(7982);
+      this.tweens.add({ targets: ray, x: at.x + Math.cos(a) * l, y: at.y + Math.sin(a) * l, scaleX: 0.15, alpha: 0, duration: 380, ease: 'Cubic.easeOut', onComplete: () => ray.destroy() });
+    }
+  }
+
+  /** The middle of a player's racket on the court's picture, as he is drawn now. */
+  private racketPoint(id: string, rim = false): { x: number; y: number } {
+    const v = this.views[id];
+    const at = rim ? v.painter.rim : v.painter.face;
+    const p = project(this.pos[id].x, this.pos[id].z);
+    const k = (p.scale * PLAYER_HEIGHT_M) / (FIG.feet - FIG.top);
+    return { x: p.x + (at[0] - FIG.cx) * k, y: p.y - v.lift - (FIG.feet + 2 - at[1]) * k };
+  }
+
+  /** Before a big point: the light goes down, the words, one long breath of the hall. */
+  private startBigPoint(): void {
+    this.big = this.practice ? null : bigPoint(this.matchScore);
+    if (!this.big) return;
+    const match = this.big.kind === 'match';
+    this.announce(match ? 'MATCH POINT' : 'STAR POINT', this.big.side === other(HUMAN_SIDE) ? '#ff9a6a' : '#ffe066', undefined, 34);
+    rhythm([[0, 'medium'], [120, 'light']]);
+  }
+
+  private makeReplay(): void {
+    const bigKey = 'rig:closeup';
+    const sharp = 1.2;
+    let cut = true;
+    this.replay = new Replay<Facing>({
+      scene: this,
+      ui: this.ui,
+      h: this.L.h,
+      hero: this.heroId,
+      showPlayers: (players) => {
+        const live = this.replay.playing;
+        // the hero in every frame, the others in turn: at most two pictures a frame, as in play
+        const rest = Object.keys(players).filter((id) => id !== this.heroId);
+        this.replayTurn = (this.replayTurn + 1) % Math.max(1, rest.length);
+        for (const [id, f] of Object.entries(players)) {
+          const v = this.views[id];
+          this.pos[id] = { x: f.x, z: f.z };
+          v.lift = f.lift;
+          v.facing = f.facing;
+          v.turn = f.turn;
+          v.look = f.look;
+          const yaw = this.wantYaw(v);
+          if (live && cut) v.painter.turnAt(yaw);
+          if (!live || cut || id === this.heroId || id === rest[this.replayTurn]) v.painter.paint(f.pose, yaw, this.time.now, { force: !live || cut, mood: 'effort', small: id !== this.heroId, gaze: f.gaze, running: f.turn !== null });
+          this.placeView(id);
+          v.label.setVisible(false);
+          v.bar.setVisible(false);
+        }
+        cut = !live;
+        if (!live) this.closeUpPicture(null);
+      },
+      showBall: (b, trail) => {
+        this.setBall(b.x, b.z, b.h, trail);
+        // from close up everything covers what stands behind it, the ball too
+        this.ballDepth(project(b.x, b.z).y + 0.5);
+      },
+      ballBehind: () => this.ballDepth(Math.min(this.ball.depth, this.views[this.heroId].sprite.depth - 0.5)),
+      nudgeBall: (x, y) => {
+        this.ball.setPosition(x, y);
+        this.ballGlow.setPosition(x, y);
+        const end = this.trail[this.trail.length - 1];
+        if (end) Object.assign(end, { x, y });
+      },
+      ballAt: () => ({ x: this.ball.x, y: this.ball.y }),
+      racketAt: () => this.racketPoint(this.heroId, true),
+      landed: (p) => { if (this.ownTrail) this.trailPainter.land(this, p); },
+    });
+    this.closeUpPicture = (id) => {
+      const v = this.views[this.heroId];
+      const key = id ? bigKey : `rig:${this.heroId}`;
+      const unit = id ? sharp : RIG_UNIT_NEAR;
+      if (!this.textures.exists(key)) this.textures.createCanvas(key, Math.round(VIEW.w * unit), Math.round(VIEW.h * unit));
+      v.painter.useCanvas(this.textures.get(key) as Phaser.Textures.CanvasTexture, unit);
+      v.sprite.setTexture(key);
+      this.showSprite(this.heroId);
+      this.placeView(this.heroId);
+    };
+  }
+  private replayTurn = 0;
+  /** The timing ring is closing; a ball is in play. */
+  private ringOpen = false;
+  private pointLive = false;
+  /** From close up the hero gets a picture with more pixels; null: his ordinary one again. */
+  private closeUpPicture: (id: string | null) => void = () => undefined;
+
+  /** The hero's winning shot again, when the point was worth it; then `done`. False: no replay. */
+  private playReplay(winner: SideIndex, done: () => void): boolean {
+    const s = this.lastStep;
+    if (!s || winner !== HUMAN_SIDE || this.calm || this.over) return false;
+    const mine = s.side === HUMAN_SIDE && s.attackerIdx === HUMAN_IDX && (s.outcome === 'winner' || s.outcome === 'ace');
+    const res = awardPoint(this.matchScore, winner);
+    const showy = this.lastHit.perfect && (s.shot.kind === 'special' || baseId(s.shot) === 'smash_x3' || baseId(s.shot) === 'smash_x4');
+    const won = res.score.winner !== null ? 'match' : res.gameWon ? 'game' : 'point';
+    if (!worthReplay({ mine, won, showy }, this.showyReplays, getSave().settings.cutscenes)) return false;
+    const info = { title: shotLabel(s), kmh: Math.round(s.shot.flight.speed * 3.6), hitAt: this.lastHit.at, landAt: this.lastHit.land, downAt: this.lastHit.down, perfect: this.lastHit.perfect };
+    this.stopCoast();
+    this.clearBanner();
+    this.clearMenu();
+    this.setActive(null);
+    const was = this.lastSaid;
+    const started = this.replay.start(info, () => {
+      this.trail = [];
+      this.drawTrail();
+      this.ribbon.setDepth(RIBBON_DEPTH);
+      this.cam = { ...this.cam, zoom: this.calm ? 1 : 1.25, pan: 0, y: 0, punch: 0 };
+      this.say(was);
+      for (const v of Object.values(this.views)) v.lastFeet = null;
+      if (!this.over) done();
+    });
+    if (!started) return false;
+    if (won === 'point') this.showyReplays++;
+    this.closeUpPicture(this.heroId);
+    this.say('');
+    this.mood.excite(0.7);
+    return true;
+  }
+
+  private remember(): void {
+    const players: Record<string, PlayerFrame<Facing>> = {};
+    for (const [id, v] of Object.entries(this.views)) players[id] = { x: this.pos[id].x, z: this.pos[id].z, lift: v.lift, facing: v.facing, turn: v.turn, gaze: this.gazeOf(id), pose: v.rig.pose, look: v.look };
+    this.replay.record({ t: this.clock, ball: { ...this.ballFloor, h: this.drawnH }, players });
+  }
+
+  /** The player who is shown big (the cut-in of a special shot): drawn with every detail. */
+  private closeUp: string | null = null;
 
   /**
    * A player who has to run far sideways for the ball ends the run in a lunge (`minReach`: at least this far, 1 for a ball he cannot reach).
@@ -1166,7 +1447,7 @@ export class MatchScene extends Phaser.Scene {
   private slapFx(a: string, b: string): void {
     const pa = project(this.pos[a].x, this.pos[a].z);
     const pb = project(this.pos[b].x, this.pos[b].z);
-    const h = ((pa.scale + pb.scale) / 2) * VISUAL_HEIGHT_M;
+    const h = ((pa.scale + pb.scale) / 2) * PLAYER_HEIGHT_M;
     const x = (pa.x + pb.x) / 2;
     const y = (pa.y + pb.y) / 2 - h * 1.08;
     const star = this.add.star(x, y, 6, h * 0.05, h * 0.12, 0xffffff, 0.95).setDepth(9000);
@@ -1176,7 +1457,7 @@ export class MatchScene extends Phaser.Scene {
   /** Small gold and white stars bursting above a player's raised racket. */
   private saluteFx(id: string): void {
     const pt = project(this.pos[id].x, this.pos[id].z);
-    const h = pt.scale * VISUAL_HEIGHT_M;
+    const h = pt.scale * PLAYER_HEIGHT_M;
     const x = pt.x;
     const y = pt.y - h * 1.35;
     for (let i = 0; i < 10; i++) {
@@ -1188,15 +1469,90 @@ export class MatchScene extends Phaser.Scene {
 
   /** A game or the match won: the winners raise their rackets (both arms and a few bounces for the match), the losers hang their heads. */
   private celebrate(winner: SideIndex, match: boolean): void {
+    if (match && winner === HUMAN_SIDE) {
+      // (the closing scene says it too: here only when there is time for both, or no scene)
+      if (this.celeClip || getSave().settings.cutscenes === 'off') this.time.delayedCall(420, () => this.announce('MATCH WON!', '#ffe066', undefined, 36));
+      this.confetti();
+    }
     for (const p of TEAMS[winner]) {
+      // the celebration he chose in the locker room
+      if (p.id === this.heroId && this.celeClip) {
+        this.startCele(this.celeClip);
+        continue;
+      }
       // the hero's title reward: the Sky Salute with a burst of stars over his racket
-      const salute = p.id === TEAMS[HUMAN_SIDE][HUMAN_IDX].id && getSave().profile.honours.salute;
+      const salute = p.id === this.heroId && this.salute;
       this.react(p.id, salute ? skySaluteSteps() : celebrateSteps(match));
       if (salute) this.time.delayedCall(520, () => this.saluteFx(p.id));
       this.jump(p.id, salute ? 20 : match ? 14 : 8, salute ? 420 : match ? 320 : 260);
       if (match) this.time.delayedCall(420, () => this.jump(p.id, 12, 300));
     }
     if (match) for (const p of TEAMS[other(winner)]) this.react(p.id, disappointSteps());
+  }
+
+  private tryOn: TryOn | null = null;
+  private celeClip: CeleClip | null = null;
+  private salute = false;
+  /** The celebration that is playing, what comes after it, and how far the camera has gone to him (0..1). */
+  private cele: { motion: Motion; next: (() => void) | null; since: number; tapped: boolean } | null = null;
+  private celeK = 0;
+
+  /** He turns to the stands and plays it out, the camera goes to him. A touch ends it. */
+  private startCele(clip: CeleClip): void {
+    const id = this.heroId;
+    const v = this.views[id];
+    const motion = new Motion(v.player.appearance.gender === 'female');
+    motion.play(CLIPS[clip]);
+    this.cele = { motion, next: null, since: 0, tapped: false };
+    this.setActive(null);
+    // the ball has done its part: it must not lie or hang in front of him
+    this.stopCoast();
+    this.trail = [];
+    this.ribbon.clear();
+    for (const o of [this.ball, this.ballGlow, this.ballShadow]) o.setVisible(false);
+    const keys = CLIPS[clip].keys;
+    // first in turn to be drawn, and no other reaction while it lasts
+    v.busyUntil = this.time.now + keys[keys.length - 1][0] * 1000 + 400;
+    this.setFacing(id, 'front');
+    if (!this.calm) this.closeUpPicture(id);
+    rhythm([[0, 'medium'], [90, 'light']]);
+  }
+
+  /** `next` when the celebration is over; without one after `ms`. */
+  private afterCele(ms: number, next: () => void): void {
+    if (this.cele) this.cele.next = next;
+    else this.time.delayedCall(ms, next);
+  }
+
+  private stepCele(delta: number): void {
+    const c = this.cele;
+    this.celeK += ((c && !this.calm ? 1 : 0) - this.celeK) * (1 - Math.exp(-delta * (c ? 0.0045 : 0.008)));
+    if (!c) return;
+    c.motion.update(delta / 1000);
+    c.since += delta;
+    if ((c.motion.clipTime >= 0 && !c.tapped) || !c.next) return;
+    const next = c.next;
+    c.next = null;
+    // after the match he stays as he is until the next screen
+    if (!this.over) {
+      const v = this.views[this.heroId];
+      this.cele = null;
+      this.closeUpPicture(null);
+      v.busyUntil = 0;
+      v.rig.to(this.time.now, POSES.ready, 1);
+      this.setFacing(this.heroId, this.defaultFacing(this.heroId));
+    }
+    next();
+  }
+
+  private confetti(): void {
+    if (this.calm) return;
+    const col = [0xffc21f, 0xd93f00, 0x27a7b8, 0xffffff, 0xff7a3d];
+    for (let i = 0; i < 40; i++) {
+      const c = this.add.rectangle((i * 97) % 380 - 10, -14 - ((i * 53) % 120), 7, 4.5, col[i % 5]).setDepth(9000).setAngle(i * 40);
+      this.tweens.add({ targets: c, y: this.L.h + 20, x: c.x + ((i % 7) - 3) * 14, angle: c.angle + 700, duration: 2300 + ((i * 131) % 1500), ease: 'Sine.easeIn', onComplete: () => { this.tweens.killTweensOf(c); c.destroy(); } });
+      this.tweens.add({ targets: c, scaleY: 0.2, duration: 210 + (i % 5) * 40, yoyo: true, repeat: -1 });
+    }
   }
 
   /**
@@ -1243,6 +1599,7 @@ export class MatchScene extends Phaser.Scene {
     const v = this.views[id];
     if (pose === 'ready' && this.time.now < v.reactUntil) return;
     v.pose = pose;
+    if (pose !== 'ready') v.turn = null;
     const prep = pose.endsWith('Prep');
     let spec = prep ? loadPose(pose, this.hitHeight[id]) : pose.endsWith('Hit') ? forHeight(POSES[pose], this.hitHeight[id]) : pose === 'ready' ? tiredReady(this.tiredness(id)) : POSES[pose];
     const lunge = pose === 'ready' ? null : this.lungeOf(id);
@@ -1250,31 +1607,22 @@ export class MatchScene extends Phaser.Scene {
     v.rig.to(this.time.now, spec, lunge ? 200 : prep ? 220 : 150, lunge ? easeOut : inOut);
   }
 
-  /** Shows the run cycle at `frame` (fractional: the in-betweens); seen from the side in profile, else running towards or away. */
-  private setRunFrame(id: string, frame: number): void {
-    const v = this.views[id];
-    v.rig.drive(runFrame(frame, toonViewOf(v.facing, v.side) === 'side'));
-  }
-
-  /** Where a player who watches the ball turns his head: -1, 0 or 1 in screen terms (the ball is clearly to his left or right, or ahead). */
-  private lookToward(id: string): number {
-    const dx = this.ballFloor.x - this.pos[id].x;
-    return Math.abs(dx) < 1.3 ? 0 : dx > 0 ? 1 : -1;
-  }
-
-  /** Shows the side-step shuffle at `frame` (fractional); the player keeps his face to the court and his eyes on the ball. */
-  private setShuffleFrame(id: string, frame: number, screenDir: number): void {
-    const v = this.views[id];
-    const flip = toonViewOf(v.facing, v.side) === 'front' ? -1 : 1;
-    v.rig.drive(shuffleFrame(frame, flip * screenDir, flip * this.lookToward(id)));
-  }
-
   update(time: number, delta: number): void {
-    this.stepBodies(time / 1000, delta / 1000);
-    this.stepRigs(this.time.now, delta);
-    this.stepCamera(delta);
+    this.stepStandStill(delta);
+    this.stepCele(delta);
+    this.stepCheer(delta);
+    if (!this.replay.playing) this.prepareCheer(delta);
+    if (this.replay.playing) this.replay.step(delta);
+    if (!this.replay.playing) {
+      this.stepBodies(time / 1000, delta / 1000);
+      this.stepRigs(this.time.now, delta);
+      this.stepCamera(delta);
+      if (!this.practice && !this.over) this.remember();
+    }
+    if (!this.practice) this.mood.step(delta, { big: this.big !== null && !this.over, ring: this.ringOpen, hits: this.pointLive ? this.point.hits : 0, replay: this.replay.playing });
+    this.stepTrail(delta);
     this.nearWall.step(delta, TEAMS[0].map((p) => this.pos[p.id]).filter(Boolean), this.ball.visible ? this.ballFloor.z : null);
-    this.placeLabels();
+    if (!this.replay.playing) this.placeLabels();
     this.placeCommentary();
     // the two cameras: the court moves, the screen (scoreboard, dock, banners) does not
     for (const o of this.children.list as Array<Phaser.GameObjects.GameObject & { depth: number }>) o.cameraFilter = o.depth >= UI_DEPTH ? this.cameras.main.id : this.ui.id;
@@ -1311,20 +1659,30 @@ export class MatchScene extends Phaser.Scene {
 
   private setFacing(id: string, facing: Facing): void {
     const v = this.views[id];
-    if (v.facing === facing) return;
+    if (v.facing === facing && v.turn === null) return;
     v.facing = facing;
+    v.turn = null;
     this.showSprite(id);
   }
 
-  /** A runner looks where he runs: sideways in profile, otherwise towards or away from the camera. */
-  private runFacing(dx: number, dz: number): Facing {
-    if (Math.abs(dx) >= Math.abs(dz) * 1.1) return dx > 0 ? 'right' : 'left';
-    return dz > 0 ? 'front' : 'back';
+  /** Everybody has his eyes on the ball, whatever else he does (running, waiting, in a stroke); not while he is glad or sad after a point. */
+  private gazeOf(id: string): Gaze | null {
+    const v = this.views[id];
+    // (the players are drawn once before there is a ball; on a restart the old one is gone)
+    if (this.over || !this.ball?.scene || !this.ball.visible || !v || !this.pos[id] || this.time.now < v.reactUntil) return null;
+    const p = this.pos[id];
+    return gazeAt(this.ballFloor.x - p.x, this.ballFloor.z - p.z, this.drawnH - v.lift / Math.max(1, project(p.x, p.z).scale));
+  }
+
+  /** How far a player is turned in the picture (see running.ts): his own angle while he runs or waits, else the net, the camera or a side. */
+  private wantYaw(v: PlayerView): number {
+    return v.turn ?? yawOf(toonViewOf(v.facing, v.side), v.facing === 'left');
   }
 
   /** The stroke: contact pose, follow-through, then back to ready. Overhead shots are played with a jump. */
   private swing(id: string, shot: ShotDef | null, aimDx = 0): void {
     const v = this.views[id];
+    v.turn = null;
     const bid = shot === null ? null : baseId(shot);
     const smashing = bid === null || bid.startsWith('smash_') || bid === 'rulo';
     const grounded = bid === 'bandeja' || bid === 'vibora';
@@ -1337,7 +1695,6 @@ export class MatchScene extends Phaser.Scene {
     const stance: Stance = smashing ? 'smash' : grounded ? 'ov' : shot?.downward === true ? (prep === 'smash' ? 'ov' : side === 'bh' ? 'bhv' : 'fhv') : prep === undefined || prep === 'smash' || prep === 'ov' ? 'fh' : side;
     v.busyUntil = this.time.now + 520;
     kickBody(v.body, stance === 'smash' ? 0.6 : 1);
-    v.trail = [];
     const lunge = this.lungeOf(id);
     const legs = lunge && stance !== 'smash' ? lungePose(POSES.ready, lunge.dir, lunge.reach) : null;
     delete this.lunge[id];
@@ -1393,9 +1750,9 @@ export class MatchScene extends Phaser.Scene {
     const running = new Set(ids.filter((id) => Math.hypot(targets[id].x - starts[id].x, targets[id].z - starts[id].z) > 0.35));
     for (const id of running) {
       if (this.time.now >= this.views[id].busyUntil) {
-        // Only a player running for the ball turns to run (sideways in profile); everybody else (a partner covering, a pair
-        // going back to its place, a player returning after a shot) shuffles with the face to the court and never turns his back on the ball.
-        this.setFacing(id, chasers.includes(id) ? this.runFacing(targets[id].x - starts[id].x, targets[id].z - starts[id].z) : this.defaultFacing(id));
+        // Who runs for the ball turns to where he runs; everybody else (a partner covering, a pair going back to its place, a player
+        // returning after a shot) keeps the ball in sight. The angle follows in every frame below (running.ts).
+        this.setFacing(id, this.defaultFacing(id));
       }
     }
     for (const id of running) if (chasers.includes(id)) kickBody(this.views[id].body, -0.9);
@@ -1412,8 +1769,10 @@ export class MatchScene extends Phaser.Scene {
           if (running.has(id) && t < 0.97 && this.time.now >= v.busyUntil) {
             const mx = targets[id].x - starts[id].x;
             const mz = targets[id].z - starts[id].z;
-            if (!chasers.includes(id) && Math.abs(mx) >= Math.abs(mz)) this.setShuffleFrame(id, (v.body.stride / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, mx > 0 ? 1 : -1);
-            else this.setRunFrame(id, (v.body.stride / RUN_CYCLE_M) * RUN_FRAMES);
+            const ballX = this.ballFloor.x - this.pos[id].x;
+            const ballZ = this.ballFloor.z - this.pos[id].z;
+            v.turn = runYaw({ side: v.side, dx: mx, dz: mz, t, chasing: chasers.includes(id), hits: endPose[id] !== undefined, ballX, ballZ, now: v.painter.yaw });
+            v.rig.drive(runPose(v.painter.yaw, yawTo(mx, mz), v.body.stride));
             v.lift = 0;
           }
           this.placeView(id);
@@ -1566,7 +1925,21 @@ export class MatchScene extends Phaser.Scene {
     const slack = (this.L.h / 2) * (1 - 1 / z);
     if (!hold) c.y = ease(c.y, 0.4 * Math.max(-1, Math.min(1, (p.y - (cameraView().y0 + cameraView().y1) / 2) / 190)) * slack, 0.0045);
     c.y = Math.max(-slack, Math.min(slack, c.y));
-    this.cameras.main.setZoom(HD_SCALE * z).centerOn(WIDTH / 2 + c.pan, this.L.h / 2 + c.y);
+    const x = WIDTH / 2 + c.pan;
+    const y = this.L.h / 2 + c.y;
+    if (this.celeK < 0.004) {
+      this.cameras.main.setZoom(HD_SCALE * z).centerOn(x, y);
+      return;
+    }
+    // to the hero who celebrates, never past the edge of the arena
+    const k = this.celeK * this.celeK * (3 - 2 * this.celeK);
+    const at = project(this.pos[this.heroId].x, this.pos[this.heroId].z);
+    const near = z + (2.9 - z) * k;
+    const halfW = WIDTH / 2 / near;
+    const halfH = this.L.h / 2 / near;
+    const cx = Math.max(halfW - ARENA_MARGIN, Math.min(WIDTH + ARENA_MARGIN - halfW, x + (at.x - x) * k));
+    const cy = Math.max(halfH, Math.min(this.L.h - halfH, y + (at.y - at.scale * PLAYER_HEIGHT_M * 0.62 - y) * k));
+    this.cameras.main.setZoom(HD_SCALE * near).centerOn(cx, cy);
   }
 
   // ---------- menu ----------
@@ -1574,7 +1947,9 @@ export class MatchScene extends Phaser.Scene {
   private clearMenu(): void {
     for (const o of this.menu) o.destroy();
     this.menu = [];
+    this.heat?.rt.setVisible(false);
     this.aiming = false;
+    this.hurried = false;
     this.moveDock(false);
   }
 
@@ -1628,13 +2003,11 @@ export class MatchScene extends Phaser.Scene {
       const quietOne = item.label === 'BACK' || item.label === 'EXIT' || item.label === 'CHANGE' || item.label === 'DONE';
       const edge = TONE_EDGE[quietOne ? 'normal' : item.tone];
       const marked = !quietOne && item.tone !== 'normal';
-      const paint = (hover: boolean, pressed: boolean) => (g: Phaser.GameObjects.Graphics): void => {
-        g.clear().fillStyle(quietOne ? INK : item.tone === 'special' ? KEY_SPECIAL : KEY, 1).fillRoundedRect(0, pressed ? 1.5 : 0, w, h, 10);
-        if (pressed) g.fillStyle(0xffffff, 0.14).fillRoundedRect(0, 1.5, w, h, 10);
-        if (!quietOne) g.fillStyle(edge, 1).fillRoundedRect(3, 8, 4, h - 16, 2);
-        g.lineStyle(1.5, marked ? edge : 0xffffff, hover ? 0.9 : marked ? 0.75 : 0.22).strokeRoundedRect(0.75, 0.75, w - 1.5, h - 1.5, 10);
-      };
-      const baked = bakedShape(this, x - w / 2, y - h / 2, w, h, paint(false, false));
+      const face = (hover: boolean, pressed: boolean): string => keyFace(this, w, h, {
+        fill: quietOne ? INK : item.tone === 'special' ? KEY_SPECIAL : KEY, stripe: quietOne ? null : edge,
+        line: marked ? edge : 0xffffff, lineAlpha: hover ? 0.9 : marked ? 0.75 : 0.22, pressed,
+      });
+      const key = this.add.image(x - w / 2, y - h / 2, face(false, false)).setOrigin(0, 0).setScale(1 / HD_SCALE).setDepth(9100);
       const bg = this.add.zone(x, y, w, h).setDepth(9101);
       // "Name\n[cost] RISKY": the cost becomes dots under the name
       const m = /^([\s\S]*?)\s*(?:\nSPECIAL )?\s*\[(\d+)\](.*)$/.exec(item.label);
@@ -1649,7 +2022,7 @@ export class MatchScene extends Phaser.Scene {
         .setLineSpacing(-3)
         .setDepth(9102);
       text.setScale(Math.min(1, (w - 20) / text.width, (h - (cost > 0 || risky ? 13 : 4)) / text.height));
-      this.menu.push(baked.rt.setDepth(9100), bg, text);
+      this.menu.push(key, bg, text);
       if (cost > 0 || risky) {
         const g = this.add.graphics().setDepth(9102);
         const yy = y + h / 2 - 9;
@@ -1662,11 +2035,11 @@ export class MatchScene extends Phaser.Scene {
       }
       if (item.disabled) return;
       bg.setInteractive({ useHandCursor: true });
-      bg.on('pointerover', () => baked.repaint(paint(true, false)));
-      bg.on('pointerout', () => baked.repaint(paint(false, false)));
+      bg.on('pointerover', () => key.setTexture(face(true, false)));
+      bg.on('pointerout', () => key.setTexture(face(false, false)));
       bg.on('pointerdown', () => {
         if (this.busy) return;
-        baked.repaint(paint(false, true));
+        key.setTexture(face(false, true));
         this.busy = true;
         sfx('select');
         this.clearMenu();
@@ -1740,7 +2113,7 @@ export class MatchScene extends Phaser.Scene {
         this.stopCoast();
         const holder = TEAMS[st.holder][st.hitterIdx];
         this.ballH = attack ? ARRIVAL_HEIGHT[this.pr.ball] : HIT_HEIGHT_M;
-        this.setBall(this.pos[holder.id].x, this.pos[holder.id].z, this.ballH, false);
+        this.ballToHand(holder.id);
         this.showPracticeButtons();
       };
       place();
@@ -1781,7 +2154,7 @@ export class MatchScene extends Phaser.Scene {
         this.stopCoast();
         const hero = TEAMS[HUMAN_SIDE][HUMAN_IDX];
         this.ballH = ARRIVAL_HEIGHT[st.ball.height];
-        this.setBall(this.pos[hero.id].x, this.pos[hero.id].z, this.ballH, false);
+        this.ballToHand(hero.id);
         this.setActive(hero.id);
         this.showCourtShots();
       };
@@ -1800,7 +2173,7 @@ export class MatchScene extends Phaser.Scene {
         this.practiceMenu();
       },
     }));
-    items.push({ label: 'EXIT', tone: 'tired', onPick: () => this.scene.start('TitleScene') });
+    items.push({ label: 'EXIT', tone: 'tired', onPick: () => this.leavePractice() });
     this.showButtons('practice court', items);
   }
 
@@ -1873,7 +2246,7 @@ export class MatchScene extends Phaser.Scene {
       const items: ButtonSpec[] = shotsOfKind('serve').map((sh) => ({ label: sh.name, tone: 'normal' as Tone, onPick: () => this.chooseReceive(sh) }));
       items.push(
         { label: 'CHANGE', tone: 'normal', onPick: () => { this.court.sit = null; this.practiceMenu(); } },
-        { label: 'EXIT', tone: 'tired', onPick: () => this.scene.start('TitleScene') },
+        { label: 'EXIT', tone: 'tired', onPick: () => this.leavePractice() },
       );
       this.showButtons('practice court', items);
     });
@@ -1899,7 +2272,7 @@ export class MatchScene extends Phaser.Scene {
         this.stopCoast();
         const hitter = TEAMS[1][hitterIdx];
         this.ballH = ARRIVAL_HEIGHT.high;
-        this.setBall(this.pos[hitter.id].x, this.pos[hitter.id].z, this.ballH, false);
+        this.ballToHand(hitter.id);
         // Only a ball he can really get to: if the runner could not reach this one, the opponents smash another one.
         const seed = Math.floor(Math.random() * 1e9);
         const f = this.buildStepFlight(r.step, seed, this.ballH).flight;
@@ -1949,7 +2322,7 @@ export class MatchScene extends Phaser.Scene {
     items.push(
       { label: `MORE\n${page + 1}/${pages}`, tone: 'good', onPick: () => { this.pr.page++; this.showPracticeButtons(); } },
       { label: 'SETUP', tone: 'good', onPick: () => this.showPracticeSetup() },
-      { label: 'EXIT', tone: 'tired', onPick: () => this.scene.start('TitleScene') },
+      { label: 'EXIT', tone: 'tired', onPick: () => this.leavePractice() },
     );
     if (attack) {
       this.say('FREE PRACTICE, attacking: the shots you can play with this ball (change it in SETUP).');
@@ -2033,7 +2406,7 @@ export class MatchScene extends Phaser.Scene {
         this.point = st;
         const hitter = TEAMS[1][hitterIdx];
         this.ballH = HIT_HEIGHT_M;
-        this.setBall(this.pos[hitter.id].x, this.pos[hitter.id].z, this.ballH, false);
+        this.ballToHand(hitter.id);
         this.playStep(r.step, r.state);
         return;
       }
@@ -2076,6 +2449,9 @@ export class MatchScene extends Phaser.Scene {
   // ---------- flow: serve -> return -> rally ----------
 
   private beginPoint(): void {
+    // the hall falls silent before anybody serves
+    crowdHush();
+    this.mood.settle();
     // Star Point: the receiving pair chooses who receives, which also decides the side the serve comes from.
     if (!isStarPoint(this.matchScore)) {
       this.startServe();
@@ -2105,6 +2481,9 @@ export class MatchScene extends Phaser.Scene {
 
   /** Sets up one point: players walk to their serving positions, then the server's turn starts. */
   private startServe(receiverChoice?: number): void {
+    this.pointLive = false;
+    this.cheerFor = null;
+    this.startBigPoint();
     const pointsPlayed = pointsInGame(this.matchScore);
     const idx = this.serverIdx[this.server];
     this.point = startPoint(this.guts, this.server, idx, pointsPlayed, receiverChoice);
@@ -2297,6 +2676,7 @@ export class MatchScene extends Phaser.Scene {
           { label: 'AFTER BOUNCE\nfast, clean', tone: 'normal', onPick: () => choose('bounce') },
           { label: 'WAIT FOR THE GLASS\nmore time', tone: 'normal', onPick: () => choose('wall') },
         ]);
+        this.hurried = true;
         const title = this.add
           .text(14, this.row2Y, `${kmh} km/h`, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '20px', color: kmh >= 95 ? '#ffb36a' : '#ffe066' })
           .setOrigin(0, 0.5)
@@ -2576,8 +2956,9 @@ export class MatchScene extends Phaser.Scene {
   /**
    * Draws a heat map of the opponents' half while the direction menu is open: every spot is coloured by how much of their defence
    * the opponents keep against a ball that comes down there (green = a gap, yellow = stretched, red = right at them), with a marker
-   * where each direction lands. It is painted once into a texture and removed with the menu.
+   * where each direction lands. It is painted into a texture for every shot and hidden with the menu.
    */
+  private heat: (BakedShape & { high: number }) | null = null;
   private drawReach(shot: ShotDef, aim: Record<Direction, { x: number; z: number; factor: number }>, markers = true, only: readonly Direction[] = DIRECTION_ORDER): void {
     const defenders: [PlayerDef, PlayerDef] = [TEAMS[1][0], TEAMS[1][1]];
     const formation = this.point.formation[1];
@@ -2590,7 +2971,7 @@ export class MatchScene extends Phaser.Scene {
     };
     const at = this.reachPositions();
     const step = 0.34;
-    const heat = bakedShape(this, 0, 0, WIDTH, Math.ceil(project(0, NET_Z).y) + 8, (g) => {
+    const paint = (g: Phaser.GameObjects.Graphics): void => {
       for (let x = -5; x < 5 - 1e-6; x += step) {
         for (let d = 0.2; d < 9.8; d += step) {
           const f = reachAgainst(defenders, 1, formation, shot, x + step / 2, d + step / 2, at);
@@ -2601,9 +2982,15 @@ export class MatchScene extends Phaser.Scene {
           g.fillPoints(q.map((p) => new Phaser.Math.Vector2(p.x, p.y)).concat(), true);
         }
       }
-    }, 0);
-    heat.rt.setDepth(2).setAlpha(0.42);
-    this.menu.push(heat.rt);
+    };
+    // one picture for the whole match, painted again for every shot
+    const high = Math.ceil(project(0, NET_Z).y) + 8;
+    if (this.heat?.high !== high) {
+      this.heat?.rt.destroy();
+      this.heat = { ...bakedShape(this, 0, 0, WIDTH, high, paint, 0), high };
+      this.heat.rt.setDepth(2).setAlpha(0.42);
+    } else this.heat.repaint(paint);
+    this.heat.rt.setVisible(true);
     if (!markers) return;
     const g = this.add.graphics().setDepth(3);
     for (const d of only) {
@@ -2695,6 +3082,7 @@ export class MatchScene extends Phaser.Scene {
   private specialCutIn(player: PlayerDef, shot: ShotDef, done: () => void): void {
     this.clearBanner();
     this.cutIn = true;
+    this.closeUp = player.id;
     const v = this.views[player.id];
     // he winds up for it (the cut-in shows his live picture): the racket over the head for an overhead, back for a drop shot
     const overhead = ['smash_x4', 'smash_x3', 'vibora', 'bandeja'].includes(baseId(shot));
@@ -2723,7 +3111,7 @@ export class MatchScene extends Phaser.Scene {
     }
     lines.setAlpha(0);
     // the player, big, in the pose he is in (his own picture updates live)
-    const fig = this.add.image(96, y0 + h - 6, v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803).setFlipX(v.sprite.flipX);
+    const fig = this.add.image(96, y0 + h - 6, v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803);
     fig.setScale((h * 1.05) / Math.max(1, fig.height));
     fig.x = -120;
     objs.push(fig);
@@ -2770,6 +3158,7 @@ export class MatchScene extends Phaser.Scene {
         onComplete: () => {
           for (const o of objs) o.destroy();
           this.cutIn = false;
+          this.closeUp = null;
           done();
         },
       });
@@ -2811,6 +3200,7 @@ export class MatchScene extends Phaser.Scene {
     this.quiet++;
     this.hint = hint;
     const tap = this.add.zone(0, 0, WIDTH, this.L.h).setOrigin(0, 0).setDepth(9995).setInteractive();
+    this.ringOpen = true;
     const t0 = this.time.now;
     this.ringDueAt = t0 + due;
     this.ball.setVisible(true);
@@ -2818,6 +3208,7 @@ export class MatchScene extends Phaser.Scene {
     const finish = (offMs: number | null): void => {
       if (finished) return;
       finished = true;
+      this.ringOpen = false;
       this.quiet--;
       this.hint = null;
       tick.remove();
@@ -2829,6 +3220,7 @@ export class MatchScene extends Phaser.Scene {
       const q1 = pathAt ? pathAt(ms1) : { x: at.x, z: at.z, h: ballAt(ms1) };
       this.ballH = Math.max(0.3, q1.h);
       this.setBall(q1.x, q1.z, this.ballH, false);
+      this.perfect = q >= 0.95;
       const grade = q >= 0.95 ? 'PERFECT!' : q >= 0.6 ? 'GOOD' : q > 0 ? 'LATE' : 'MISTIMED';
       const t = this.add
         .text(WIDTH / 2, this.L.bottom - 58, grade, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: q >= 0.95 ? '26px' : '20px', color: q >= 0.95 ? '#4ade80' : q >= 0.6 ? '#ffe066' : '#ff9a6a' })
@@ -2902,6 +3294,10 @@ export class MatchScene extends Phaser.Scene {
     const attacker = TEAMS[step.side][step.attackerIdx];
     const defender = TEAMS[other(step.side)][step.defenderIdx];
     this.stopCoast();
+    this.lastStep = step;
+    this.heroBall = step.side === HUMAN_SIDE && step.attackerIdx === HUMAN_IDX;
+    this.trailPainter.clear();
+    this.pointLive = true;
     this.servePan = null;   // the ball is on its way: the camera goes with it
     this.guts = { ...next.guts };
     this.refreshGuts();
@@ -3054,16 +3450,21 @@ export class MatchScene extends Phaser.Scene {
       const d = this.pos[defender.id];
       targets[defender.id] = { x: clampX(d.x + 0.4 * (flight.hit.x - d.x)), z: clampZ(d.z + 0.3 * (flight.hit.z - d.z)) };
     }
-    // A Por Tres that bounced in his half and left over the side wall: the ball hangs in the air at the wall while the runner decides
-    // (the whole match waits), so everything of this ball stops there (see `runOutPhase`).
+    // A Por Tres that bounced in his half and left over the side wall: when somebody goes after it, it flies one long arc down to his racket
+    // (`runOutArc`), and what happens from the wall on is `runOutPhase`.
     const runner = TEAMS[other(step.side)][step.defenderIdx];
     const offer = this.runOutOffer(step, next, flight, from, duration);
-    const coast = offer.coast;
-    const plan = offer.plan;
-    let exit = plan ? offer.exit : undefined;
+    // the CPU (and your partner) goes for it most of the time when he has the legs and the guts; decided now, so that nobody waits for it
+    const goes = this.isHuman(other(step.side), step.defenderIdx) || Math.random() < 0.4 + 0.08 * runner.stats.speed;
+    const plan = goes ? offer.plan : null;
+    const exit = plan ? offer.exit : undefined;
     if (plan && offer.reach) targets[runner.id] = offer.reach;
     const hangU = exit && flight.duration > 0 && from < 1 ? Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) : 1;
     const remain = duration * (hangU - from);
+    const wallMs = duration * hangU;
+    const arc = plan && exit
+      ? runOutArc({ path: flight.path, flightMs: duration, from: Math.max(0, ...flight.events.filter((e) => e.kind !== 'out' && e.t < exit.t).map((e) => e.t)), contact: { ...plan.contact, h: plan.h }, hitMs: wallMs + plan.hitMs, maxX: RUN_OUT_MAX_X })
+      : null;
     this.movePlayers(targets, remain, undefined, endPose, endFacing);
     // Hit-stop: the ball stays on the racket for a moment at contact (not on a serve), so the contact reads.
     const hold = from !== 0 ? 0 : step.kind === 'serve' ? lead : Math.max(HIT_STOP + 60, lead + 70);
@@ -3087,7 +3488,7 @@ export class MatchScene extends Phaser.Scene {
 
     // What the ball touches right after the end of the flight comes too soon to start its sound early from there, so it is scheduled now.
     const isOver = ['winner', 'ace', 'error', 'double-fault', 'fault'].includes(step.outcome);
-    // (not when the ball hangs at the wall first: the runner decides how long that takes)
+    // (not when somebody runs after it)
     const soonMs = isOver && !exit && hangU >= 1 ? audioLeadMs() : 0;
     if (soonMs > 0) {
       const c = buildCoast(flight, step.shot.flight.spin);
@@ -3107,37 +3508,19 @@ export class MatchScene extends Phaser.Scene {
       if (coast.end && !step.reboundBack && (step.outcome === 'winner' || step.outcome === 'ace')) this.chaseBall(defender.id, other(step.side), coast.end, coast.ms);
       this.afterStep(step, next, headline, coast.ms);
     };
-    /** The rest of the flight after the hang (the runner did not go, or did not get there), then the end as usual. */
-    const resume = (): void => {
-      if (hangU >= 1) {
-        settle();
-        return;
-      }
-      const rest = Math.max(200, duration * (1 - hangU));
-      this.tweens.addCounter({
-        from: hangU,
-        to: 1,
-        duration: rest,
-        onUpdate: (tween: Phaser.Tweens.Tween) => {
-          const p = ballPoint(flight.path, tween.getValue() ?? 0);
-          this.setBall(p.x, p.z, p.h);
-        },
-        onComplete: settle,
-      });
-    };
-
     this.tweens.addCounter({
       from,
       to: hangU,
       delay: hold,
       duration: remain,
       onUpdate: (tween: Phaser.Tweens.Tween) => {
-        const p = ballPoint(flight.path, tween.getValue() ?? 0);
+        const u = tween.getValue() ?? 0;
+        const p = arc ? arc.at(u * duration) : ballPoint(flight.path, u);
         this.setBall(p.x, p.z, p.h);
       },
       onComplete: () => {
-        if (exit) {
-          this.runOutPhase(step, next, headline, exit, coast!, plan!, resume);
+        if (arc && plan) {
+          this.runOutPhase(step, next, headline, arc, plan, wallMs);
           return;
         }
         settle();
@@ -3215,7 +3598,7 @@ export class MatchScene extends Phaser.Scene {
 
   /**
    * Is a RUN OUT offered for this step (a Por Tres that bounced in the court and left over the side wall, a runner with enough guts, a ball
-   * he can still reach)? The runner sets off for the door while the ball is still in the air, so he is by the door when it hangs. Also used
+   * he can still reach)? The runner sets off for the door while the ball is still in the air, so he is by the door when it goes over the wall. Also used
    * by the practice to pick only balls that can be played.
    */
   private runOutOffer(step: Step, next: PointState, flight: Flight, from: number, duration: number): { exit?: FlightEvent; coast?: Coast; plan: RunOutPlan | null; reach?: CourtPos } {
@@ -3257,36 +3640,63 @@ export class MatchScene extends Phaser.Scene {
 
   /**
    * Out-of-court play after a Por Tres (FIP rules, `canRunOut`): the defender may run out through the opening by the net after the
-   * ball and play it back. The ball HANGS in the air at the wall and the match waits; yours: a RUN OUT! button (it costs guts), the
-   * CPU decides by itself. Then the ball carries on, a long way, while the runner runs at his ordinary pace to meet it, and you choose
-   * how to play it: a LOB over the wall or, where the angles allow it (`doorShot`), flat and low through the door. The timing ring
-   * closes as the ball comes down on the racket. Made (`runOutReturn`): the rally goes on, but a ball from outside is very hard to keep
-   * in play. Not made (or not tried): the point ends as a winner (`resume`: the rest of the flight, then `afterStep`).
+   * ball and play it back. The ball never stops: it flies its one arc (`arc`, `wallMs`: where it is when this begins). The CPU has decided
+   * already and runs; for you the ball glides on in slow motion while you choose: a RUN OUT! button (it costs guts), then a LOB over
+   * the wall or, where the angles allow it (`doorShot`), flat and low through the door. The timing ring closes as the ball comes down on
+   * the racket. Made (`runOutReturn`): the rally goes on, but a ball from outside is very hard to keep in play. Not made (or not
+   * tried): the ball comes down outside, bounces and rolls, and the point ends as a winner.
    */
-  private runOutPhase(step: Step, next: PointState, headline: string, exit: FlightEvent, coast: Coast, plan: RunOutPlan, resume: () => void): void {
+  private runOutPhase(step: Step, next: PointState, headline: string, arc: RunOutArc, plan: RunOutPlan, wallMs: number): void {
     const runSide = other(step.side);
     const runner = TEAMS[runSide][step.defenderIdx];
     const id = runner.id;
     const human = this.isHuman(runSide, step.defenderIdx);
-    if (human && showTip(this, 'runout', () => this.runOutPhase(step, next, headline, exit, coast, plan, resume))) return;
-    const sgn = Math.sign(exit.x) || 1;
+    if (human && showTip(this, 'runout', () => this.runOutPhase(step, next, headline, arc, plan, wallMs))) return;
     this.powerStyle = null;
-    this.trail = [];
-    this.drawTrail();
-    const p0 = coast.path[0];
-    this.setBall(p0.x, p0.z, p0.h, false);
-    const hangX = p0.x;
-    const hangZ = p0.z;
-    const hangH = (this.ballH = p0.h);
-    // where he meets the ball (the ball's own path, see `runOutPlan`) and the door by the net on that side, in his half
+    // where he meets the ball (see `runOutPlan`) and the door by the net on that side, in his half
     const contact: CourtPos = plan.contact;
+    const sgn = Math.sign(contact.x) || 1;
     const spot: CourtPos = { x: contact.x + sgn * 0.45, z: contact.z + (runSide === 0 ? 0.4 : -0.4) };
     const door = doorShot(runSide, contact);
     const gate: CourtPos = { x: sgn * 4.95, z: door.gate.z };
-    // (the screen ends a little way outside the wall: the ball is kept inside it)
-    const posAt = (ms: number): { x: number; z: number; h: number } => {
-      const p = ballPoint(coast.path, Math.max(0, Math.min(1, ms / plan.stretch / (coast.duration * TIME_SCALE * 1000))));
-      return { ...p, x: Math.sign(p.x) * Math.min(Math.abs(p.x), RUN_OUT_MAX_X) };
+    /** Where the ball is on its arc (ms), and how fast its time runs (1: as the rest of the match). */
+    let at = wallMs;
+    let pace = 1;
+    const show = (ms: number): void => {
+      const p = arc.at(ms);
+      this.setBall(p.x, p.z, p.h);
+      this.ballH = p.h;
+    };
+    /** Nobody plays it: down it comes, bounces and rolls; the point is over as it touches the ground. `over`: the end is on its way already. */
+    const fall = (over = false): void => {
+      const a0 = at;
+      const v0 = pace;
+      const far = arc.endMs - a0;
+      const long = far * (1 + 0.25 * (1 - v0));
+      const where = (ms: number): number => glide(a0, arc.endMs, (v0 * long) / far, long / far, Math.min(1, ms / long));
+      const left = arc.bounces.slice();
+      const ground = left[0]?.ms ?? arc.hitMs;
+      this.coastRunning = true;
+      this.coastTween = this.tweens.addCounter({
+        from: 0,
+        to: long,
+        duration: long,
+        onUpdate: (tw) => {
+          const ms = where(tw.getValue() ?? 0);
+          show(ms);
+          while (left.length > 0 && left[0].ms <= ms + audioLeadMs()) {
+            const b = left.shift()!;
+            if (this.lastHit.down === 0) this.lastHit.down = this.clock;
+            impactSound('floor', Math.min(1, b.v / 11));
+            if (b.v > 1.5) impactPicture(this, 'bounce', project(b.x, b.z, 0));
+          }
+          if (!over && ms >= ground) {
+            over = true;
+            this.afterStep(step, next, headline, 600);
+          }
+        },
+        onComplete: () => { this.coastRunning = false; },
+      });
     };
     let mode: RunOutMode = 'lob';
     const extras: Phaser.GameObjects.GameObject[] = [];
@@ -3294,42 +3704,46 @@ export class MatchScene extends Phaser.Scene {
       for (const o of extras.splice(0)) o.destroy();
     };
 
-    // --- the run at his ordinary pace; the ball carries on along its own path (the real bounces outside the court, a little slower than
-    // life so that he can get there) and comes to the racket as the ring closes
+    // --- the run at his ordinary pace; the ball carries on along its arc and comes to the racket as the ring closes
     const RING = 900;
     const go = (): void => {
       this.say(`${runner.name} runs out after it!`);
       this.movePlayers({ [id]: gate }, plan.m1, () => this.movePlayers({ [id]: spot }, plan.m2, undefined, {}, {}, [id]), {}, {}, [id]);
-      const lead = Math.max(1, plan.hitMs - RING);
+      // he needs so long; what is left of the arc is spread over it (all of it at the ordinary pace, when nobody had to choose)
+      const left = arc.hitMs - at;
+      const need = Math.max(left, plan.m1 + plan.m2 + 300);
+      const a0 = at;
+      const v0 = pace;
+      const posAt = (ms: number): number => (ms < need ? glide(a0, arc.hitMs, (v0 * need) / left, 1, ms / need) : arc.hitMs + ((ms - need) * left) / need);
+      const lead = Math.max(1, need - RING);
       this.tweens.addCounter({
         from: 0,
         to: 1,
         duration: lead,
-        onUpdate: (tw) => {
-          const p = posAt((tw.getValue() ?? 0) * lead);
-          this.setBall(p.x, p.z, p.h, false);
-        },
-        onComplete: () => arrive(lead),
+        onUpdate: (tw) => show(posAt((tw.getValue() ?? 0) * lead)),
+        onComplete: () => arrive(lead, posAt, left / need),
       });
-      // (the human chose LOB or DOOR before the run, while the ball hangs: see `runOutChoice`)
+      // (the human chose LOB or DOOR before the run: see `runOutChoice`)
       if (!human && door.open && Math.random() < 0.3 + 0.4 * door.window) mode = 'door';
     };
-    const arrive = (lead: number): void => {
+    const arrive = (lead: number, posAt: (ms: number) => number, v: number): void => {
       clearExtras();
       this.stopCoast();
       this.ball.setVisible(true);
-      const pathAt = (ms: number): { x: number; z: number; h: number } => posAt(lead + ms);
-      if (human && playSettings().timing !== 'auto') this.timingRing('out', runner, (q) => resolve(q), pathAt);
+      const t0 = this.time.now;
+      const done = (q: number | undefined): void => {
+        at = human ? posAt(lead + (this.time.now - t0)) : arc.hitMs;
+        pace = v;
+        resolve(q);
+      };
+      if (human && playSettings().timing !== 'auto') this.timingRing('out', runner, done, (ms) => arc.at(posAt(lead + ms)));
       else {
         this.tweens.addCounter({
           from: 0,
           to: 1,
           duration: RING,
-          onUpdate: (tw) => {
-            const p = pathAt((tw.getValue() ?? 0) * RING);
-            this.setBall(p.x, p.z, p.h, false);
-          },
-          onComplete: () => resolve(undefined),
+          onUpdate: (tw) => show(posAt(lead + (tw.getValue() ?? 0) * RING)),
+          onComplete: () => done(undefined),
         });
       }
     };
@@ -3354,18 +3768,9 @@ export class MatchScene extends Phaser.Scene {
         this.planLunge(id, { x: spot.x + sgn * 0.6, z: spot.z }, 160, 1);
         this.setPose(id, 'fhHit');
         this.say(useDoor ? `${runner.name} gets there but the ball does not find the door!` : `${runner.name} gets there but cannot play it back: TOO FAR!`);
-        // the ball carries on along its own path outside and the point is over (the WINNER! banner of the point follows)
-        const t1 = plan.hitMs;
-        this.tweens.addCounter({
-          from: 0,
-          to: 1,
-          duration: 600,
-          onUpdate: (tw) => {
-            const p = posAt(t1 + (tw.getValue() ?? 0) * 600);
-            this.setBall(p.x, p.z, p.h, false);
-          },
-          onComplete: () => this.afterStep(step, next, headline, 600),
-        });
+        // the ball drops past him, bounces and rolls, and the point is over (the WINNER! banner of the point follows)
+        fall(true);
+        this.afterStep(step, next, headline, 600);
         return;
       }
       this.announce('RUN OUT!', '#4ade80', useDoor ? `${runner.name} fires it through the door` : `${runner.name} gets it back`);
@@ -3412,22 +3817,34 @@ export class MatchScene extends Phaser.Scene {
         onComplete: () => {
           this.point = state;
           this.ballH = to.h;
-          this.setBall(this.pos[recv.id].x, this.pos[recv.id].z, this.ballH, false);
+          this.ballToHand(recv.id);
           this.hitTurn();
         },
       });
     };
 
-    // --- the hang: the ball stays where it is, the match waits for the decision
-    const decline = (): void => {
-      clearExtras();
-      resume();
-    };
     if (!human) {
-      // the CPU (and your partner) goes for it most of the time when he has the legs and the guts
-      this.time.delayedCall(450, () => (Math.random() < 0.4 + 0.08 * runner.stats.speed ? go() : decline()));
+      go();
       return;
     }
+    // --- your choice: the ball glides on in slow motion, always moving, until you have made it
+    const slow = (_: number, delta: number): void => {
+      if (this.scene.isPaused()) return;
+      const d = Math.min(50, delta);
+      pace += (((arc.hitMs - at) / 1000) * SLOW_SHARE - pace) * (1 - Math.exp(-d / 110));
+      at += d * pace;
+      show(at);
+    };
+    this.events.on(Phaser.Scenes.Events.UPDATE, slow);
+    const chosen = (): void => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, slow);
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, chosen);
+    const decline = (): void => {
+      chosen();
+      clearExtras();
+      fall();
+    };
     this.clearMenu();
     const bx = WIDTH / 2;
     const by = this.L.bottom - 42;
@@ -3467,8 +3884,9 @@ export class MatchScene extends Phaser.Scene {
         const el = this.time.now - t0;
         const left = 1 - el / window;
         bar.clear().fillStyle(0x0f2a3d, 0.85).fillRect(bx - 110, by + 38, 220 * Math.max(0, left), 5);
-        // the ball hangs, a ring pulses round it
-        const p = project(hangX, hangZ, hangH);
+        // a ring pulses round the ball
+        const b = arc.at(at);
+        const p = project(b.x, b.z, b.h);
         const k = 0.5 + 0.5 * Math.sin(el / 120);
         halo.clear().lineStyle(3, 0xffe066, 0.9 - 0.4 * k).strokeCircle(p.x, p.y, 16 + 8 * k);
         if (left <= 0 && !decided) {
@@ -3483,14 +3901,16 @@ export class MatchScene extends Phaser.Scene {
       decided = true;
       sfx('select');
       close();
-      // the shot is chosen now, with the ball still hanging and nobody running (a choice during the sprint was gone in a blink);
+      // the shot is chosen now, with the ball in slow motion and nobody running (a choice during the sprint was gone in a blink);
       // no angle for the door means the lob and no question
       if (!door.open) {
+        chosen();
         go();
         return;
       }
       this.runOutChoice(door, (m) => {
         mode = m;
+        chosen();
         clearExtras();
         go();
       }, extras);
@@ -3498,7 +3918,7 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /**
-   * After RUN OUT!, while the ball still hangs and the match waits: the choice of the shot, LOB (over the wall, safe) or DOOR (flat
+   * After RUN OUT!, while the ball glides in slow motion: the choice of the shot, LOB (over the wall, safe) or DOOR (flat
    * through the opening by the net; only where the angle allows it). `done` gets the choice when he taps one; no touch within
    * `CHOICE_MS` means the lob. (Until v0.244 the two buttons were shown during the sprint and gone after a fraction of a second.)
    */
@@ -3659,6 +4079,18 @@ export class MatchScene extends Phaser.Scene {
     else if (id.startsWith('bajada')) w.bajada++;
   }
 
+  /** The stands go on while the winner is shown again, celebrates or stands in the confetti. */
+  private stepCheer(delta: number): void {
+    if (!this.cheerFor || (!this.replay.playing && !this.cele && !this.over)) return;
+    if ((this.cheerIn -= delta) > 0) return;
+    this.cheerIn = 1500;
+    crowdWave(this.cheerFor === 'match' ? 0.5 : this.cheerFor === 'game' ? 0.28 : 0.12);
+    // (no camera flashes over and over: `rally`)
+    this.crowdCheer(this.cheerFor === 'match' ? 'match' : 'rally', true);
+  }
+  private cheerFor: 'point' | 'game' | 'match' | null = null;
+  private cheerIn = 0;
+
   /** Applause and the cheering stands for the point just decided (the score itself changes later, in endPoint). */
   private pointCrowd(winner: SideIndex, hits: number): void {
     if (this.over) return;
@@ -3667,15 +4099,26 @@ export class MatchScene extends Phaser.Scene {
     const showy = this.showyWinner && moment !== 'match';
     this.showyWinner = false;
     crowdSound(showy ? 'showy' : moment);
+    this.cheerFor = winner !== HUMAN_SIDE ? null : moment === 'match' || moment === 'game' ? moment : 'point';
+    this.cheerIn = moment === 'match' ? 1900 : 1500;
+    this.mood.excite(moment === 'match' ? 1 : moment === 'game' || showy ? 0.8 : 0.5);
     // The stands cheer like after a game for a point won straight away by a special shot or a Por Tres / Por Cuatro.
     this.crowdCheer(showy && moment !== 'game' ? 'game' : moment, winner === HUMAN_SIDE);
   }
 
-  private endPoint(winner: SideIndex): void {
+  /** The point is over: the score, the guts, the next point. `replayed`: its replay has been shown. */
+  private endPoint(winner: SideIndex, replayed = false): void {
     if (this.practice) {
-      this.practiceMenu();
+      // what he tries on includes how he celebrates
+      if (this.tryOn && winner === HUMAN_SIDE) {
+        this.celebrate(winner, false);
+        this.afterCele(1700, () => { if (!this.over) this.practiceMenu(); });
+      } else this.practiceMenu();
       return;
     }
+    if (!replayed && this.playReplay(winner, () => this.endPoint(winner, true))) return;
+    this.big = null;
+    this.pointLive = false;
     this.guts = { ...this.point.guts };
     this.pointsWon[winner]++;
     this.longestRally = Math.max(this.longestRally, this.point.hits);
@@ -3705,6 +4148,10 @@ export class MatchScene extends Phaser.Scene {
       this.say(`${this.lastSaid}\nGAME TO ${SIDE_NAME[winner]}!`);
       // the scene of the game (now and then); the pause after a game is kept either way
       const t0 = this.time.now;
+      if (this.cele) {
+        this.afterCele(0, () => { if (!this.over) this.beginPoint(); });
+        return;
+      }
       this.time.delayedCall(Math.min(GAME_PAUSE, 900), () =>
         playCutscene(this, winner === HUMAN_SIDE ? 'gameWon' : 'gameLost', this.cutCast(), () =>
           this.time.delayedCall(Math.max(250, GAME_PAUSE - (this.time.now - t0)), () => this.beginPoint()),
@@ -3770,11 +4217,12 @@ export class MatchScene extends Phaser.Scene {
       ...(fin?.cup ? { cup: { division: fin.cup.division, city: fin.cup.city, symbol: cupDef?.symbol ?? '', metal: fin.cup.kind } } : {}),
     };
     const toResult = (go: () => void): void => {
-      if (ceremony) playCeremony(this, this.ceremonyInfo(ceremony), go);
+      // the first title of a rank ends with the card in his hand; later ones have it one touch away on the summary
+      if (ceremony) playCeremony(this, this.ceremonyInfo(ceremony), ceremony.first ? () => showTitleCard(this, { division: ceremony.division, city: ceremony.city, season: ceremony.season }, go) : go);
       else if (occ) playCutscene(this, occ, cast, go);
       else go();
     };
-    this.time.delayedCall(occ ? 1400 : 2200, () => toResult(() => this.scene.start('ResultScene', { winner, games, reward: this.career && !out.finished ? undefined : this.career ? reward : undefined, levelUp: levelAfter > levelBefore ? levelAfter : 0, packs: Math.max(0, levelAfter - levelBefore), career: this.career !== null, retired, rival: this.career?.opponents[0] ? { name: this.career.opponents[0].name, nick: this.career.opponents[0].nick, appearance: this.career.opponents[0].appearance } : undefined, trophies: out.trophies, finished: out.finished ? { event: out.finished.event, roundsWon: out.finished.roundsWon, champion: out.finished.champion, prize: out.finished.prize, matches: out.finished.matches, cup: out.finished.cup, cupBonuses: out.finished.cupBonuses } : undefined })));
+    this.afterCele(occ ? 1400 : 2200, () => toResult(() => this.scene.start('ResultScene', { winner, games, reward: this.career && !out.finished ? undefined : this.career ? reward : undefined, levelUp: levelAfter > levelBefore ? levelAfter : 0, packs: Math.max(0, levelAfter - levelBefore), career: this.career !== null, retired, rival: this.career?.opponents[0] ? { name: this.career.opponents[0].name, nick: this.career.opponents[0].nick, appearance: this.career.opponents[0].appearance } : undefined, trophies: out.trophies, finished: out.finished ? { event: out.finished.event, roundsWon: out.finished.roundsWon, champion: out.finished.champion, prize: out.finished.prize, matches: out.finished.matches, cup: out.finished.cup, cupBonuses: out.finished.cupBonuses } : undefined })));
   }
 
   /** What the title ceremony shows: your pair, the beaten finalist, the tournament and the career in numbers. */

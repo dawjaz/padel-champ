@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -117,5 +118,6 @@ export class DailyScene extends Phaser.Scene {
       dot.strokeCircle(0, 0, 7);
       this.tweens.add({ targets: dot, scale: 1.25, duration: 500, yoyo: true, repeat: -1 });
     }
+    spread(this);
   }
 }

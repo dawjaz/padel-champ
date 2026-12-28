@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { HERO_DEFAULTS } from '../career/profile';
@@ -59,7 +60,8 @@ export class NameEditScene extends Phaser.Scene {
       const x0 = WIDTH / 2 - (n * keyW + (n - 1) * gap) / 2 + keyW / 2;
       const y = 252 + r * 46;
       [...row].forEach((ch, i) => makeThemeButton(this, x0 + i * (keyW + gap), y, keyW, 40, ch, () => press(ch), 'secondary', 16));
-      if (r === 3) makeThemeButton(this, x0 + row.length * (keyW + gap) + (keyW + gap) / 2, y, keyW * 2 + gap, 40, 'DEL', () => this.type('BACK'), 'blue', 13);
+      if (r === 3) makeThemeButton(this, x0 + row.length * (keyW + gap) + (keyW + gap) / 2, y, keyW * 2 + gap, 40, '', () => this.type('BACK'), 'blue', 13);
+      if (r === 3) this.backspaceIcon(x0 + row.length * (keyW + gap) + (keyW + gap) / 2, y);
     });
     const y4 = 252 + 4 * 46;
     makeThemeButton(this, 62, y4, 62, 40, "'", () => press("'"), 'secondary', 16);
@@ -80,6 +82,14 @@ export class NameEditScene extends Phaser.Scene {
     });
     this.time.addEvent({ delay: 450, loop: true, callback: () => { this.cursorOn = !this.cursorOn; this.refresh(); } });
     this.refresh();
+    spread(this);
+  }
+
+  /** The sign every phone keyboard has on this key: an arrow-shaped tag with a cross. It takes one letter at a time. */
+  private backspaceIcon(x: number, y: number): void {
+    const g = this.add.graphics().setPosition(x, y).setDepth(1);
+    g.fillStyle(TC.white, 1).fillPoints([[-14, 0], [-5, -9], [14, -9], [14, 9], [-5, 9]].map(([px, py]) => new Phaser.Geom.Point(px, py)), true);
+    g.lineStyle(2.6, TC.blue, 1).lineBetween(0.5, -4.5, 9.5, 4.5).lineBetween(9.5, -4.5, 0.5, 4.5);
   }
 
   private type(ch: string): void {
@@ -87,7 +97,8 @@ export class NameEditScene extends Phaser.Scene {
     const max = f === 'name' ? MAX_NAME : MAX_NICK;
     let v = this.values[f];
     if (this.fresh[f]) {
-      v = '';
+      // a letter starts a new name, the backspace key works on the old one
+      if (ch !== 'BACK') v = '';
       this.fresh[f] = false;
     }
     if (ch === 'BACK') v = v.slice(0, -1);

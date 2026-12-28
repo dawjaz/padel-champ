@@ -72,6 +72,8 @@ export function followScreenEdges(game: Phaser.Game): void {
     if (!ctx || taken >= SAMPLE_AT.length || now - since < SAMPLE_AT[taken]) return;
     taken++;
     const src = game.canvas;
+    // the game covers the whole phone: no bars to paint, and reading the canvas makes the phone wait
+    if (src.clientHeight >= window.innerHeight - 3) return;
     const w = src.width;
     const h = src.height;
     if (w < 4 || h < 4) return;

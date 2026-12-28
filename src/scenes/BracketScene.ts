@@ -1,3 +1,5 @@
+import { spread } from '../layout';
+import { menuFrame } from '../screen';
 import { withNick } from '../game/names';
 import { T } from '../i18n';
 import Phaser from 'phaser';
@@ -117,6 +119,7 @@ export class BracketScene extends Phaser.Scene {
         round: roundName.toUpperCase(),
       }, () => undefined);
     }
+    spread(this);
   }
 
   /**
@@ -131,10 +134,11 @@ export class BracketScene extends Phaser.Scene {
     const gap = draw === 16 ? 9 : 12;
     const w = (WIDTH - margin * 2 - gap * roundsN) / (roundsN + 1);
     const h = pitch - 3;
+    const mate = partnerById(getSave().profile.career.partnerId);
     const names = new Map(bracket.entries.map((e) => [e.id, e.name]));
     const short = (id: string | undefined): string => {
       if (!id) return '';
-      if (id === HERO_ID) return 'YOU';
+      if (id === HERO_ID) return mate ? `${T('YOU')}/${mate.name}` : 'YOU';
       const per = Math.max(3, Math.floor(((w - 10) / ((draw === 16 ? 9 : 11) * 0.6) - 1) / 2));
       return (names.get(id) ?? id)
         .split(' / ')
@@ -155,8 +159,10 @@ export class BracketScene extends Phaser.Scene {
       boxes.fillRoundedRect(colX(r), y - h / 2, w, h, 4);
       boxes.lineStyle(hero ? 2 : 1.5, hero ? TC.orange : id && state !== 'lose' ? TC.navy : 0xb9c8e0, 1);
       boxes.strokeRoundedRect(colX(r), y - h / 2, w, h, 4);
-      if (id)
+      if (!id) return;
+      const t =
         themeText(this, colX(r) + w / 2, y + 0.5, short(id), { size: draw === 16 ? 9 : 11, color: hero ? TC.orange : state === 'lose' ? 0x66768a : TC.navy, font: 'body', origin: [0.5, 0.5] });
+      if (t.width > w - 5) t.setScale((w - 5) / t.width);
     };
 
     for (let r = 0; r <= roundsN; r++) {
@@ -203,16 +209,16 @@ export class BracketScene extends Phaser.Scene {
   /** The face-off before a match: the rival's head and a speech bubble with his line, typed letter by letter. A tap skips the typing, the next tap starts the match. */
   private faceOff(players: PlayerDef[], line: string, career: CareerMatch): void {
     const depth = 20000;
-    const veil = this.add.rectangle(WIDTH / 2, 320, WIDTH, 640, TC.navyDark, 1).setDepth(depth).setInteractive();
+    const veil = this.add.rectangle(WIDTH / 2, 320, WIDTH, menuFrame(this).h, TC.navyDark, 1).setDepth(depth).setInteractive();
     // the match is coming: a slow rise under the face-off (faded when the player taps to start)
     playCue('faceoff', 0.85);
     // the players' tunnel behind the rival (rendered), darkened so the names and the bubble read; drifting slowly closer
     if (this.textures.exists('cut_tunnel')) {
       const bg = this.add.image(WIDTH / 2, 320, 'cut_tunnel').setDepth(depth);
-      const cover = Math.max(WIDTH / bg.width, 640 / bg.height);
+      const cover = Math.max(WIDTH / bg.width, menuFrame(this).h / bg.height);
       bg.setScale(cover);
       this.tweens.add({ targets: bg, scale: cover * 1.06, duration: 9000, ease: 'Sine.easeOut' });
-      this.add.rectangle(WIDTH / 2, 320, WIDTH, 640, 0x050b1a, 0.5).setDepth(depth);
+      this.add.rectangle(WIDTH / 2, 320, WIDTH, menuFrame(this).h, 0x050b1a, 0.5).setDepth(depth);
     }
     const title = themeText(this, WIDTH / 2, 70, 'YOUR NEXT OPPONENT', { size: 15, color: TC.gold, font: 'display' }).setDepth(depth + 1);
     const names = players.map((pl, i) => themeText(this, WIDTH / 2, 94 + i * 20, withNick(pl).toUpperCase(), { size: 16, color: TC.white, font: 'display' }).setDepth(depth + 1));

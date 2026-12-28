@@ -166,7 +166,7 @@ export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_ha
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
  */
 export type UiSample =
-  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire';
+  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire' | 'hall_murmur' | 'heartbeat' | 'perfect';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
@@ -185,7 +185,7 @@ let glassQuietUntil = 0;
 const sampleBuffers: Partial<Record<ImpactKind, AudioBuffer[]>> = {};
 /** Where the blow itself begins in a recording of a hit or an impact (s): the quiet before it is skipped, or it would be heard late. */
 const attackAt = new WeakMap<AudioBuffer, number>();
-const NOT_A_BLOW = /^(crowd|jingle|coin|tour|retire|special|ui_)/;
+const NOT_A_BLOW = /^(crowd|jingle|coin|tour|retire|special|ui_|hall_murmur|heartbeat)/;
 let samplesRequested = false;
 
 function loadSamples(c: AudioContext): void {
@@ -251,12 +251,32 @@ function playSample(c: AudioContext, kind: ImpactKind, power: number, boost = 1,
     stopAt = t0 + at + fade.len + 0.05;
   }
   src.connect(g);
-  g.connect(c.destination);
+  g.connect(kind.startsWith('crowd') ? crowdOut(c) : c.destination);
   src.start(t0, offset || (attackAt.get(src.buffer) ?? 0));
   if (stopAt) src.stop(stopAt);
   lastGain = g;
   lastSeconds = Math.max(0, ((src.buffer?.duration ?? 0) - offset) / speed);
   return true;
+}
+
+/** Everything the crowd does goes through one gate, so that all of it can fall silent at once. */
+let crowdGate: GainNode | null = null;
+function crowdOut(c: AudioContext): AudioNode {
+  if (!crowdGate) {
+    crowdGate = c.createGain();
+    crowdGate.connect(c.destination);
+  }
+  return crowdGate;
+}
+
+/** The crowd falls silent in `secs` (the next point begins); what it does afterwards is heard again at once. */
+export function crowdHush(secs = 0.38): void {
+  const g = crowdGate;
+  if (!g || !ctx) return;
+  crowdGate = null;
+  g.gain.setValueAtTime(1, ctx.currentTime);
+  g.gain.linearRampToValueAtTime(0, ctx.currentTime + secs);
+  window.setTimeout(() => g.disconnect(), 4500);
 }
 
 /** A jingle at its own pitch and speed (no random variation, unlike the hits); `gain` is the plain volume. */
@@ -492,6 +512,11 @@ export function crowdSound(moment: CrowdMoment): void {
   sfx('point');
 }
 
+/** One more wave of the same applause, for as long as something is being celebrated: each swells in while the last one dies away, so it never starts again from the beginning. */
+export const crowdWave = (power: number): void => quiet((c) => {
+  if (playSample(c, 'crowd_game', power, 1, 1, 0, { at: 1.2, len: 1.3 }, 0.7, 0.4 + Math.random() * 0.5)) lastCrowdAt = c.currentTime;
+});
+
 let oohUntil = 0;
 let oohGain: GainNode | null = null;
 let oohEnds = 0;
@@ -540,4 +565,84 @@ export function specialSound(): void {
     // Audio is optional.
   }
   sfx('point', 0.8);
+}
+
+// ---------- the feel of a match (1.1): recordings from tools/make_match_feel.py, silent until they have loaded ----------
+
+function quiet(play: (c: AudioContext) => void): void {
+  if (!getSave().settings.sound) return;
+  try {
+    const c = audioContext();
+    if (!c) return;
+    if (c.state === 'suspended') void c.resume();
+    loadSamples(c);
+    play(c);
+  } catch {
+    // Audio is optional.
+  }
+}
+
+/** The weight under a perfectly timed hit; the crack of the racket is the shot's own sound. */
+export const perfectSound = (gain = 0.75): void => quiet((c) => void playJingle(c, 'perfect', gain));
+/** One beat of the heart before a big point (`strength` 0..1). */
+export const heartbeatSound = (strength: number): void => quiet((c) => void playJingle(c, 'heartbeat', 0.7 * strength));
+/** The hit and the bounce of a slow-motion replay: the same recordings, slowed. */
+export const replaySound = (what: 'hit' | 'floor'): void => quiet((c) => void playSample(c, what === 'hit' ? 'hit_flat' : 'floor', 1, what === 'hit' ? 0.85 : 1.1, what === 'hit' ? 0.55 : 0.5));
+
+/** The ball the hero keeps up in the main menu: the racket's own sound, very quiet. */
+export const juggleSound = (): void => quiet((c) => void playSample(c, 'hit_volley', 0.02, 0.28, 1.2));
+/** The stands cheer for a moment (he celebrates in the main menu). */
+export const cheerSound = (): void => quiet((c) => void playSample(c, 'crowd_game', 0.25, 1, 1, 0, { at: 1.1, len: 1.2 }, 0.25));
+
+let hall: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+let hallAt = 0;
+let watching = false;
+/** The loudest the hall gets (its murmur lies well under the hits). */
+const HALL_GAIN = 0.3;
+
+/**
+ * The murmur of the hall: `level` 0..1, reached in about `secs`. Call it as often as you like; it starts by itself once the recording
+ * has loaded and goes silent while the app is in the background or the sound is off.
+ */
+export function hallMurmur(level: number, secs = 0.8): void {
+  if (!getSave().settings.sound) {
+    hallOff();
+    return;
+  }
+  if (hall && Math.abs(level - hallAt) < 0.015) return;
+  quiet((c) => {
+    if (!hall) {
+      const buffer = sampleBuffers.hall_murmur?.[0];
+      if (!buffer || document.hidden) return;
+      const src = c.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const gain = c.createGain();
+      gain.gain.value = 0;
+      src.connect(gain);
+      gain.connect(c.destination);
+      src.start(0, Math.random() * buffer.duration);
+      hall = { src, gain };
+      if (!watching) {
+        watching = true;
+        // a loop would go on playing behind another app; it comes back by itself with the next call
+        document.addEventListener('visibilitychange', () => { if (document.hidden) hallOff(0.05); });
+      }
+    }
+    hallAt = level;
+    hall.gain.gain.setTargetAtTime(level * HALL_GAIN, c.currentTime, Math.max(0.02, secs / 3));
+  });
+}
+
+export function hallOff(secs = 0.4): void {
+  if (!hall || !ctx) return;
+  const h = hall;
+  hall = null;
+  hallAt = 0;
+  try {
+    h.gain.gain.setTargetAtTime(0, ctx.currentTime, secs / 3);
+    h.src.stop(ctx.currentTime + secs * 2);
+  } catch {
+    // already stopped
+  }
 }

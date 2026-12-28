@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -92,5 +93,6 @@ export class TutorialScene extends Phaser.Scene {
       updateSave((d) => ({ ...d, tips: setTipsOff(d.tips, !d.tips.off) }));
       t.text.setText(tipsLabel());
     }, 'secondary', 14);
+    spread(this);
   }
 }

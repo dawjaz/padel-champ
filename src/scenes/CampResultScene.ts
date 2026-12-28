@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -101,6 +102,7 @@ export class CampResultScene extends Phaser.Scene {
       makeThemeButton(this, WIDTH / 2, 396, 300, 50, 'COLLECT', () => this.collect(false), 'primary', 18);
       makeThemeButton(this, WIDTH / 2, 456, 300, 44, adLabel('x2 COINS + XP: WATCH AN AD', 'x2 COINS + XP  (PRO)'), () => watchAd(this, () => this.collect(true), 500), 'blue', 14);
     }
+    spread(this);
   }
 
   /** After the ad: the amounts (coins, then XP) count up from the plain reward to the doubled one while the row pops. */

@@ -21,7 +21,7 @@ public/assets/
 `cities/city_<slug>.jpg` (v0.209): city backdrops of the tournament-start cutscene, our own Blender renders made with `tools/blender/portres_cities.py` (generic shapes, no third-party material).
 `packs/icon_<pack>.png` (v0.210), `packs/pack_<pack>.mp4` and `packs/burst_<rarity|levelup>.mp4` (v0.214): the foil packs, their opening clips and the reveal bursts, our own Blender renders (`tools/blender/portres_packs.py`, rendered by the owner).
 `season/season_start.mp4` (v0.215): the season-start globe, our own Blender render (`tools/blender/portres_season.py`); land from NOAA GLOBE (public domain) via the MIT-licensed `global-land-mask` package.
-`ceremony/ceremony_<division>.mp4` (v0.208 code, clips since v0.219): the nine title ceremony clips (rise, bronze, silver, gold, platinum, p2, p1, major, finals; 8 s, 540x960, no sound, 12 MB together), our own Blender renders made with `tools/blender/portres_ceremony.py` (rendered by the owner on his PC, 2026-12-17); no third-party material.
+`ceremony/ceremony_<division>.mp4` (v0.208 code, clips since v0.219): the nine title ceremony clips (rise, bronze, silver, gold, platinum, p2, p1, major, finals; 8 s, 540x960, no sound, 12 MB together), our own Blender renders made with `tools/blender/portres_ceremony.py` (rendered by the owner on his PC, 2026-12-17); no third-party material. Since v0.304 also `ceremony_club.mp4` and `ceremony_regional.mp4` (5 s, the same script, rendered in the cloud on 2026-12-27).
 
 ## Adding an image
 1. Put `toro.png` in `public/assets/sprites/`.
@@ -63,6 +63,7 @@ public/assets/
   `crate.mp3` are gone; `tools/make_mesh_v187.py` stays as history). A "cleaned" variant (spectral subtraction + expander) was rejected.
 - Licence register (v0.187): `mesh_soft_01`, `mesh_01`, `mesh_hard_01` from the owner's file "crate.mp3" of 2026-11-30 (supplied
   in chat, his responsibility for the licence). Source `tools/sounds_src/owner_2026-11-30_crate.mp3`, script `tools/make_mesh_v187.py`.
+- Licence register (v0.301): `hall_murmur_01`, `heartbeat_01`, `perfect_01` are made only of recordings already listed here (`crowd_ooh_*`, `crowd_game_01`, `floor_01`, `power_smash_01`). Script `tools/make_match_feel.py`.
 - Licence register (v0.192): `crowd_ooh_01/02`, `crowd_ooh_soft_01/02`, `crowd_ooh_big_01/02` re-cut from the owner's `crowd2_surprised.mp3` (30.11, his responsibility for the licence), soft attack, pitch / layer variants. Script `tools/make_crowd_v192.py`; replace `crowd_ooh_01` of v0.184.
 - Licence register (v0.185): `coin_flip_01` from the owner's file "Coin Toss Flip - Sounds Effect" (backgroundsoundeffect, supplied by
   the owner in chat, his responsibility for the licence; not verified here), hall reverb added; replaces Freesound 677853.

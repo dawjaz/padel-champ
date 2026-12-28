@@ -30,10 +30,15 @@ DESATA LOS GOLPES ESPECIALES
 • Los buenos defensores aún pueden devolver una, si les queda energía.
 
 CONSTRUYE TU CARRERA
-• Crea tu jugador, elige tu lado de la pista y escoge compañero entre diez.
+• Crea tu jugador, elige tu lado de la pista y escoge compañero entre doce.
 • Temporadas de 24 semanas en 24 ciudades, de la Copa del Club a las Finales de Temporada.
 • Sube en el ranking mundial, vence a tus rivales y llena tu vitrina de trofeos.
 • Sube de nivel, gasta puntos de habilidad y reúne 120 piezas de equipo de seis marcas. El equipo cambia tu aspecto y mejora tus estadísticas.
+
+HAZLO TUYO
+• El vestuario: ropa, palas, estelas de la bola y celebraciones. Pruébalo todo en la pista antes de elegir.
+• El aspecto nunca cambia tus estadísticas, y lo más especial se gana con títulos, no se compra.
+• Gana un título y comparte tu tarjeta con tus amigos.
 
 ENTRENA EN EL CAMPO
 • Cuatro juegos de entrenamiento: puntería, saques, timing y el Show de Smash.
@@ -41,10 +46,11 @@ ENTRENA EN EL CAMPO
 
 SIENTE EL PARTIDO
 • Una pista de retransmisión de TV con jugadores de cabeza grande, estilo cómic.
+• Puntos de partido con la grada en silencio y repeticiones a cámara lenta de tus mejores golpes.
 • Un público que se levanta tras los grandes puntos y arenas en seis estilos en las distintas ciudades.
 • Breves lecciones animadas te enseñan el juego, y puedes saltarlas cuando quieras.
 
-Un jugador. Inglés y español. No necesitas cuenta. Gratis, con anuncios opcionales y una mejora Pro opcional.
+Un jugador. Inglés y español. No necesitas cuenta. Gratis, con anuncios y compras opcionales: la mejora Pro y aspectos.
 
 **Category:** Juegos › Deportes
 **Tags (elegir en Play Console):** Deportes, Deportes de raqueta, Táctica, Un jugador, Estilizado (sin la etiqueta «Sin conexión»: las recompensas necesitan un anuncio, que necesita conexión)

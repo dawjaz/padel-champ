@@ -128,5 +128,14 @@
   "serve_soft": [
     "serve_soft_01.wav",
     "serve_soft_02.wav"
+  ],
+  "hall_murmur": [
+    "hall_murmur_01.wav"
+  ],
+  "heartbeat": [
+    "heartbeat_01.wav"
+  ],
+  "perfect": [
+    "perfect_01.wav"
   ]
 }

@@ -1,10 +1,12 @@
+import { coverSize, menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { GAME_SUBTITLE, GAME_TITLE, versionLabel, HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
 import { heroLook } from '../career/profile';
 import { getSave } from '../save';
-import { buildToon, FIG } from '../art/toon/character';
+import { buildToon } from '../art/human/figure';
+import { FIG } from '../art/toon/character';
 import { renderOpsCanvas, VIEW } from '../art/toon/ops';
 import { sfx } from '../audio';
 import { SPORT, themeText, TC } from '../theme';
@@ -29,7 +31,7 @@ export class StartScene extends Phaser.Scene {
   create(): void {
     applyHd(this);
     const bg = this.add.image(WIDTH / 2, HEIGHT / 2, 'start_bg').setDepth(-2);
-    bg.setDisplaySize(WIDTH, HEIGHT);
+    bg.setDisplaySize(...coverSize(menuFrame(this)));
     this.video = null;
     void videoWithin(assetUrl(START_VIDEO), 4000).then((url) => {
       if (url && this.scene.isActive()) this.playLoop(url);
@@ -39,27 +41,30 @@ export class StartScene extends Phaser.Scene {
     const look = heroLook(getSave().profile);
     const key = `start-hero:${JSON.stringify(look)}`;
     if (!this.textures.exists(key)) this.textures.addCanvas(key, renderOpsCanvas(buildToon(look, 'front', 'smashHit', true), UNIT));
-    const height = 300;
+    const f = menuFrame(this);
+    /** On a taller phone the hero and the call stand lower and he is bigger, the logo higher. */
+    const low = (f.safeBottom - HEIGHT) * 0.75;
+    const height = 300 + (f.h - HEIGHT) * 0.3;
     const k = height / (FIG.feet - FIG.top);
-    const hero = this.add.image(WIDTH / 2 - 10, 624, key);
+    const hero = this.add.image(WIDTH / 2 - 10, 624 + low, key);
     hero.setOrigin((FIG.cx - VIEW.x) / VIEW.w, (FIG.feet + 2 - VIEW.y) / VIEW.h);
     hero.setDisplaySize(VIEW.w * k, VIEW.h * k);
     this.tweens.add({ targets: hero, y: hero.y - 4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    const logo = this.add.image(WIDTH / 2 - 6, 124, 'logo_all');
+    const logo = this.add.image(WIDTH / 2 - 6, 124 + f.safeTop * 0.6, 'logo_all');
     logo.setScale(300 / logo.width);
     this.tweens.add({ targets: logo, scale: logo.scale * 1.03, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
 
-    this.add.rectangle(WIDTH / 2, 576, WIDTH, 42, 0x0a0f2e, 0.72);
-    const tap = this.add.text(WIDTH / 2, 576, T('TAP TO PLAY'), { fontFamily: SPORT, fontSize: '26px', fontStyle: 'italic', color: '#ffffff', resolution: 2 })
+    this.add.rectangle(WIDTH / 2, 576 + low, WIDTH, 42, 0x0a0f2e, 0.72);
+    const tap = this.add.text(WIDTH / 2, 576 + low, T('TAP TO PLAY'), { fontFamily: SPORT, fontSize: '26px', fontStyle: 'italic', color: '#ffffff', resolution: 2 })
       .setOrigin(0.5).setPadding(8, 4, 14, 4).setShadow(3, 3, '#e8261c', 0, true, true).setLetterSpacing(2);
     this.tweens.add({ targets: tap, alpha: 0.35, duration: 620, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    themeText(this, WIDTH / 2, HEIGHT - 8, `${GAME_TITLE}: ${GAME_SUBTITLE}  ${versionLabel()}`, { size: 8, color: TC.white, weight: '600' }).setAlpha(0.6);
+    themeText(this, WIDTH / 2, f.safeBottom - 8, `${GAME_TITLE}: ${GAME_SUBTITLE}  ${versionLabel()}`, { size: 8, color: TC.white, weight: '600' }).setAlpha(0.6);
 
     this.cameras.main.fadeIn(220, 10, 15, 46);
     this.input.once('pointerdown', () => {
       sfx('select');
-      this.cameras.main.fadeOut(200, 234, 241, 250);
+      this.cameras.main.fadeOut(200, 5, 10, 20);
       this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('TitleScene'));
     });
   }
@@ -73,7 +78,7 @@ export class StartScene extends Phaser.Scene {
       this.video = null;
       v.destroy();
     };
-    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(...coverSize(menuFrame(this))));
     v.on(Phaser.GameObjects.Events.VIDEO_ERROR, drop);
     v.on(Phaser.GameObjects.Events.VIDEO_LOCKED, drop);
     v.loadURL(url, true);
@@ -83,7 +88,7 @@ export class StartScene extends Phaser.Scene {
   update(): void {
     const v = this.video;
     if (v && v.alpha < 1 && v.getCurrentTime() > 0.05) {
-      v.setDisplaySize(WIDTH, HEIGHT);
+      v.setDisplaySize(...coverSize(menuFrame(this)));
       v.setAlpha(1);
     }
   }

@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { WIDTH } from '../config';
 import { ACHIEVEMENTS, progressOf } from '../career/achievements';
@@ -63,5 +64,6 @@ export class AchievementsScene extends Phaser.Scene {
     makeArrowButton(this, 40, 610, 'left', () => { this.page = (this.page + pages - 1) % pages; this.render(); });
     themeText(this, 90, 610, `${this.page + 1}/${pages}`, { size: 13, color: TC.onBg, font: 'display' });
     makeArrowButton(this, 140, 610, 'right', () => { this.page = (this.page + 1) % pages; this.render(); });
+    spread(this);
   }
 }

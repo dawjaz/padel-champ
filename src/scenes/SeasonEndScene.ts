@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { WIDTH } from '../config';
@@ -62,5 +63,6 @@ export class SeasonEndScene extends Phaser.Scene {
       updateSave((d) => ({ ...d, profile: dismissRecap(d.profile) }));
       this.scene.start('CalendarScene');
     }, 'primary', 22);
+    spread(this);
   }
 }

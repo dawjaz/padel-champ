@@ -1,3 +1,4 @@
+import { coverSize, menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { HEIGHT, WIDTH } from '../config';
 import { applyHd } from '../hd';
@@ -12,6 +13,8 @@ const NAVY = 0x0a0f2e;
 /** The logo over the video: the same frame and place as in the rendered preview (86 % of the width, top at 19 % of the height). */
 const V_LOGO_W = (WIDTH * 0.86 * 900) / 886;
 const V_LOGO_Y = HEIGHT * 0.19 + ((615 * V_LOGO_W) / 900) / 2;
+/** On a taller phone the video is enlarged round the middle of the screen: the same point of it lies there. */
+const inVideo = (y: number, h: number): number => HEIGHT / 2 + ((y - HEIGHT / 2) * h) / HEIGHT;
 /** Moments of the video (s): the ball hits the glass; the letters follow it. */
 const T_IMPACT = 38 / 30;
 /** How long the video may take to start before the classic intro takes over (ms). */
@@ -48,7 +51,7 @@ export class SplashScene extends Phaser.Scene {
     this.videoFallback = null;
     // the scene clock is not running yet in create(), so the guard uses the page clock
     this.startedAt = performance.now();
-    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, HEIGHT, 0x000000);
+    this.add.rectangle(WIDTH / 2, HEIGHT / 2, WIDTH, menuFrame(this).h, 0x000000);
     this.input.once('pointerdown', () => this.leave());
     void introVideoWithin(START_WAIT).then((url) => {
       if (!this.scene.isActive() || this.leaving) return;
@@ -69,7 +72,7 @@ export class SplashScene extends Phaser.Scene {
     if (!this.videoMoving) {
       if (t > 0.05) {
         this.videoMoving = true;
-        v.setDisplaySize(WIDTH, HEIGHT);
+        v.setDisplaySize(...coverSize(menuFrame(this)));
       } else if (performance.now() - this.videoAt > START_WAIT) {
         this.videoFallback?.();
         return;
@@ -92,7 +95,7 @@ export class SplashScene extends Phaser.Scene {
       v.destroy();
       this.classic();
     };
-    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(...coverSize(menuFrame(this))));
     v.on(Phaser.GameObjects.Events.VIDEO_ERROR, fallback);
     v.on(Phaser.GameObjects.Events.VIDEO_LOCKED, fallback);
     v.on(Phaser.GameObjects.Events.VIDEO_COMPLETE, () => this.time.delayedCall(250, () => this.leave()));
@@ -106,7 +109,7 @@ export class SplashScene extends Phaser.Scene {
   }
 
   private buildLogo(): void {
-    const cx = WIDTH / 2, cy = V_LOGO_Y;
+    const cx = WIDTH / 2, cy = inVideo(V_LOGO_Y, menuFrame(this).h);
     const s = V_LOGO_W / 900;
     const layer = (k: string): Phaser.GameObjects.Image => this.add.image(cx, cy, `logo_${k}`).setScale(s).setAlpha(0).setDepth(10);
     const word = layer('word');
@@ -187,7 +190,7 @@ export class SplashScene extends Phaser.Scene {
 
   private classic(): void {
     const cx = WIDTH / 2 - 8, cy = HEIGHT / 2 - 30;
-    this.add.rectangle(cx, HEIGHT / 2, WIDTH, HEIGHT, NAVY);
+    this.add.rectangle(cx, HEIGHT / 2, WIDTH + 40, menuFrame(this).h, NAVY);
     const layer = (k: string): Phaser.GameObjects.Image => {
       const img = this.add.image(cx, cy, `logo_${k}`);
       img.setScale(LOGO_W / img.width);

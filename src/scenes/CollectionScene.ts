@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { done, T } from '../i18n';
 import { WIDTH } from '../config';
@@ -137,5 +138,6 @@ export class CollectionScene extends Phaser.Scene {
     themeText(this, WIDTH / 2, 606, T('COLLECTION  {0} / {1}', total, GEAR.length), { color: TC.onBg, size: TYPE.section, font: 'display' });
     themeText(this, WIDTH / 2, 626, 'GET MORE IN THE SHOP: PACKS CAN BE BOUGHT PER BRAND', { size: TYPE.caption, font: 'display', color: TC.onBgSub });
     void STAT_KEYS;
+    spread(this);
   }
 }

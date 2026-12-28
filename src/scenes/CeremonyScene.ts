@@ -1,11 +1,12 @@
 // Title ceremonies: after a won tournament from PT Rise up, a short show that grows with the rank (club and regional keep the usual
 // champion cutscene). A show is a list of pictures ("beats"); each is a fresh start of the scene, a touch goes to the next one, SKIP
 // ends it. The first title that unlocks a reward gets the full show, a repeat the short one. Sounds: celebrationAudio.ts.
+import { coverSize, menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { drawCrown } from '../art/crown';
 import { cityAccent, drawCup } from '../art/cupArt';
-import { celebrateSteps, easeOut, fistSteps, highFiveSteps, skySaluteSteps, type Step } from '../art/rig';
-import { POSES, type PoseSpec } from '../art/toon/character';
+import { celebrateSteps, easeOut, fistSteps, highFiveSteps, skySaluteSteps, type Step, pose } from '../art/rig';
+import { type PoseSpec } from '../art/toon/character';
 import { HEADBANDS, kitLook, type CeremonyKind } from '../career/honours';
 import { fadeCelebration, loadCelebrationAudio, playCue } from '../celebrationAudio';
 import { HD_SCALE, HEIGHT, WIDTH } from '../config';
@@ -44,22 +45,20 @@ interface CeremonyData {
   clip?: string | null;
 }
 
-/** The rendered clip of a division's title (Blender, tools/blender/portres_ceremony.py): 8 s, 540x960, no sound, no text. */
+/** The rendered clip of a division's title (Blender, tools/blender/portres_ceremony.py): 8 s (the two small cups 5 s), 540x960, no sound, no text. */
 let clipBase: string | null = null;
 /** For pages in a sub-folder (the preview page): where public/assets/ is from there. */
 export const setCeremonyClipBase = (path: string): void => {
   clipBase = path;
 };
-/** Which rendered clip a division uses: the Regional Open the Rise one (steel cup), the Club Cup none (the drawn picture only). */
-export const clipDivision = (division: string): string | null => (division === 'club' ? null : division === 'regional' ? 'rise' : division);
-export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${clipDivision(division) ?? division}.mp4` : assetUrl(`ceremony/ceremony_${clipDivision(division) ?? division}.mp4`));
+export const ceremonyClipPath = (division: string): string => (clipBase ? `${clipBase}ceremony/ceremony_${division}.mp4` : assetUrl(`ceremony/ceremony_${division}.mp4`));
 /** Start fetching the clip early (when the final is won), so it is there when the show starts. */
 export const prefetchCeremonyClip = (division: string): void => {
-  if (clipDivision(division) !== null) void prefetchVideo(ceremonyClipPath(division));
+  void prefetchVideo(ceremonyClipPath(division));
 };
-/** Where a repeat title starts the clip (s): its last 3 s work on their own. */
-const CLIP_SHORT_FROM = 5.0;
-const CLIP_LEN = 8.0;
+/** The clock of a clip (s): how long it is, when the lights snap on, and where a repeat title starts it (its last 3 s work on their own). */
+export const clipClock = (division: string): { len: number; on: number; short: number } =>
+  division === 'club' || division === 'regional' ? { len: 5.0, on: 0.6, short: 2.0 } : { len: 8.0, on: 1.5, short: 5.0 };
 
 /** Plays the ceremony over `scene` (paused meanwhile), then calls `after`. */
 export function playCeremony(scene: Phaser.Scene, info: CeremonyInfo, after: () => void): void {
@@ -71,9 +70,9 @@ export function playCeremony(scene: Phaser.Scene, info: CeremonyInfo, after: () 
 
 const HEADLINES: Record<string, string> = { rise: 'ON THE RISE!', bronze: 'BRONZE ARMOUR!', silver: 'SILVER STORM!', gold: 'GOLDEN PAIR!' };
 
-const ARMS_UP: PoseSpec = { ...POSES.ready, hand: [124, 6], racket: -8, off: [76, 6], crouch: -6, lean: 0 };
+const ARMS_UP: PoseSpec = pose({ hand: [152, 4], racket: 6, off: [48, 4], crouch: -6, lean: 0 });
 /** Standing proud: the racket hangs low, so it never covers the face. */
-const PROUD: PoseSpec = { ...POSES.ready, hand: [150, 196], racket: 168, off: [56, 188], crouch: 0, lean: 0 };
+const PROUD: PoseSpec = pose({ hand: [150, 196], racket: 168, off: [56, 188], crouch: 0, lean: 0 });
 const GOLDS = [0xffd23f, 0xf5c542, 0xffeb9a, 0xffffff];
 const PARTY = [0xffd23f, 0xff6b4a, 0x4ade80, 0x5db4ff, 0xffffff, 0xc77dff];
 
@@ -87,6 +86,8 @@ export class CeremonyScene extends Phaser.Scene {
   private clipCues: Array<{ t: number; run: () => void }> = [];
   private clipAt = 0;
   private clipMoving = false;
+  /** Where the clip starts: nothing of it is seen before (a repeat would flash its dark first picture). */
+  private clipFrom = 0;
   private clipFallback: (() => void) | null = null;
 
   constructor() {
@@ -94,7 +95,7 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   create(data: CeremonyData): void {
-    applyHd(this, HEIGHT, 0x03060f);
+    applyHd(this);
     // a new start: no fade or shake carried over
     this.cameras.main.resetFX();
     this.cameras.main.setAlpha(1).setRotation(0);
@@ -104,7 +105,7 @@ export class CeremonyScene extends Phaser.Scene {
     this.clipVideo = null;
     this.clipCues = [];
     this.data0 = data;
-    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x03060f).setOrigin(0, 0);
+    this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, 0x03060f).setOrigin(0, 0);
     if (data.clip === undefined) {
       // the first picture waits for its sounds and its clip (never longer than a moment)
       let started = false;
@@ -114,9 +115,9 @@ export class CeremonyScene extends Phaser.Scene {
         started = true;
         this.show({ ...data, clip });
       };
-      const url = clipDivision(data.info.division) === null ? null : ceremonyClipPath(data.info.division);
-      if (url) prefetchVideo(url);
-      void Promise.all([loadCelebrationAudio(), url ? videoWithin(url, 2400).then((u) => (clip = u)) : Promise.resolve(null)]).then(() => this.time.delayedCall(1, go));
+      const url = ceremonyClipPath(data.info.division);
+      void prefetchVideo(url);
+      void Promise.all([loadCelebrationAudio(), videoWithin(url, 2400).then((u) => (clip = u))]).then(() => this.time.delayedCall(1, go));
       this.time.delayedCall(2500, go);
     } else this.show(data);
   }
@@ -136,13 +137,13 @@ export class CeremonyScene extends Phaser.Scene {
       else this.finish();
     };
     const hint = last ? T(data.under ? 'TAP TO CONTINUE' : 'TAP TO REPLAY') : `${T('TAP: NEXT')}  ${index + 1}/${beats.length}`;
-    this.text(WIDTH - 10, HEIGHT - 10, done(hint), 10, '#ffffff').setOrigin(1, 1).setAlpha(0.7).setDepth(100);
+    this.text(WIDTH - 10, menuFrame(this).safeBottom - 10, done(hint), 10, '#ffffff').setOrigin(1, 1).setAlpha(0.7).setDepth(100);
     if (!last) {
-      const skip = this.text(34, HEIGHT - 16, T('SKIP'), 12, '#ffffff').setAlpha(0.7).setDepth(103);
+      const skip = this.text(34, menuFrame(this).safeBottom - 16, T('SKIP'), 12, '#ffffff').setAlpha(0.7).setDepth(103);
       this.add.zone(skip.x, skip.y, 70, 36).setDepth(104).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.finish());
     }
     this.time.delayedCall(700, () => {
-      this.add.zone(0, 0, WIDTH, HEIGHT).setOrigin(0, 0).setDepth(102).setInteractive().once('pointerdown', next);
+      this.add.zone(0, menuFrame(this).top, WIDTH, menuFrame(this).h).setOrigin(0, 0).setDepth(102).setInteractive().once('pointerdown', next);
     });
     if (!last) this.time.delayedCall(b.ms, next);
   }
@@ -171,9 +172,10 @@ export class CeremonyScene extends Phaser.Scene {
     if (!v) return;
     const t = v.getCurrentTime();
     if (!this.clipMoving) {
-      if (t > 0.05) {
+      if (t > Math.max(0.05, this.clipFrom - 0.05)) {
         this.clipMoving = true;
-        v.setDisplaySize(WIDTH, HEIGHT);
+        v.setVisible(true);
+        v.setDisplaySize(...coverSize(menuFrame(this)));
       } else if (performance.now() - this.clipAt > 1500) {
         this.clipFallback?.();
         return;
@@ -183,13 +185,14 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   /**
-   * The rendered clip of the title, from `from` s (0: the whole 8 s; 5: the last 3 s of a repeat), with the titles and the music
+   * The rendered clip of the title, from `from` s (0: the whole of it; otherwise the last 3 s of a repeat), the lights on at `on` s, with the titles and the music
    * in time with the clip's own clock. If the clip cannot play, `drawn` (the drawn picture) runs instead.
    */
-  clip(url: string, from: number, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0], drawn: () => void): void {
+  clip(url: string, from: number, on: number, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0], drawn: () => void): void {
     const v = this.add.video(WIDTH / 2, HEIGHT / 2).setDepth(1);
-    this.clipVideo = v;
+    this.clipVideo = v.setVisible(false);
     this.clipMoving = false;
+    this.clipFrom = from;
     this.clipAt = performance.now();
     let fallen = false;
     const fallback = (): void => {
@@ -201,7 +204,7 @@ export class CeremonyScene extends Phaser.Scene {
       drawn();
     };
     this.clipFallback = fallback;
-    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(WIDTH, HEIGHT));
+    v.on(Phaser.GameObjects.Events.VIDEO_CREATED, () => v.setDisplaySize(...coverSize(menuFrame(this))));
     v.on(Phaser.GameObjects.Events.VIDEO_ERROR, fallback);
     v.on(Phaser.GameObjects.Events.VIDEO_LOCKED, fallback);
     v.loadURL(url, true);
@@ -215,19 +218,20 @@ export class CeremonyScene extends Phaser.Scene {
     const at = (t: number, run: () => void): void => {
       if (t >= from - 0.01) this.clipCues.push({ t, run });
     };
-    // the music: the build-up under the dark, the hit when the lights snap on (1.5 s), the fanfare with the title
-    at(0, () => playCue('cup_rise', 0.8));
-    at(0.57, () => playCue('spotlight', 0.9));
-    const titleAt = from > 0 ? from + 0.35 : 2.15;
-    at(from > 0 ? from : 1.43, () => playCue(cue));
-    at(titleAt, () => this.goldTitle(main, sub, line, 470));
+    // the music: the build-up under the dark, the hit when the lights snap on, the fanfare with the title
+    if (on > 1) at(0, () => playCue('cup_rise', 0.8));
+    at(Math.max(0, on - 0.93), () => playCue('spotlight', 0.9));
+    // (the small cups stand on a table that leaves the lower part free)
+    const titleAt = from > 0 ? from + 0.35 : on + 0.65;
+    at(from > 0 ? from : on - 0.07, () => playCue(cue));
+    at(titleAt, () => this.goldTitle(main, sub, line, on < 1 ? 522 : 470));
     this.clipCues.sort((a, b) => a.t - b.t);
   }
 
   /** Broadcast-style lower third over a clip (and the main titles): Anton in a gold gradient, wiped in, a gold rule, a glint. */
   goldTitle(main: string, sub: string, line: string, y: number): void {
     const scrim = this.add.graphics().setDepth(40).setAlpha(0);
-    scrim.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.72, 0.72).fillRect(0, y - 90, WIDTH, HEIGHT - y + 90);
+    scrim.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0, 0, 0.72, 0.72).fillRect(0, y - 90, WIDTH, menuFrame(this).bottom - y + 90);
     this.tweens.add({ targets: scrim, alpha: 1, duration: 350 });
     const t = this.add.text(WIDTH / 2, y, main, { fontFamily: SPORT, fontSize: '60px', fontStyle: 'italic', color: '#f5c542', resolution: HD_SCALE, padding: { x: 12, y: 6 } })
       .setOrigin(0.5).setDepth(60);
@@ -238,16 +242,18 @@ export class CeremonyScene extends Phaser.Scene {
     grd.addColorStop(0.52, '#ffe79a');
     grd.addColorStop(1, '#a8740c');
     t.setFill(grd).setShadow(0, 3, '#000000', 10, false, true);
-    // crop works in the text's texture pixels (HD_SCALE times the screen size)
-    const fw = t.frame.width, fh = t.frame.height;
-    t.setCrop(0, 0, 1, fh).setScale(1.12);
-    this.tweens.addCounter({
-      from: 0,
-      to: 1,
-      duration: 320,
+    // wiped in from the left. (A mask, not a crop: a cropped text is drawn at its texture's size, twice too big, until the crop goes.)
+    const wipe = this.make.graphics({ x: 0, y: 0 }, false).fillStyle(0xffffff, 1).fillRect(0, y - 80, WIDTH, 160).setScale(0.001, 1);
+    t.setMask(wipe.createGeometryMask()).setScale(1.12);
+    this.tweens.add({
+      targets: wipe,
+      scaleX: 1,
+      duration: 360,
       ease: 'Cubic.easeOut',
-      onUpdate: (tw) => t.setCrop(0, 0, Math.max(1, fw * (tw.getValue() ?? 1)), fh),
-      onComplete: () => t.setCrop(),
+      onComplete: () => {
+        t.clearMask(true);
+        wipe.destroy();
+      },
     });
     this.tweens.add({ targets: t, scale: 1, duration: 520, ease: 'Cubic.easeOut' });
     this.cameras.main.shake(120, 0.004);
@@ -335,9 +341,9 @@ export class CeremonyScene extends Phaser.Scene {
 
   backdrop(top: number, bottom: number, floor: number): void {
     const g = this.add.graphics().setDepth(0);
-    g.fillGradientStyle(top, top, bottom, bottom, 1).fillRect(0, 0, WIDTH, HEIGHT);
-    g.fillStyle(floor, 1).fillRect(0, 430, WIDTH, HEIGHT - 430);
-    g.lineStyle(2, 0xffffff, 0.25).lineBetween(WIDTH / 2, 430, WIDTH / 2, HEIGHT).lineBetween(0, 520, WIDTH, 520);
+    g.fillGradientStyle(top, top, bottom, bottom, 1).fillRect(0, menuFrame(this).top, WIDTH, menuFrame(this).h);
+    g.fillStyle(floor, 1).fillRect(0, 430, WIDTH, menuFrame(this).bottom - 430);
+    g.lineStyle(2, 0xffffff, 0.25).lineBetween(WIDTH / 2, 430, WIDTH / 2, menuFrame(this).bottom).lineBetween(0, 520, WIDTH, 520);
   }
 
   /** Stands full of people who jump in waves, with camera flashes. */
@@ -364,8 +370,8 @@ export class CeremonyScene extends Phaser.Scene {
 
   confetti(n: number, cols: number[] = PARTY, spread = 1400): void {
     for (let i = 0; i < n; i++) {
-      const c = this.add.rectangle(Math.random() * WIDTH, -12, 5, 9, cols[i % cols.length]).setDepth(40);
-      this.tweens.add({ targets: c, y: HEIGHT + 20, x: c.x + (Math.random() - 0.5) * 100, angle: 360 + Math.random() * 600, scaleX: { from: 1, to: -1 }, delay: Math.random() * spread, duration: 2200 + Math.random() * 1400, repeat: 1, onComplete: () => c.destroy() });
+      const c = this.add.rectangle(Math.random() * WIDTH, menuFrame(this).top - 12, 5, 9, cols[i % cols.length]).setDepth(40);
+      this.tweens.add({ targets: c, y: menuFrame(this).bottom + 20, x: c.x + (Math.random() - 0.5) * 100, angle: 360 + Math.random() * 600, scaleX: { from: 1, to: -1 }, delay: Math.random() * spread, duration: 2200 + Math.random() * 1400, repeat: 1, onComplete: () => c.destroy() });
     }
   }
 
@@ -388,8 +394,9 @@ export class CeremonyScene extends Phaser.Scene {
   }
 
   beam(x: number, color: number, alpha: number, sway: number, toX = x): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics({ x, y: -20 }).setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
-    for (let i = 4; i >= 1; i--) g.fillStyle(color, alpha / 3).fillTriangle(0, 0, toX - x - 22 * i, 500, toX - x + 22 * i, 500);
+    const top = menuFrame(this).top - 20;
+    const g = this.add.graphics({ x, y: top }).setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
+    for (let i = 4; i >= 1; i--) g.fillStyle(color, alpha / 3).fillTriangle(0, 0, toX - x - 22 * i, 480 - top, toX - x + 22 * i, 480 - top);
     if (sway) this.tweens.add({ targets: g, angle: { from: -sway, to: sway }, duration: 1500, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     return g;
   }
@@ -460,7 +467,7 @@ export class CeremonyScene extends Phaser.Scene {
 
   podium(): void {
     const g = this.add.graphics().setDepth(8);
-    const step = (x: number, y: number, w: number, c: number): void => void g.fillStyle(c, 1).fillRect(x, y, w, HEIGHT - y).fillStyle(0xffffff, 0.35).fillRect(x, y, w, 8);
+    const step = (x: number, y: number, w: number, c: number): void => void g.fillStyle(c, 1).fillRect(x, y, w, menuFrame(this).bottom - y).fillStyle(0xffffff, 0.35).fillRect(x, y, w, 8);
     step(8, 520, 66, 0x8a99ad);
     step(286, 540, 66, 0x9a6a3a);
     step(74, 482, 212, 0xc99a1e);
@@ -507,15 +514,16 @@ export function beatsOf(i: CeremonyInfo, clip: string | null = null): Beat[] {
   const band = i.divisionName.replace('PT ', '').toUpperCase();
   const full = i.first && !i.short;
   const pick = (beats: Beat[], main: number[]): Beat[] => (full ? beats : main.map((n) => beats[n]));
-  /** The rendered clip in place of a drawn picture (the whole 8 s for a first title, the last 3 s for a repeat). */
+  const clock = clipClock(i.division);
+  /** The rendered clip in place of a drawn picture (the whole of it for a first title, the last 3 s for a repeat). */
   const withClip = (drawn: Beat, main: string, sub: string, line: string, cue: Parameters<typeof playCue>[0]): Beat =>
     clip
-      ? { ms: (full ? CLIP_LEN : CLIP_LEN - CLIP_SHORT_FROM) * 1000 + 300, run: (s) => s.clip(clip, full ? 0 : CLIP_SHORT_FROM, main, sub, line, cue, () => drawn.run(s)) }
+      ? { ms: (full ? clock.len : clock.len - clock.short) * 1000 + 300, run: (s) => s.clip(clip, full ? 0 : clock.short, clock.on, main, sub, line, cue, () => drawn.run(s)) }
       : drawn;
   switch (i.kind) {
     case 'cup': {
       // Club Cup and Regional Open (v0.245): one short picture, the pair lifts the cup, confetti and the title; no newspaper, no reward.
-      // The Regional Open uses the Rise clip (the first title the whole 8 s, then its last 3 s); the Club Cup is the drawn picture only.
+      // Each has its own rendered clip since 1.1 (the first title the whole 5 s, then its last 3 s); the drawn picture stands in for a missing one.
       const regional = i.division === 'regional';
       const beat: Beat = {
         ms: regional ? 4000 : 3200,
@@ -635,7 +643,7 @@ export function beatsOf(i: CeremonyInfo, clip: string | null = null): Beat[] {
         s.beam(110, 0xfff0b0, 0.14, 0);
         const r = s.actor(RIVAL, 100, 520, 260);
         const h = s.actor(HERO, 270, 520, 240);
-        s.later(200, () => r.play([[400, { ...POSES.ready, hand: [150, 150], racket: 150, off: [64, 190] }, easeOut]]));
+        s.later(200, () => r.play([[400, pose({ hand: [150, 150], racket: 150, off: [64, 190] }), easeOut]]));
         s.later(1700, () => s.move(h, fistSteps(false)));
         s.bubble(180, 150, T('"Today you were the best pair on the planet. See you next season."'), 400);
         s.text(WIDTH / 2, 570, T('{0}, YOUR BEATEN FINALIST', i.rival.name.toUpperCase()), 14, '#a9c6ff');

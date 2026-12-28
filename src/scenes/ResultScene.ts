@@ -1,3 +1,5 @@
+import { spread, spreadAt } from '../layout';
+import { menuFrame } from '../screen';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { announceUnlocks } from './unlockToast';
@@ -14,11 +16,17 @@ import { rivalTalk } from '../speech';
 import type { Appearance } from '../game/types';
 import { levelOf, levelProgress, type Reward } from '../career/profile';
 import { sfx } from '../audio';
+import { rhythm } from '../haptics';
 import { playBurst, playCutBurst } from '../fxVideo';
 import { SPORT } from '../theme';
 import { cupById as cupOf } from '../career/cups';
 import { cityAccent, drawCup } from '../art/cupArt';
+import { shareButton } from './shareButton';
+import { showTitleCard } from './TitleCardScene';
 import { applyLightScreen, bakedShape, drawBar, drawCard, makeThemeButton, rewardRow, tcss, TC, themeText } from '../theme';
+
+/** The panel with the score, the prizes and the buttons begins here; the result above it stays where it is. */
+const PANEL_TOP = 150;
 
 export interface ResultData {
   winner: SideIndex;
@@ -76,7 +84,8 @@ export class ResultScene extends Phaser.Scene {
     if (fin?.cup) {
       const cup = fin.cup;
       bakedShape(this, 262, 156, 86, 76, (g) => drawCup(g, 43, 42, 66, cup.division, cup.kind, cityAccent(cup.city), cupOf(cup.id)?.symbol ?? 'star'));
-      themeText(this, 305, 238, T('{0} CUP', cup.kind.toUpperCase()), { size: 10, color: cup.kind === 'gold' ? TC.goldDark : TC.sub, font: 'display' });
+      if (cup.kind === 'gold') shareButton(this, 56, 194, () => showTitleCard(this, { division: cup.division, city: cup.city, season: getSave().profile.cups[cup.id]?.season ?? getSave().profile.career.season }));
+      themeText(this, 305, 238, T('{0} CUP', T(cup.kind.toUpperCase())), { size: 10, color: cup.kind === 'gold' ? TC.goldDark : TC.sub, font: 'display' });
     }
     const summary = fin
       ? `${fin.event.toUpperCase()}\n${fin.champion ? 'CHAMPION!' : `OUT AFTER ${fin.roundsWon} ROUND${fin.roundsWon === 1 ? '' : 'S'} WON`}`
@@ -89,7 +98,11 @@ export class ResultScene extends Phaser.Scene {
     if (fin) {
       const total = { coins: fin.prize.coins + fin.matches.coins, xp: fin.prize.xp + fin.matches.xp };
       const matchesPlayed = fin.roundsWon + (fin.champion ? 0 : 1);
-      const rowLabel = (y: number, s: string, color: number = TC.sub, size = 11): void => void themeText(this, 24, y, s, { size, color, font: 'display', origin: [0, 0.5] });
+      const rowLabel = (y: number, s: string, color: number = TC.sub, size = 11): void => {
+        const t = themeText(this, 24, y, s, { size, color, font: 'display', origin: [0, 0.5] });
+        // (a longer language stops before the first coin)
+        if (t.width > 84) t.setScale(84 / t.width);
+      };
       const card = this.add.graphics().setPosition(14, 306);
       drawCard(card, WIDTH - 28, 102, { radius: 14, shadow: 2 });
       rowLabel(325, fin.champion ? 'TITLE PRIZE' : 'PRIZE');
@@ -127,6 +140,7 @@ export class ResultScene extends Phaser.Scene {
             // the rows show what the hero really got now: the matches and the total with the doubled coins
             drawMatches(fin.matches.coins + extra);
             drawTotal(total.coins + extra);
+            spread(this, PANEL_TOP);
             const won2 = themeText(this, WIDTH - 70, 349, T('+{0} COINS', extra), { size: 12, color: TC.orange, font: 'display' });
             this.tweens.add({ targets: won2, scale: { from: 0.6, to: 1.35 }, duration: 260, yoyo: true, ease: 'Back.easeOut' });
             sfx('win');
@@ -164,17 +178,6 @@ export class ResultScene extends Phaser.Scene {
       const packs = Object.entries(b.packs).map(([id, n]) => T('{0} {1} PACK{2}', n, id.toUpperCase(), T(n > 1 ? 'S' : ''))).join(' + ');
       text(257, `CUP SET: ${b.name.toUpperCase()}  +${b.coins} COINS + ${packs}${bonuses.length > 1 ? ` (+${bonuses.length - 1} MORE)` : ''}`, 10, TC.orange);
     }
-    const trophies = this.outcome.trophies ?? [];
-    if (trophies.length > 0) {
-      if (fin) text(shift > 0 ? 630 : 626, `ACHIEVEMENT: ${trophies[0]}${trophies.length > 1 ? ` (+${trophies.length - 1} MORE)` : ''}`, 11, TC.orange);
-      else {
-        // two lines at most, so the text stays inside the card on every screen: the first trophy, then the second with the count of the rest
-        const rest = trophies.length > 2 ? ` (+${trophies.length - 2} MORE)` : '';
-        const second = trophies.length > 1 ? `\n${trophies[1]}${rest}` : '';
-        text(596, `ACHIEVEMENT: ${trophies[0]}${second}`, 11, TC.orange).setOrigin(0.5, 0);
-      }
-    }
-
     // The end of a tournament is the one place with a forced ad (limits in monetization.ts): it plays when the player leaves this screen.
     const adDue = fin ? noteTournamentEnd() : false;
     const go = (to: string): void => {
@@ -206,6 +209,57 @@ export class ResultScene extends Phaser.Scene {
       small(WIDTH / 2 - 64, 510, 120, 48, 'HERO', 'CharacterScene');
       makeThemeButton(this, WIDTH / 2 + 64, 510, 120, 48, 'MAIN MENU', () => this.scene.start('TitleScene'), 'secondary', 15);
     }
+    spread(this, PANEL_TOP);
+    this.achievements(this.outcome.trophies ?? []);
+  }
+
+  /** What the match unlocked: a gold plate on the upper edge of the panel, one achievement after another. It lands after the result, with a sound of its own. */
+  private achievements(list: string[]): void {
+    if (list.length === 0) return;
+    const W = 296, H = 40;
+    const plate = bakedShape(this, 0, 0, W, H, (g) => {
+      drawCard(g, W, H, { radius: 14, fill: TC.gold, shadow: 3 });
+      g.fillStyle(0xffffff, 0.35).fillRoundedRect(5, 4, W - 10, 11, 7);
+      g.fillStyle(TC.white, 1).fillCircle(24, H / 2, 14).lineStyle(2, TC.navy, 1).strokeCircle(24, H / 2, 14);
+      drawIcon(g, 'trophy', 24, H / 2, 19, TC.gold);
+    }).rt;
+    plate.setPosition(plate.x - W / 2, plate.y - H / 2);
+    const cx = 18; // the words are centred in what the icon leaves free
+    const head = themeText(this, cx, -9, '', { size: 11, font: 'display', color: TC.navy });
+    const name = themeText(this, cx, 8, '', { size: 15, font: 'display', color: TC.navy });
+    const put = (i: number): void => {
+      head.setText(list.length > 1 ? `${T('ACHIEVEMENT')} ${i + 1}/${list.length}` : T('ACHIEVEMENT'));
+      name.setText(list[i]).setScale(1);
+      if (name.width > W - 60) name.setScale((W - 60) / name.width);
+    };
+    put(0);
+    const c = this.add.container(WIDTH / 2, 131, [plate, head, name]).setDepth(20).setAlpha(0).setScale(1.5);
+    const land = (delay: number): void => {
+      this.tweens.killTweensOf(c);
+      this.tweens.add({
+        targets: c, alpha: 1, scale: 1, delay, duration: 240, ease: 'Back.easeOut',
+        onStart: () => { sfx('win'); rhythm([[0, 'medium'], [110, 'light']]); },
+        onComplete: () => this.tweens.add({ targets: c, scale: 1.035, duration: 700, yoyo: true, repeat: 5, ease: 'Sine.easeInOut' }),
+      });
+    };
+    land(650);
+    if (list.length < 2) return;
+    let i = 0;
+    let shown = 1;
+    this.time.addEvent({
+      delay: 2600, loop: true, callback: () => {
+        i = (i + 1) % list.length;
+        // every one lands in its own right the first time; after that they only take turns
+        if (shown < list.length) {
+          shown++;
+          put(i);
+          c.setScale(1.3);
+          land(0);
+          return;
+        }
+        this.tweens.add({ targets: [head, name], alpha: 0, duration: 110, onComplete: () => { put(i); this.tweens.add({ targets: [head, name], alpha: 1, duration: 140 }); } });
+      },
+    });
   }
 
   /**
@@ -218,21 +272,23 @@ export class ResultScene extends Phaser.Scene {
     const key = won ? 'cut_game_bg' : 'cut_tunnel';
     if (!this.textures.exists(key)) return false;
     const TOP = 146;
+    const f = menuFrame(this);
+    const deep = f.safeBottom;
     const img = this.add.image(WIDTH / 2, HEIGHT / 2, key);
-    const cover = Math.max(WIDTH / img.width, HEIGHT / img.height);
+    const cover = Math.max(WIDTH / img.width, menuFrame(this).h / img.height);
     img.setScale(cover * 1.04);
     this.tweens.add({ targets: img, scale: cover * 1.1, duration: 12000, ease: 'Sine.easeOut' });
     if (!won) img.preFX?.addColorMatrix().saturate(-0.5);
-    this.add.rectangle(0, 0, WIDTH, HEIGHT, 0x050b1a, won ? 0.28 : 0.5).setOrigin(0, 0);
+    this.add.rectangle(0, menuFrame(this).top, WIDTH, menuFrame(this).h, 0x050b1a, won ? 0.28 : 0.5).setOrigin(0, 0);
     // the panel: light like the rest of the game's screens, a touch see-through, a soft shadow; it slides up into place
     const panel = this.add.graphics();
-    panel.fillStyle(0x000000, 0.28).fillRoundedRect(12, TOP + 6, WIDTH - 24, HEIGHT - TOP - 8, 22);
-    panel.fillStyle(0xeef4ff, 0.93).fillRoundedRect(10, TOP, WIDTH - 20, HEIGHT - TOP - 6, 22);
-    panel.lineStyle(2, won ? 0xf5c542 : 0x9fb3d1, 1).strokeRoundedRect(10, TOP, WIDTH - 20, HEIGHT - TOP - 6, 22);
+    panel.fillStyle(0x000000, 0.28).fillRoundedRect(12, TOP + 6, WIDTH - 24, deep - TOP - 8, 22);
+    panel.fillStyle(0xeef4ff, 0.93).fillRoundedRect(10, TOP, WIDTH - 20, deep - TOP - 6, 22);
+    panel.lineStyle(2, won ? 0xf5c542 : 0x9fb3d1, 1).strokeRoundedRect(10, TOP, WIDTH - 20, deep - TOP - 6, 22);
     panel.y = 24;
     panel.alpha = 0;
     this.tweens.add({ targets: panel, y: 0, alpha: 1, duration: 320, ease: 'Cubic.easeOut' });
-    const mask = this.add.rectangle(0, 0, WIDTH, TOP, 0xffffff).setOrigin(0, 0).setVisible(false).createGeometryMask();
+    const mask = this.add.rectangle(0, f.top, WIDTH, TOP - f.top, 0xffffff).setOrigin(0, 0).setVisible(false).createGeometryMask();
     const v = playCutBurst(this, won ? 'gamewon' : 'gamelost', WIDTH / 2, 78, won ? 330 : 360, 1);
     v?.setMask(mask);
     const t = this.add
@@ -284,7 +340,7 @@ export class ResultScene extends Phaser.Scene {
           lvlText.setText(label(level, true)).setColor(tcss(TC.orange));
           this.tweens.add({ targets: lvlText, scale: 1.25, duration: 150, yoyo: true });
           // the rendered level-up burst behind the line (once, at the first new level)
-          if (!burstDone) burstDone = playBurst(this, 'levelup', WIDTH / 2, y + 6, WIDTH * 0.9, [lvlText, bar]);
+          if (!burstDone) burstDone = playBurst(this, 'levelup', WIDTH / 2, spreadAt(this, y) + 6, WIDTH * 0.9, [lvlText, bar]);
           sfx('win');
         }
       },

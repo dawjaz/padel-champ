@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { drawIcon, type IconKind } from '../art/icons';
-import { celebrateSteps, fistSteps, highFiveSteps, loadPose, racketEnds, smashSteps, strokeSteps, tiredSteps } from '../art/rig';
+import { celebrateSteps, fistSteps, highFiveSteps, loadPose, smashSteps, strokeSteps, tiredSteps } from '../art/rig';
 import { POSES } from '../art/toon/character';
 import type { Appearance } from '../game/types';
 import { HD_SCALE } from '../config';
@@ -737,7 +737,7 @@ export function buildSlide(scene: Phaser.Scene, id: ArtId, ox: number, oy: numbe
       tw({ targets: g, scale: 1, alpha: 1, duration: 220, ease: 'Cubic.easeOut' });
     },
     head: (a, pose) => {
-      const p = a.screenOf(racketEnds(POSES[pose])[1]);
+      const p = a.racketTip(POSES[pose]);
       return [p.x - ox, p.y - oy];
     },
     heroX: (x) => { hero.x = ox + x; },

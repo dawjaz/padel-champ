@@ -40,3 +40,7 @@ Runs in the browser first; Android and iOS builds come later via Capacitor.
   2026-12-04). Same sources (FluidR3 GM instruments, the synthesis recipes of `tools/make_celebration_sounds.py`, the game's own
   crowd recordings), extend that script, never chiptune or square waves, no synthesised beep as a fallback.
 - Language: code and docs in English; the owner chats in Polish.
+- **Game feel first** (owner, 2026-12-27): in every task keep game feel and immersion as high as they can be. Before a change is
+  done, check: the touch is answered at once (picture, sound and vibration together); movement is smooth and natural; nothing pulls
+  the player out of the world of the game; it does not cost frames on a weaker phone. If a change makes the feel worse, say so and
+  propose something better.

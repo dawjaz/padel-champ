@@ -1,22 +1,22 @@
 import Phaser from 'phaser';
 import { project } from '../art/camera';
 import { kickBody, newBody, runEase, stepBody, type BodyPose, type BodyState } from '../art/bodyDynamics';
-import { easeOut, inOut, loadPose, lungePose, poseSignature, Rig, smashSteps, splitSteps, strokeSteps, type Step } from '../art/rig';
-import { buildToon } from '../art/toon/character';
-import { POSES, runFrame, RUN_FRAMES, SHUFFLE_FRAMES, shuffleFrame } from '../art/toon/character';
-import { drawOps, VIEW } from '../art/toon/ops';
+import { easeOut, inOut, loadPose, lungePose, Rig, smashSteps, splitSteps, strokeSteps, type Step, pose } from '../art/rig';
+import { gazeAt, netYaw, runPose, runYaw, yawTo } from '../art/running';
+import { Painter, yawOf } from '../art/human/figure';
+import { POSES } from '../art/toon/character';
+import { VIEW } from '../art/toon/ops';
 import { placeToonSprite } from '../art/toonTexture';
 import type { PoseName } from '../art/pose';
 import type { Appearance } from '../game/types';
+import { STROKE_GAP } from '../art/stance';
+import { PLAYER_HEIGHT_M } from '../view';
 
 const UNIT = 0.55;
 /** The walls are a hard limit: a player's body stays this far inside the side glass and the back glass (court metres). */
 export const WALL_ROOM = 0.45;
 export const clampX = (x: number): number => Math.max(-5 + WALL_ROOM, Math.min(5 - WALL_ROOM, x));
 const clampZ = (z: number): number => Math.max(WALL_ROOM, Math.min(20 - WALL_ROOM, z));
-const HEIGHT_M = 1.75;
-const RUN_CYCLE_M = 1.7;
-const SHUFFLE_CYCLE_M = 0.9;
 
 /**
  * The hero in the camp minigames, animated like in a match: the same rig (glides between poses, strokes, the jumping smash), run and
@@ -29,11 +29,13 @@ export class CampHero {
   z: number;
   private rig = new Rig();
   private canvas: Phaser.Textures.CanvasTexture;
-  private drawn = '';
+  private painter: Painter;
   private view: 'back' | 'front' | 'side' = 'back';
   /** Which way he faces when not running sideways: the hero (near half) from behind, a far-side opponent from the front. */
   private base: 'back' | 'front';
   private flip = false;
+  /** Turned to any angle while he runs; null: as the view says. */
+  private turn: number | null = null;
   private lift = 0;
   private body: BodyState = newBody(0.4);
   private look: BodyPose = { rotation: 0, scaleX: 1, scaleY: 1, bob: 0, braked: false };
@@ -41,10 +43,10 @@ export class CampHero {
   private stride = 0;
   private busyUntil = 0;
   private move: Phaser.Tweens.Tween | null = null;
-  /** Screen x of the ball (the head follows it while he waits), or null. */
-  watch: number | null = null;
+  /** The ball (court metres, height): he keeps his eyes on it; null: none in play. */
+  watch: { x: number; z: number; h: number } | null = null;
 
-  constructor(private scene: Phaser.Scene, private appearance: Appearance, x: number, z: number, opts: { key?: string; front?: boolean } = {}) {
+  constructor(private scene: Phaser.Scene, appearance: Appearance, x: number, z: number, opts: { key?: string; front?: boolean } = {}) {
     this.x = x;
     this.z = z;
     this.base = opts.front ? 'front' : 'back';
@@ -52,7 +54,8 @@ export class CampHero {
     const key = opts.key ?? 'rig:camphero';
     if (scene.textures.exists(key)) scene.textures.remove(key);
     this.canvas = scene.textures.createCanvas(key, Math.round(VIEW.w * UNIT), Math.round(VIEW.h * UNIT))!;
-    this.sprite = scene.add.image(0, 0, key).setFlipX(this.base === 'front');
+    this.painter = new Painter(this.canvas, UNIT, appearance, yawOf(this.base), scene.time.now);
+    this.sprite = scene.add.image(0, 0, key);
     this.redraw(true);
     this.place();
   }
@@ -87,9 +90,8 @@ export class CampHero {
       done?.();
       return;
     }
-    const shuffle = Math.abs(dx) >= Math.abs(dz) && dist < 2.2;
-    const profile = !shuffle && Math.abs(dx) >= Math.abs(dz) * 1.1;
-    this.setView(profile ? 'side' : this.base, profile && dx < 0);
+    const side = this.base === 'front' ? 1 : 0;
+    this.setView(this.base, false);
     kickBody(this.body, -0.9);
     const start = this.stride;
     this.move = this.scene.tweens.addCounter({
@@ -104,8 +106,10 @@ export class CampHero {
         const walked = start + dist * t;
         this.stride = walked;
         if (t < 0.97 && this.scene.time.now >= this.busyUntil) {
-          if (shuffle) this.rig.drive(shuffleFrame((walked / SHUFFLE_CYCLE_M) * SHUFFLE_FRAMES, dx > 0 ? 1 : -1));
-          else this.rig.drive(runFrame((walked / RUN_CYCLE_M) * RUN_FRAMES, profile));
+          // (as in the match: he turns to where he runs, short ways he goes with his face to the net)
+          const net = netYaw(side);
+          this.turn = runYaw({ side, dx, dz, t, chasing: true, hits: true, ballX: this.watch ? this.watch.x - this.x : Math.sin(net) * 5, ballZ: this.watch ? this.watch.z - this.z : Math.cos(net) * 5, now: this.painter.yaw });
+          this.rig.drive(runPose(this.painter.yaw, yawTo(dx, dz), walked));
         }
       },
       onComplete: () => {
@@ -169,7 +173,7 @@ export class CampHero {
 
   /** A fist pump after a great shot. */
   cheer(): void {
-    const fist = { ...POSES.ready, hand: [128, 96] as [number, number], racket: -40, crouch: -4 };
+    const fist = pose({ hand: [128, 96], racket: -40, crouch: -4 });
     this.react([
       [140, fist, easeOut],
       [260, fist, inOut],
@@ -185,11 +189,10 @@ export class CampHero {
   }
 
   private setView(view: 'back' | 'front' | 'side', flip: boolean): void {
-    if (view === this.view && flip === this.flip && this.drawn !== '') return;
+    if (view === this.view && flip === this.flip && this.turn === null) return;
+    this.turn = null;
     this.view = view;
     this.flip = flip;
-    // the front view is drawn as seen from behind and mirrored (as in a match)
-    this.sprite.setFlipX(view === 'front' ? !flip : flip);
     this.redraw(true);
   }
 
@@ -200,9 +203,6 @@ export class CampHero {
     this.lastFeet = { x: p.x, y: p.y };
     const ppm = Math.max(1, p.scale);
     this.look = stepBody(this.body, (p.x - last.x) / ppm, (p.y - last.y) / ppm, dt / 1000, time / 1000, !this.move && time >= this.busyUntil);
-    if (this.view === 'back' && this.watch !== null && !this.move && time >= this.busyUntil && !this.rig.playing(time)) {
-      this.rig.setLook(Math.round(Math.max(-1, Math.min(1, (this.watch - p.x) / (p.scale * 3))) * 2) / 2);
-    } else this.rig.setLook(null);
     this.rig.update(time, dt);
     this.redraw(false);
     this.place();
@@ -210,21 +210,14 @@ export class CampHero {
 
   private place(): void {
     const p = project(this.x, this.z);
-    placeToonSprite(this.sprite, p.x, p.y - this.lift - this.look.bob * p.scale, p.scale * HEIGHT_M);
+    placeToonSprite(this.sprite, p.x, p.y - this.lift - this.look.bob * p.scale, p.scale * PLAYER_HEIGHT_M);
     this.sprite.setScale(this.sprite.scaleX * this.look.scaleX, this.sprite.scaleY * this.look.scaleY).setRotation(this.look.rotation).setDepth(p.y);
   }
 
   private redraw(force: boolean): void {
-    const pose = this.rig.pose;
-    const sig = `${this.view}|${poseSignature(pose)}`;
-    if (!force && sig === this.drawn) return;
-    this.drawn = sig;
-    const ctx = this.canvas.getContext();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(UNIT, 0, 0, UNIT, -VIEW.x * UNIT, -VIEW.y * UNIT);
-    drawOps(ctx, buildToon(this.appearance, this.view, pose, false));
-    this.canvas.refresh();
+    const now = this.scene.time.now;
+    const swing = now < this.busyUntil;
+    this.painter.paint(this.rig.pose, this.turn ?? yawOf(this.view, this.flip), now, { force, swing, mood: swing ? 'effort' : 'focus', small: true, running: this.turn !== null, gaze: this.watch && gazeAt(this.watch.x - this.x, this.watch.z - this.z, this.watch.h) });
   }
 
   /**
@@ -243,6 +236,6 @@ export class CampHero {
 
   /** Where the racket meets a ball for a stroke (court metres): a little to his right and in front. */
   contact(h = 1): { x: number; z: number; h: number } {
-    return this.base === 'front' ? { x: this.x - 0.5, z: this.z + 0.35, h } : { x: this.x + 0.5, z: this.z - 0.35, h };
+    return this.base === 'front' ? { x: this.x - STROKE_GAP, z: this.z + 0.35, h } : { x: this.x + STROKE_GAP, z: this.z - 0.35, h };
   }
 }

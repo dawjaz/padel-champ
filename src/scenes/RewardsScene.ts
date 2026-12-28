@@ -1,8 +1,10 @@
 // What the hero wears of his title rewards (reached from TROPHIES). Looks only; what is not won yet says how to win it.
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { addToon } from '../art/toonTexture';
 import { HEADBANDS, HEADBAND_IDS, unlockedHonours, type Honours, type Kit } from '../career/honours';
 import { heroLook } from '../career/profile';
+import { wear, worn } from '../career/wardrobe';
 import { divisionById } from '../career/tournament';
 import { WIDTH } from '../config';
 import { done } from '../i18n';
@@ -24,8 +26,13 @@ export class RewardsScene extends Phaser.Scene {
     this.render(true);
   }
 
-  private wear(change: Partial<Honours>): void {
-    updateSave((d) => ({ ...d, profile: { ...d.profile, honours: { ...d.profile.honours, ...change } } }));
+  private headband(id: Honours['headband']): void {
+    updateSave((d) => ({ ...d, profile: { ...d.profile, honours: { ...d.profile.honours, headband: id } } }));
+    this.render();
+  }
+
+  private put(slot: 'outfit' | 'cele', id: string): void {
+    updateSave((d) => ({ ...d, profile: wear(d.profile, slot, id) }));
     this.render();
   }
 
@@ -55,7 +62,7 @@ export class RewardsScene extends Phaser.Scene {
       { id: 'champion', name: "CHAMPION'S KIT", how: 'Win the Grand Slam Cup', open: u.champion },
       { id: 'golden', name: 'GOLDEN KIT + GOLDEN RACKET', how: 'Win the Season Finals', open: u.golden },
     ];
-    kits.forEach((k, i) => row(264 + i * 50, k.name, k.how, k.open, h.kit === k.id, () => this.wear({ kit: k.id, headband: null })));
+    kits.forEach((k, i) => row(264 + i * 50, k.name, k.how, k.open, worn(p, 'outfit') === k.id, () => this.put('outfit', k.id)));
 
     section(430, 'HEADBAND');
     const bands = [null, ...HEADBAND_IDS];
@@ -70,7 +77,7 @@ export class RewardsScene extends Phaser.Scene {
       else themeText(this, x, 465, 'OWN', { size: 11, font: 'display', color: TC.navy });
       const name = id ? done((divisionById(id)?.name ?? id).replace('PT ', '').toUpperCase()) : '';
       themeText(this, x, 490, open ? name : done(`${name} ?`), { size: 10, color: open ? TC.navy : TC.sub });
-      if (open) this.add.zone(x, 475, 60, 62).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.wear({ headband: id }));
+      if (open) this.add.zone(x, 475, 60, 62).setInteractive({ useHandCursor: true }).on('pointerdown', () => this.headband(id));
     });
     themeText(this, WIDTH / 2, 520, 'A headband for the first title of PT Rise, Bronze, Silver and Gold', { size: 10, color: TC.onBgSub });
 
@@ -79,6 +86,7 @@ export class RewardsScene extends Phaser.Scene {
     drawCard(g, WIDTH - 24, 52, { radius: 12, stroke: h.salute ? TC.orange : TC.navy, fill: h.salute ? 0xfff3d6 : TC.white, shadow: 2 });
     themeText(this, 24, 580, 'SKY SALUTE', { size: 13, font: 'display', color: u.salute ? TC.navy : TC.sub, origin: [0, 0.5] });
     themeText(this, 24, 598, u.salute ? 'In matches, after a game you win' : 'Win a Platinum or Premier title', { size: 10, color: TC.sub, origin: [0, 0.5] });
-    if (u.salute) makeThemeButton(this, WIDTH - 60, 588, 80, 30, h.salute ? 'ON' : 'OFF', () => this.wear({ salute: !h.salute }), h.salute ? 'primary' : 'secondary', 12);
+    if (u.salute) makeThemeButton(this, WIDTH - 60, 588, 80, 30, h.salute ? 'ON' : 'OFF', () => this.put('cele', h.salute ? 'classic' : 'salute'), h.salute ? 'primary' : 'secondary', 12);
+    spread(this);
   }
 }

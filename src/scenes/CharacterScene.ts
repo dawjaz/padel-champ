@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { showTip } from '../tutorial/tips';
@@ -181,5 +182,6 @@ export class CharacterScene extends Phaser.Scene {
       this.redraw();
     }, 108, 24)) this.dyn.push(...(b.parts as Phaser.GameObjects.GameObject[]));
     this.text(WIDTH / 2, 551, nextCapLevel(level) ? T('SHADED PART UNLOCKS AT LEVEL {0} · GEAR ADDS UP TO +{1}', nextCapLevel(level), levels.gearMax) : 'ALL ATTRIBUTES UNLOCKED', 10, TC.onBgSub);
+    spread(this);
   }
 }

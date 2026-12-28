@@ -1,3 +1,4 @@
+import { spread } from '../layout';
 import Phaser from 'phaser';
 import { isNative, openUrl } from '../native';
 import { consentDiagnostics, privacyOptionsRequired, showPrivacyOptions } from '../adsNative';
@@ -155,5 +156,6 @@ export class SettingsScene extends Phaser.Scene {
         openUrl(s.url);
       });
     });
+    spread(this);
   }
 }

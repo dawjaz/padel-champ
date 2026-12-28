@@ -3,6 +3,8 @@
 // (run and side-step cycles, smoothed). The head trails fast movements a little. Pure (no Phaser): MatchScene asks for `pose` every
 // frame and draws it (see `drawRig` there). Balance of the strokes is not here: only how they look.
 
+import { EASE } from './human/clips';
+import { pose3Of } from './human/spec';
 import { mixPose, POSES, type PoseSpec } from './toon/character';
 import type { PoseName } from './pose';
 import { RACKET, TOON_CM } from './racketShape';
@@ -89,6 +91,11 @@ export class Rig {
       at += Math.max(1, ms);
       this.keys.push({ at, pose, ease });
     }
+  }
+
+  /** The stroke stands still for `ms`: what is left of it happens that much later. */
+  hold(ms: number): void {
+    this.keys = this.keys.map((k) => ({ ...k, at: k.at + ms }));
   }
 
   /** Follows a pose that changes every frame (a run or side-step cycle); the switch from the pose before is smoothed. */
@@ -288,7 +295,12 @@ export function poseSignature(P: PoseSpec): string {
 
 // ---------- stage D: reactions, fatigue, celebrations ----------
 
-const pose = (p: Partial<PoseSpec>): PoseSpec => ({ ...POSES.ready, ...p });
+/** A pose of its own that starts from the ready one: it must not keep the ready pose's skeleton. */
+export const pose = (p: Partial<PoseSpec>): PoseSpec => ({ ...POSES.ready, pose3: undefined, ...p });
+
+const restFlat = pose({ hand: [146, 192], racket: 170, off: [56, 192], crouch: 0, lean: 0 });
+/** Standing at ease with the racket by the side: how he stands on a stage, seen from the front (the ready stance holds it before the face). */
+export const REST: PoseSpec = { ...restFlat, pose3: pose3Of(restFlat, EASE) };
 
 // In the front and back views `lean` tilts the body sideways, so a forward bend is shown by the hips and a lowered head (`head`).
 

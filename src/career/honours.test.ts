@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CUPS, emptyShelf, recordCup, type CupShelf } from './cups';
-import { ceremonyOf, grantTitle, honourLook, noHonours, sanitizeHonours, titlesIn, unlockedHonours } from './honours';
+import { ceremonyOf, grantTitle, noHonours, sanitizeHonours, titlesIn, unlockedHonours } from './honours';
+import { dressed, newWardrobe } from './wardrobe';
 import { enterEvent, reportMatch } from './careerFlow';
 import { newProfile, sanitizeProfile, xpToReach, type Profile } from './profile';
 import { EVENTS } from './season';
@@ -43,9 +44,9 @@ describe('title rewards', () => {
   });
 
   it('change the look only', () => {
-    expect(honourLook(base, noHonours())).toEqual(base);
-    expect(honourLook(base, { ...noHonours(), kit: 'golden' }).shirt).toBe('#f5c542');
-    expect(honourLook(base, { kit: 'champion', headband: 'rise', salute: false }).headband).toBe('#2fbf71');
+    expect(dressed(base, noHonours(), newWardrobe())).toEqual(base);
+    expect(dressed(base, { ...noHonours(), kit: 'golden' }, newWardrobe()).shirt).toBe('#f5c542');
+    expect(dressed(base, { kit: 'champion', headband: 'rise', salute: false }, newWardrobe()).headband).toBe('#2fbf71');
   });
 
   it('a stored choice that is not unlocked is dropped', () => {
