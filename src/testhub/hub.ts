@@ -1,13 +1,17 @@
 // The private test page: the whole game under a list of what to check (tests.ts). The list lies over the game; a bar above the game
 // leads back and takes the verdict. The tester's own career is kept apart from the players the tests make up.
 import { GAME_VERSION } from '../config';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 import '@fontsource/baloo-2/latin-ext-800.css';
 import '@fontsource/nunito/latin-ext-600.css';
 import '@fontsource/nunito/latin-ext-700.css';
 const KEY = 'padel-champ-26:save';
 const MINE = 'portres-test:my-save';
+/** Inside the app "PorTres Test" (or with ?phone in a browser): its own list, and the game on the whole screen. */
+const PHONE_APP = Capacitor.isNativePlatform() || /[?&]phone\b/.test(location.search);
 /** Every round has its own verdicts. */
-const STATE = 'portres-test:1.1-r6';
+const STATE = PHONE_APP ? 'portres-test:1.1-phone1' : 'portres-test:1.1-r6';
 const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };
@@ -20,7 +24,7 @@ if (left !== null) {
 }
 
 type Verdict = 'ok' | 'bad';
-interface State { done: Record<string, Verdict>; notes: Record<string, string>; lang: 'en' | 'es'; gender: 'male' | 'female' }
+interface State { done: Record<string, Verdict>; notes: Record<string, string>; speed?: Record<string, string>; lang: 'en' | 'es'; gender: 'male' | 'female' }
 const state: State = { done: {}, notes: {}, lang: 'en', gender: 'male' };
 try { const o = JSON.parse(read(FIRST) ?? '{}'); state.lang = o.lang ?? 'en'; state.gender = o.gender ?? 'male'; } catch { /* the defaults */ }
 try { Object.assign(state, JSON.parse(read(STATE) ?? '{}')); } catch { /* a fresh list */ }
@@ -28,14 +32,25 @@ const keep = (): void => write(STATE, JSON.stringify(state));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
-  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST, APP_ONLY, stopAll }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
-    import('../main'), import('./tests'), import('./stage'), import('../share'), import('../save'), import('../save'),
+  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, APP_ONLY, stopAll }, { PHONE }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
+    import('../main'), import('./tests'), import('./phone'), import('./stage'), import('../share'), import('../save'), import('../save'),
   ]);
-  const GROUPS = [...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
+  const RETEST = PHONE_APP ? PHONE : ROUND6;
+  const GROUPS = [...(PHONE_APP ? ROUND6 : []), ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
   type Test = (typeof GROUPS)[number]['tests'][number];
   const all = RETEST.flatMap((g) => g.tests);
   const first = GROUPS.flatMap((g) => g.tests);
   Object.assign(window, { __game: game }); // for automated checks
+  if (PHONE_APP) {
+    document.body.classList.add('app');
+    $('title').textContent = 'PorTres Test: telefon';
+    $('intro').textContent = 'Dotknij Uruchom. Gra zajmuje cały ekran, a wąska zakładka przy lewej krawędzi wysuwa pasek z ocenami i powrotem do listy.';
+    $('h-app').hidden = true;
+    $('app').hidden = true;
+    $('send').hidden = false;
+    $('tab').onclick = () => { $('tab').textContent = document.body.classList.toggle('bar') ? '‹' : '›'; };
+  }
+  const tuck = (): void => { document.body.classList.remove('bar'); $('tab').textContent = '›'; };
   let now: Test | null = null;
   let own = false;
 
@@ -63,7 +78,8 @@ async function start(): Promise<void> {
     note.oninput = () => { state.notes[t.id] = note.value; keep(); };
     const acts = document.createElement('div');
     acts.className = 'acts';
-    acts.append(run, ok, bad);
+    if (t.run) acts.append(run);
+    acts.append(ok, bad);
     el.append(h, p, acts, note);
     return el;
   };
@@ -119,7 +135,7 @@ async function start(): Promise<void> {
     for (const g of [...RETEST, ...GROUPS]) $(g.id).querySelector('.n')!.textContent = `${g.tests.filter((t) => state.done[t.id]).length} z ${g.tests.length}`;
     const n = all.filter((t) => state.done[t.id]).length;
     const bad = all.filter((t) => state.done[t.id] === 'bad').length;
-    $('count').textContent = `Retest: sprawdzone ${n} z ${all.length}${bad ? `, problemy: ${bad}` : ''}`;
+    $('count').textContent = `${PHONE_APP ? 'S' : 'Retest: s'}prawdzone ${n} z ${all.length}${bad ? `, problemy: ${bad}` : ''}`;
     $('fill').style.width = `${(n / all.length) * 100}%`;
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-gender]')) b.setAttribute('aria-pressed', String(b.dataset.gender === state.gender));
@@ -145,18 +161,51 @@ async function start(): Promise<void> {
     saves.updateSave(() => parseSave(m === '' ? null : m));
     write(MINE, null);
   };
+  // how smooth a test was: frames as the phone really showed them (the first moments, breaks and ads do not count)
+  let speed: { t: string; from: number; last: number; n: number; ms: number; slow: number; worst: number } | null = null;
+  const measure = (now: number): void => {
+    const s = speed;
+    if (!s) return;
+    const d = now - s.last;
+    s.last = now;
+    if (now - s.from > 2000 && d > 0 && d < 1000) {
+      s.n++;
+      s.ms += d;
+      if (d > 34) s.slow++;
+      s.worst = Math.max(s.worst, d);
+    }
+    requestAnimationFrame(measure);
+  };
+  const clock = (t: Test): void => {
+    const at = performance.now();
+    const idle = !speed;
+    speed = { t: t.id, from: at, last: at, n: 0, ms: 0, slow: 0, worst: 0 };
+    if (idle) requestAnimationFrame(measure);
+  };
+  const clockOff = (): void => {
+    const s = speed;
+    speed = null;
+    if (!s || s.ms < 3000) return;
+    (state.speed ??= {})[s.t] = `${Math.round((s.n * 1000) / s.ms)} kl./s, przycięcia ${((s.slow * 100) / s.n).toFixed(1)}%, najdłuższe ${Math.round(s.worst)} ms`;
+    keep();
+  };
   function play(t: Test): void {
+    if (!t.run) return;
     if (read(MINE) === null) write(MINE, read(KEY) ?? '');
     now = t;
     own = false;
     $('b-name').textContent = t.name;
     for (const id of ['b-ok', 'b-bad', 'b-what']) $(id).hidden = false;
     cover(false);
+    tuck();
     paint();
     game.loop.wake();
+    if (PHONE_APP) clock(t);
     t.run({ lang: state.lang, gender: state.gender });
   }
   function back(): void {
+    clockOff();
+    tuck();
     stopAll();
     game.loop.sleep();
     if (!own) mine();
@@ -188,6 +237,7 @@ async function start(): Promise<void> {
     mine();
     now = null;
     own = true;
+    tuck();
     $('b-name').textContent = 'Twoja gra';
     for (const id of ['b-ok', 'b-bad', 'b-what']) $(id).hidden = true;
     cover(false);
@@ -197,12 +247,17 @@ async function start(): Promise<void> {
   };
 
   // ---------- the report ----------
-  $('copy').onclick = () => {
+  const report = (): string => {
     const line = (t: Test): string => `- ${t.name}${state.notes[t.id] ? `: ${state.notes[t.id].trim()}` : ''}`;
     const bad = [...all, ...first].filter((t) => state.done[t.id] === 'bad');
     const noted = [...all, ...first].filter((t) => state.done[t.id] !== 'bad' && state.notes[t.id]?.trim());
     const open = all.filter((t) => !state.done[t.id]);
-    const text = [`Retest PorTres 1.1 (v${GAME_VERSION}): sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, navigator.userAgent].join('\n');
+    const speeds = all.filter((t) => state.speed?.[t.id]).map((t) => `- ${t.name}: ${state.speed![t.id]}`);
+    return [`${PHONE_APP ? 'Test na telefonie' : 'Retest'} PorTres 1.1 (v${GAME_VERSION}): sprawdzone ${all.length - open.length} z ${all.length}`, `Problemy (${bad.length}):`, ...bad.map(line), ...(noted.length ? ['Uwagi:', ...noted.map(line)] : []), ...(speeds.length ? ['Płynność:', ...speeds] : []), `Niesprawdzone (${open.length}): ${open.map((t) => t.name).join('; ')}`, `Ekran ${screen.width}x${screen.height}, x${devicePixelRatio}`, navigator.userAgent].join('\n');
+  };
+  $('send').onclick = () => void Share.share({ text: report() }).catch(() => undefined);
+  $('copy').onclick = () => {
+    const text = report();
     const say = (m: string): void => { $('copied').textContent = m; };
     const area = $<HTMLTextAreaElement>('report');
     area.value = text;

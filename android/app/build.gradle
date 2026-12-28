@@ -17,6 +17,12 @@ android {
         }
     }
     buildTypes {
+        // "PorTres Test" (npm run build:phone, then Run in Android Studio): its own id, so it stands next to the store version and has its
+        // own save. src/debug holds its name, icon and test page. It cannot buy: the store sells only to studio.davj.portres.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

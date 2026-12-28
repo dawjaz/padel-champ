@@ -12,7 +12,8 @@
     "test": "vitest run",
     "check:version": "vitest run src/version.test.ts",
     "build:app": "npm run check:version && cross-env VITE_STORE=1 npm run build && node -e \"for (const p of ['dist/landing','dist/proto','dist/sounds.html']) require('fs').rmSync(p,{recursive:true,force:true})\" && cap sync",
-    "build:app:testads": "cross-env VITE_TEST_ADS=1 npm run build:app"
+    "build:app:testads": "cross-env VITE_TEST_ADS=1 npm run build:app",
+    "build:phone": "npm run build:app && npm run build:testpage && node scripts/phoneTest.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^8.5.1",

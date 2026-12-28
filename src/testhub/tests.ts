@@ -23,7 +23,7 @@ import { openLessons } from '../tutorial/tips';
 import { HubStage } from './stage';
 
 export interface Options { lang: Lang; gender: Gender }
-export interface Test { id: string; name: string; look: string; run: (o: Options) => void }
+export interface Test { id: string; name: string; look: string; /** null: something to do by hand, outside the page. */ run: ((o: Options) => void) | null }
 export interface Group { id: string; name: string; note?: string; tests: Test[] }
 
 // ---------- getting there ----------
@@ -55,7 +55,7 @@ inside.performHit = function (this: Inside, ...a: unknown[]): unknown {
 export function stopAll(): void {
   for (const s of game.scene.scenes) if (s.scene.isActive() || s.scene.isPaused() || s.scene.isSleeping()) game.scene.stop(s.scene.key);
 }
-function open(key: string, data: object = {}): void {
+export function open(key: string, data: object = {}): void {
   stopAll();
   game.scene.start(key, data);
 }
@@ -97,7 +97,7 @@ const match = (o: Options, score: Partial<MatchScore> | null, x: Player & { wins
   aid.server = x.server ?? 0;
   open('MatchScene', { practice: null, career: null });
 };
-const screen = (key: string, data: object = {}, x: Player = {}) => (o: Options): void => {
+export const screen = (key: string, data: object = {}, x: Player = {}) => (o: Options): void => {
   player(o, x);
   open(key, data);
 };
@@ -164,7 +164,7 @@ const locker = (slot: string, id: string, looks = false) => screen('WardrobeScen
 
 const MATCH_POINT: Partial<MatchScore> = { games: [1, 0], points: [3, 0] };
 const drops = (): object => ({ drops: [1, 14, 23, 40].map((i, n) => ({ kind: 'gear', item: GEAR.filter((g) => g.slot !== 'bag')[i], duplicate: n === 3, coins: 40 })), packName: 'Premium Pack', packId: 'premium' });
-const result = (x: object) => ({ winner: 0, games: [2, 1], reward: { xp: 120, coins: 60 }, career: true, ...x });
+export const result = (x: object) => ({ winner: 0, games: [2, 1], reward: { xp: 120, coins: 60 }, career: true, ...x });
 
 export const GROUPS: Group[] = [
   {
@@ -275,7 +275,7 @@ export const GROUPS: Group[] = [
   },
 ];
 
-const old = (id: string): Test => GROUPS.flatMap((g) => g.tests).find((t) => t.id === id)!;
+export const old = (id: string): Test => GROUPS.flatMap((g) => g.tests).find((t) => t.id === id)!;
 const again = (id: string, look: string, name = old(id).name, run = old(id).run): Test => ({ id: `r2-${id}`, name, look, run });
 
 /** The second round (v0.305): what was reported in the first one and has been changed, what was left unchecked, and what the changes could have touched. */
