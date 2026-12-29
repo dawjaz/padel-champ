@@ -26,7 +26,7 @@ WYBIERAJ KAŻDE UDERZENIE
 • Trafiaj w pierścień timingu przy smeczach, viborach, bandejach i serwisach: czyste uderzenie jest pewniejsze i mocniejsze.
 
 ODPAL ZAGRANIA SPECJALNE
-• Sześć zagrań specjalnych, każde z własną sceną: Sky Rocket, Venom, Corner Lock, Freeze, Gran Willy i Scorpion.
+• Sześć zagrań specjalnych, każde z własną sceną: Sky Rocket, Venom Vibora, Corner Lock, Freeze Drop, Gran Willy i Scorpion.
 • Mocni obrońcy potrafią jeszcze odegrać piłkę, jeśli został im zapas energii.
 
 ZBUDUJ SWOJĄ KARIERĘ
