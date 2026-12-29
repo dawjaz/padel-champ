@@ -27,6 +27,10 @@ export class Motion {
   private h = { x: EASE.h, v: 0 };
   /** Where something interesting is, in his own terms (-1..1 to his picture's right, down): the ball, a finger. */
   watch: [number, number] | null = null;
+  /** How fast he travels over the floor (m/s, to his left and forwards): his feet stay where they stand while the body goes on, and step after it. */
+  go: { x: number; z: number } = { x: 0, z: 0 };
+  /** Running: the feet are the pose's own (a run has its flight and its steps in it). */
+  runs = false;
   constructor(private female = false) { this.update(0); }
 
   /** Seconds into the clip, or -1. */
@@ -75,6 +79,10 @@ export class Motion {
     const want = { L: { x: p.fl[0], z: p.fl[1], yaw: p.splay }, R: { x: p.fr[0], z: p.fr[1], yaw: -p.splay } };
     if (!this.feet) { const mk = (w: { x: number; z: number; yaw: number }): Foot => ({ x: w.x, z: w.z, yaw: w.yaw, y: 0, pitch: 0, fx: w.x, fz: w.z, fyaw: w.yaw, tx: w.x, tz: w.z, t: 1 }); this.feet = { L: mk(want.L), R: mk(want.R) }; }
     const F = this.feet;
+    if (this.runs) { for (const k of ['L', 'R'] as const) { const f = F[k], w = want[k], y = k === 'L' ? p.ly : p.ry; f.x = w.x; f.z = w.z; f.yaw = w.yaw; f.y = y; f.pitch = min(0.8, y * 3); f.t = 1; } return; }
+    if (this.go.x !== 0 || this.go.z !== 0) {
+      for (const k of ['L', 'R'] as const) { const f = F[k]; f.x -= this.go.x * dt; f.fx -= this.go.x * dt; f.z -= this.go.z * dt; f.fz -= this.go.z * dt; want[k].x += this.go.x * STEP * 0.6; want[k].z += this.go.z * STEP * 0.6; }
+    }
     for (const k of ['L', 'R'] as const) {
       const f = F[k], w = want[k], own = k === 'L' ? p.ly : p.ry;
       if (this.jump > 0.01) { const e = 1 - exp(-dt * 14); f.x += (w.x - f.x) * e; f.z += (w.z - f.z) * e; f.yaw += (w.yaw - f.yaw) * e; f.y = 0; f.pitch = min(0.42, this.jump * 5); f.t = 1; continue; }
