@@ -16,8 +16,22 @@ import type { Appearance } from '../game/types';
 import { HeroActor } from './heroActor';
 
 export type Variant = 'wall' | 'entrance' | 'tunnel';
-/** Three ideas for the start screen; the test page chooses, one of them stays. */
-export const startVariant: { now: Variant } = { now: 'wall' };
+/** The two start screens the owner chose (29.12.2026); they take turns, one per launch. */
+const TURNS: readonly Variant[] = ['wall', 'tunnel'];
+const TURN_KEY = 'portres:start';
+/** The test page may ask for one of them. */
+export const startVariant: { now: Variant | null } = { now: null };
+export function nextVariant(): Variant {
+  if (startVariant.now) return startVariant.now;
+  let n = 0;
+  try {
+    n = (Number(localStorage.getItem(TURN_KEY)) || 0) % TURNS.length;
+    localStorage.setItem(TURN_KEY, String((n + 1) % TURNS.length));
+  } catch {
+    n = Math.random() < 0.5 ? 0 : 1; // nothing can be kept: then by chance
+  }
+  return TURNS[n];
+}
 
 const { sin, cos, PI, max, min, exp, abs } = Math;
 const smooth = (t: number): number => { const u = max(0, min(1, t)); return u * u * (3 - 2 * u); };
@@ -51,6 +65,12 @@ export interface Show { update(dt: number): void; tap(): void }
 interface Stage { scene: Phaser.Scene; arena: Arena; frame: MenuFrame; calm: boolean; leave: (ms: number) => void; logo: Phaser.GameObjects.Image; hush: () => void }
 
 const lookNow = (): Appearance => heroLook(getSave().profile);
+/** In the tunnel the kit and the racket are seen from very close: until he has chosen a look of his own he comes out in Marea with the Ola (the owner's choice). */
+const lookInTunnel = (): Appearance => {
+  const p = getSave().profile, w = p.wardrobe;
+  if (p.honours.kit) return heroLook(p); // a kit won with a title is his own look as well
+  return heroLook({ ...p, wardrobe: { ...w, outfit: w.outfit ?? 'marea', racket: w.racket ?? 'ola' } });
+};
 
 /** A player on the court of the film: stands at (x, y) metres, as big as he is there. */
 class Standing {
@@ -426,7 +446,7 @@ class TunnelShow implements Show {
     const { scene } = s;
     this.g = scene.add.graphics().setDepth(5);
     this.lights = scene.add.graphics().setDepth(6).setBlendMode('ADD');
-    const mate = { ...lookNow(), hairColor: '#3a2417', hairStyle: 'short', headband: undefined, cap: undefined } as Appearance;
+    const mate = { ...lookInTunnel(), hairColor: '#3a2417', hairStyle: 'short', headband: undefined, cap: undefined } as Appearance;
     this.mate = new Standing(s, mate, -0.62, 0, 12);
     this.mate.actor.yaw = this.mate.actor.turnTo = PI * 0.96;
     this.mate.actor.sprite.setTint(0x8d9cc0);
@@ -444,7 +464,7 @@ class TunnelShow implements Show {
   }
   /** Your own racket, big, as you hold it in front of you. */
   private racketPicture(): string {
-    const L = lookOf(lookNow()), key = `start:racket:${JSON.stringify([L.racket, L.racketShape, L.racketFace, L.racketAccent, L.faceArt?.id, L.skin])}`, t = this.s.scene.textures;
+    const L = lookOf(lookInTunnel()), key = `start:racket:${JSON.stringify([L.racket, L.racketShape, L.racketFace, L.racketAccent, L.faceArt?.id, L.skin])}`, t = this.s.scene.textures;
     if (!t.exists(key)) {
       const c = document.createElement('canvas'), u = 6;
       c.width = 80 * u; c.height = 140 * u;

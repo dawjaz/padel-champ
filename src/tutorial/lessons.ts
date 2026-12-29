@@ -71,7 +71,7 @@ export const LESSONS: Lesson[] = [
   {
     id: 'special', group: 'SHOTS', title: 'SPECIAL SHOTS',
     pages: [
-      { head: 'YOUR SIGNATURE SHOTS', art: 'special', text: 'Levels 3, 6, 10 and 15 unlock a special\nshot each, and none ever expires. They cost\na lot of G and need your own ball, and the\nring: hit it on green or it is a normal shot.' },
+      { head: 'YOUR SIGNATURE SHOTS', art: 'special', text: 'Levels 3, 6, 10, 14, 18 and 22 unlock a\nspecial shot each, and you keep them all.\nThey cost a lot of G and need your own ball,\nand the ring: on green, or it is normal.' },
     ],
   },
   {

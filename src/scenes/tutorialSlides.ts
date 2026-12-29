@@ -333,7 +333,7 @@ const SCRIPTS: Partial<Record<ArtId, Script>> = {
   special: {
     stage: 'gold', period: 8200, cast: 'solo',
     run: (k) => {
-      const names: Array<[string, string]> = [['L3', 'SKY ROCKET'], ['L6', 'VENOM'], ['L10', 'CORNER LOCK'], ['L15', 'FREEZE DROP']];
+      const names: Array<[string, string]> = [['L3', 'SKY ROCKET'], ['L6', 'VENOM'], ['L10', 'CORNER LOCK'], ['L14', 'FREEZE DROP'], ['L18', 'GRAN WILLY'], ['L22', 'SCORPION']];
       k.hero.to(loadPose('smashPrep'), 300);
       // a special shot needs the timing ring as well: touch on green, or it is only a normal shot
       const hit = k.head(k.hero, 'smashHit');
@@ -345,8 +345,8 @@ const SCRIPTS: Partial<Record<ArtId, Script>> = {
       k.at(1200, () => k.tap(hit[0], hit[1]));
       k.at(1350, () => { k.hero.play(smashSteps(560)); k.shout(156, 90, 'SKY ROCKET!', { color: 0xffffff, size: 30 }); k.flash(GOLD); k.burst(156, 120, 0xffffff); k.ball(hit, [214, 100], { apex: 10, ms: 520, after: () => { k.burst(214, 100, 0xffffff); k.hideBall(); } }); });
       // the level chips come after the shot, so they do not hide the ring
-      k.at(2400, () => names.forEach(([lv], i) => k.chip(46 + i * 74, 22, 62, lv, { color: TC.gold, on: false, size: 13 })));
-      names.forEach(([lv, nm], i) => k.at(2600 + i * 1350, () => { k.chip(46 + i * 74, 22, 62, lv, { color: TC.gold, on: true, size: 13 }); k.bubble(156, 70, T('LEVEL {0}: {1}', lv.slice(1), nm), { tail: 'up', size: 12, ttl: 1200 }); k.burst(46 + i * 74, 22, 0xffffff); }));
+      k.at(2400, () => names.forEach(([lv], i) => k.chip(31 + i * 50, 22, 46, lv, { color: TC.gold, on: false, size: 12 })));
+      names.forEach(([lv, nm], i) => k.at(2600 + i * 900, () => { k.chip(31 + i * 50, 22, 46, lv, { color: TC.gold, on: true, size: 12 }); k.bubble(156, 70, T('LEVEL {0}: {1}', lv.slice(1), nm), { tail: 'up', size: 12, ttl: 800 }); k.burst(31 + i * 50, 22, 0xffffff); }));
       k.at(2000, () => k.bubble(156, 196, 'COSTLY, AND IT NEVER EXPIRES', { tail: 'up', size: 10, ttl: 5600 }));
       k.at(7300, () => k.bubble(156, 196, 'EARLY OR LATE = A NORMAL SHOT', { tail: 'up', size: 10, ttl: 600 }));
     },

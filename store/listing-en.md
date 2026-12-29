@@ -25,7 +25,7 @@ CALL EVERY SHOT
 • Touch the timing ring on smashes, viboras, bandejas and serves: a clean hit is safer and stronger.
 
 UNLEASH SPECIAL SHOTS
-• Four special shots, each with its own cut-in: Sky Rocket, Venom, Corner Lock and Freeze.
+• Six special shots, each with its own cut-in: Sky Rocket, Venom, Corner Lock, Freeze, Gran Willy and Scorpion.
 • Strong defenders can still get one back, if they have the guts left.
 
 BUILD YOUR CAREER

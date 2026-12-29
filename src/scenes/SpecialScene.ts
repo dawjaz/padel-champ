@@ -8,7 +8,7 @@ import { levelOf } from '../career/profile';
 import { getSave } from '../save';
 import { applyLightScreen, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
 
-/** The little emblem of a special shot (own shapes): a rocket, a snake's curve, a corner, a snowflake. */
+/** The little emblem of a special shot (own shapes): a rocket, a snake's curve, a corner, a snowflake, a ball between two legs, a scorpion's tail. */
 function drawEmblem(g: Phaser.GameObjects.Graphics, id: string, cx: number, cy: number, on: boolean): void {
   const fill = on ? 0xffc83d : 0xc9d3e2;
   const ink = on ? TC.navy : 0x66768a;
@@ -31,6 +31,15 @@ function drawEmblem(g: Phaser.GameObjects.Graphics, id: string, cx: number, cy: 
     g.lineBetween(cx - 11, cy - 11, cx + 11, cy - 11);
     g.lineBetween(cx + 11, cy - 11, cx + 11, cy + 11);
     g.fillStyle(ink, 1).fillCircle(cx + 6, cy - 6, 4);
+  } else if (id === 'sp_granwilly') {
+    g.lineBetween(cx - 2, cy - 12, cx - 10, cy + 12);
+    g.lineBetween(cx + 2, cy - 12, cx + 10, cy + 12);
+    g.fillStyle(ink, 1).fillCircle(cx, cy + 6, 4);
+  } else if (id === 'sp_scorpion') {
+    // the tail over the back, with its sting
+    g.beginPath().arc(cx + 1, cy + 1, 9.5, Math.PI * 0.75, Math.PI * 1.95, false).strokePath();
+    g.fillStyle(ink, 1).fillTriangle(cx + 6, cy - 5, cx + 15, cy - 4, cx + 9, cy + 6);
+    g.fillEllipse(cx - 3, cy + 10, 17, 7);
   } else {
     for (let i = 0; i < 3; i++) {
       const a = (i * Math.PI) / 3;
@@ -40,7 +49,7 @@ function drawEmblem(g: Phaser.GameObjects.Graphics, id: string, cx: number, cy: 
 }
 
 /**
- * The hero's special shots: the four of the game, unlocked by level and all kept (a portfolio that grows); the match offers each one the ball allows. All
+ * The hero's special shots: the six of the game, unlocked by level and all kept (a portfolio that grows); the match offers each one the ball allows. All
  * of them can be tried on the Practice Court, whatever the level.
  */
 export class SpecialScene extends Phaser.Scene {
@@ -66,26 +75,26 @@ export class SpecialScene extends Phaser.Scene {
       this.dyn.push(o);
       return o;
     };
-    add(themeText(this, WIDTH / 2, 80, 'Every level opens a new special shot and you keep them all.\nEach costs a lot of G and only works from its own ball.', { size: 11, color: TC.onBgSub, align: 'center' }));
+    add(themeText(this, WIDTH / 2, 78, 'Every level opens a new special shot and you keep them all.\nEach costs a lot of G and only works from its own ball.', { size: 11, color: TC.onBgSub, align: 'center' }));
     const sorted = [...SPECIALS].sort((a, b) => (a.unlockLevel ?? 0) - (b.unlockLevel ?? 0));
     sorted.forEach((sp: ShotDef, i) => {
-      const y = 108 + i * 118;
+      const y = 100 + i * 81;
       const open = level >= (sp.unlockLevel ?? 0);
       const on = open;
       const card = add(this.add.graphics().setPosition(12, y));
-      drawCard(card, WIDTH - 24, 108, { fill: on ? 0xfff4cf : open ? 0xffffff : 0xf1f4f8, stroke: on ? 0xc98a00 : TC.navy });
+      drawCard(card, WIDTH - 24, 76, { fill: on ? 0xfff4cf : open ? 0xffffff : 0xf1f4f8, stroke: on ? 0xc98a00 : TC.navy });
       const emb = add(this.add.graphics());
-      drawEmblem(emb, sp.id, 48, y + 36, open);
-      add(themeText(this, 82, y + 22, sp.name.toUpperCase(), { size: 17, font: 'display', color: open ? TC.navy : 0x66768a, origin: [0, 0.5] }));
+      drawEmblem(emb, sp.id, 44, y + 38, open);
+      add(themeText(this, 76, y + 14, sp.name.toUpperCase(), { size: 16, font: 'display', color: open ? TC.navy : 0x66768a, origin: [0, 0.5] }));
       const base = SHOTS.find((s) => s.id === sp.base);
-      add(themeText(this, 82, y + 42, T('{0} · COSTS {1} G', base ? base.name.toUpperCase() : '', sp.cost), { size: 10, color: TC.orange, font: 'display', origin: [0, 0.5] }));
+      add(themeText(this, 76, y + 28, T('{0} · COSTS {1} G', base ? base.name.toUpperCase() : '', sp.cost), { size: 10, color: TC.orange, font: 'display', origin: [0, 0.5] }));
       const desc = (sp as ShotDef & { desc?: string }).desc?.replace(/^Special\. /, '') ?? '';
-      add(themeText(this, 24, y + 76, desc, { size: 10, color: open ? TC.navy : 0x66768a, origin: [0, 0.5], wrap: WIDTH - 140, align: 'left' }));
+      add(themeText(this, 76, y + 36, desc, { size: 9, color: open ? TC.navy : 0x66768a, origin: [0, 0], wrap: 196, align: 'left' }));
       if (!open) {
-        add(themeText(this, WIDTH - 66, y + 36, T('LEVEL {0}', sp.unlockLevel), { size: 13, font: 'display', color: 0x66768a }));
-        add(themeText(this, WIDTH - 66, y + 54, 'LOCKED', { size: 10, color: 0x66768a }));
+        add(themeText(this, WIDTH - 54, y + 28, T('LEVEL {0}', sp.unlockLevel), { size: 13, font: 'display', color: 0x66768a }));
+        add(themeText(this, WIDTH - 54, y + 45, 'LOCKED', { size: 10, color: 0x66768a }));
       } else {
-        add(themeText(this, WIDTH - 66, y + 40, 'YOURS', { size: 14, font: 'display', color: 0xb07700 }));
+        add(themeText(this, WIDTH - 54, y + 38, 'YOURS', { size: 14, font: 'display', color: 0xb07700 }));
       }
     });
     spread(this);

@@ -1,3 +1,4 @@
+import { SPECIALS } from '../game/catalog';
 // What to check in 1.1, and how to get there in one touch. The page's words are Polish (the owner's); the game keeps its own languages.
 import { startVariant, type Variant } from '../scenes/startShow';
 import type Phaser from 'phaser';
@@ -468,20 +469,54 @@ export const APP_ONLY: string[] = [
   'Płynność w samej aplikacji i wycięcie na aparat',
 ];
 
-const start = (v: Variant, looks: boolean) => (o: Options): void => {
-  player(o, looks ? { looks: true, wear: { outfit: 'marea', racket: 'ola' } } : {});
+const start = (v: Variant | null) => (o: Options): void => {
+  player(o);
   startVariant.now = v;
   open('StartScene');
 };
-/** Three ideas for the start screen (v0.314): one of them stays. */
+/** The practice court, straight to the ball a trick shot needs; `theirs`: the opponents play it at you. */
+const trick = (id: string, sit: string, theirs = false) => (o: Options): void => {
+  player(o, { level: 24 });
+  open('MatchScene', { practice: 'court', career: null });
+  type Point = { holder: number; formation: [string, string] };
+  const s = game.scene.getScene('MatchScene') as unknown as {
+    scene: Phaser.Scenes.ScenePlugin; practice: string; court: { sit: string | null }; point: Point;
+    clearMenu: () => void; practiceMenu: () => void; rallyTargets: (p: Point) => object; movePlayers: (t: object, ms: number) => void; performHit: (shot: unknown, way: string) => void;
+  };
+  const up = (): boolean => s.scene.isActive() && s.practice === 'court';
+  setTimeout(() => {
+    if (!up()) return;
+    s.court.sit = sit;
+    s.clearMenu();
+    s.practiceMenu();
+    if (theirs) setTimeout(() => {
+      if (!up()) return;
+      s.clearMenu();
+      s.point = { ...s.point, holder: 1, formation: [s.point.formation[1], s.point.formation[0]] };
+      s.movePlayers(s.rallyTargets(s.point), 500);
+      setTimeout(() => { if (up()) s.performHit(SPECIALS.find((x) => x.id === id), ['parallel', 'middle', 'cross'][Math.floor(Math.random() * 3)]); }, 900);
+    }, 1500);
+  }, 900);
+};
+/** The two new special shots and the two start screens in turn (v0.315). */
 export const START: Group[] = [
   {
-    id: 'start3', name: 'Ekran startowy: poprawki', note: 'Najpierw popatrz kilka sekund, potem dotknij ekranu: każda ma własne przejście do menu. Włącz dźwięk. Ulubioną oznacz „Działa”, uwagi wpisz przy „Problem”.',
+    id: 'tricks', name: 'Skorpion i Gran Willy', note: 'Kort treningowy, od razu właściwa piłka. Po uderzeniu ta sama piłka wraca, więc możesz próbować wiele razy. W karierze odblokują się na levelach 18 i 22.',
     tests: [
-      { id: 's8-wall', name: '1. Gra z Tobą przez szybę', look: 'Stoisz za szybą, a bohater odbija od niej piłkę: chodzi za nią, raz forhend, raz bekhend. Piłka przy rakiecie jest teraz większa, a rakieta nie wychodzi poza ekran, także po zamachu. Dotknięcie: wyskok, smecz prosto w Ciebie i szyba pęka.', run: start('wall', false) },
-      { id: 's8-entrance', name: '2. Wejście gwiazdy', look: 'Bohater wbiega z końca kortu nowym biegiem, staje przed Tobą i podnosi trybuny. Potem jest w ruchu: kręci rakietą, robi kroki, bawi się z publicznością. Dotknięcie: okrzyk z pięścią, a kamera rusza do niego.', run: start('entrance', false) },
-      { id: 's8-tunnel', name: '3. Twoje wyjście z tunelu', look: 'Zupełnie inna: patrzysz własnymi oczami, z rakietą w dłoni. Idziesz ciemnym tunelem, słychać serce i stłumioną halę, partner czeka przy wyjściu. Przesuń palcem, a rozejrzysz się. Dotknięcie: partner rusza pierwszy, rozpędza się, zwalnia na swoim miejscu na korcie i odwraca się do Ciebie. Stopy nie ślizgają się po korcie, ręce pracują przeciwnie do nóg.', run: start('tunnel', false) },
-      { id: 's8-looks', name: 'Trzecia z innym strojem i rakietą', look: 'W dłoni masz rakietę, którą nosi Twój bohater.', run: start('tunnel', true) },
+      { id: 's9-scorpion', name: 'Skorpion (6 G)', look: 'Wybierz SCORPION, potem LEFT, MIDDLE albo RIGHT, i dotknij, gdy pierścień zejdzie się na piłce. Bohater odwraca się tyłem do siatki, pochyla się, noga idzie do tyłu, a rakieta trafia piłkę za głową. Przy wygranej piłce rywal rusza w złą stronę.', run: trick('sp_scorpion', 'net') },
+      { id: 's9-willy', name: 'Gran Willy (5 G)', look: 'Wybierz GRAN WILLY i miejsce na korcie. Piłka odbija się pod nogami, bohater stoi tyłem do siatki w rozkroku i uderza między nogami. Rakieta i piłka się spotykają.', run: trick('sp_granwilly', 'side_wall') },
+      { id: 's9-their-s', name: 'Skorpion rywala', look: 'Zagra się sam po około 3 sekundach. Ruch wygląda dobrze także z drugiej strony kortu. Silni rywale (od dywizji Platinum) też mają te uderzenia.', run: trick('sp_scorpion', 'net', true) },
+      { id: 's9-their-w', name: 'Gran Willy rywala', look: 'Jak wyżej.', run: trick('sp_granwilly', 'side_wall', true) },
+      { id: 's9-match', name: 'Cały mecz na 24 levelu', look: 'Masz wszystkie sześć uderzeń. Oceń, czy Skorpion jest wart 6 G, czy nie wygrywa za łatwo i jak często rywal go odbiera. Po wygranym gemie obejrzyj go w powtórce.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
+      { id: 's9-screen', name: 'Lista uderzeń specjalnych', look: 'Sześć kart: levele 3, 6, 10, 14, 18 i 22, ceny 5, 5, 4, 4, 5 i 6 G. Teksty mieszczą się na kartach.', run: screen('SpecialScene', {}, { level: 19 }) },
+    ],
+  },
+  {
+    id: 'start4', name: 'Ekran startowy', note: 'W grze oba ekrany pokazują się na zmianę, przy każdym uruchomieniu inny.',
+    tests: [
+      { id: 's9-turns', name: 'Dwa ekrany na zmianę', look: 'Uruchom kilka razy: raz gra przez szybę, raz tunel.', run: start(null) },
+      { id: 's9-tunnel', name: 'Tunel w Twojej ulubionej wersji', look: 'Strój Marea i rakieta Ola. Gdy gracz sam wybierze strój albo rakietę w szatni, zobaczy tu swoje.', run: start('tunnel') },
+      { id: 's9-entrance', name: 'Dla porównania: wejście gwiazdy', look: 'Nie wchodzi do gry, chyba że wolisz je zamiast gry przez szybę.', run: start('entrance') },
     ],
   },
 ];

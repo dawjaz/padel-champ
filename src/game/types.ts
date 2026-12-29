@@ -152,6 +152,8 @@ export interface ShotDef {
   base?: string;
   /** Special shots: the hero's level that unlocks it. */
   unlockLevel?: number;
+  /** The hitter hides where the ball goes (the Scorpion): the defenders set off the wrong way and keep only this share of their reach. Its way is picked with buttons: left, middle, right. */
+  feint?: number;
   /** Special shots: how much harder than usual it is to get back (multiplies `specialAnswerChance`; default 1). */
   answerMul?: number;
   /** Hit from above and downwards (volley, dejada, bajada, bandeja, vibora, smash): the racket is up and the stroke goes down, the ball comes down steeply and is taken low. */

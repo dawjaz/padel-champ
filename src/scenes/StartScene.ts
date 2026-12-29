@@ -1,5 +1,5 @@
 import { coverSize, menuFrame, wantsLessMotion } from '../screen';
-import { Arena, makeShow, startVariant, type Show } from './startShow';
+import { Arena, makeShow, nextVariant, type Show } from './startShow';
 import Phaser from 'phaser';
 import { T } from '../i18n';
 import { GAME_SUBTITLE, GAME_TITLE, versionLabel, HEIGHT, WIDTH } from '../config';
@@ -50,7 +50,7 @@ export class StartScene extends Phaser.Scene {
     themeText(this, WIDTH / 2, f.safeBottom - 7, `${GAME_TITLE}: ${GAME_SUBTITLE}  ${versionLabel()}`, { size: 8, color: TC.white, weight: '600' }).setAlpha(0.6).setDepth(41);
 
     this.left = false;
-    this.show = makeShow(startVariant.now, {
+    this.show = makeShow(nextVariant(), {
       scene: this, logo, arena: this.arena, frame: f, calm: wantsLessMotion(),
       hush: () => {
         sfx('select');
