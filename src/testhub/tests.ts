@@ -1,4 +1,5 @@
 // What to check in 1.1, and how to get there in one touch. The page's words are Polish (the owner's); the game keeps its own languages.
+import { startVariant, type Variant } from '../scenes/startShow';
 import type Phaser from 'phaser';
 import { game } from '../main';
 import { activeBracket, enterEvent, entryCheck, reportMatch } from '../career/careerFlow';
@@ -465,4 +466,22 @@ export const APP_ONLY: string[] = [
   'Reklamy oraz to, że nie pojawiają się w złym momencie',
   'Wibracje na iPhonie (na Androidzie działają też w przeglądarce)',
   'Płynność w samej aplikacji i wycięcie na aparat',
+];
+
+const start = (v: Variant, looks: boolean) => (o: Options): void => {
+  player(o, looks ? { looks: true, wear: { outfit: 'marea', racket: 'ola' } } : {});
+  startVariant.now = v;
+  open('StartScene');
+};
+/** Three ideas for the start screen (v0.314): one of them stays. */
+export const START: Group[] = [
+  {
+    id: 'start3', name: 'Ekran startowy: poprawki', note: 'Najpierw popatrz kilka sekund, potem dotknij ekranu: każda ma własne przejście do menu. Włącz dźwięk. Ulubioną oznacz „Działa”, uwagi wpisz przy „Problem”.',
+    tests: [
+      { id: 's8-wall', name: '1. Gra z Tobą przez szybę', look: 'Stoisz za szybą, a bohater odbija od niej piłkę: chodzi za nią, raz forhend, raz bekhend. Piłka przy rakiecie jest teraz większa, a rakieta nie wychodzi poza ekran, także po zamachu. Dotknięcie: wyskok, smecz prosto w Ciebie i szyba pęka.', run: start('wall', false) },
+      { id: 's8-entrance', name: '2. Wejście gwiazdy', look: 'Bohater wbiega z końca kortu nowym biegiem, staje przed Tobą i podnosi trybuny. Potem jest w ruchu: kręci rakietą, robi kroki, bawi się z publicznością. Dotknięcie: okrzyk z pięścią, a kamera rusza do niego.', run: start('entrance', false) },
+      { id: 's8-tunnel', name: '3. Twoje wyjście z tunelu', look: 'Zupełnie inna: patrzysz własnymi oczami, z rakietą w dłoni. Idziesz ciemnym tunelem, słychać serce i stłumioną halę, partner czeka przy wyjściu. Przesuń palcem, a rozejrzysz się. Dotknięcie: partner rusza pierwszy, rozpędza się, zwalnia na swoim miejscu na korcie i odwraca się do Ciebie. Stopy nie ślizgają się po korcie, ręce pracują przeciwnie do nóg.', run: start('tunnel', false) },
+      { id: 's8-looks', name: 'Trzecia z innym strojem i rakietą', look: 'W dłoni masz rakietę, którą nosi Twój bohater.', run: start('tunnel', true) },
+    ],
+  },
 ];

@@ -24,6 +24,8 @@ export class HeroActor {
     this.sprite = scene.add.image(x, y, this.key).setDepth(depth).setOrigin((100 - VIEW.x) / VIEW.w, (334 - VIEW.y) / VIEW.h).setScale(height / 330 / unit);
     this.draw();
   }
+  /** Nearer or further away: `height` px from sole to crown, as in the constructor. */
+  setHeight(h: number): void { this.height = h; this.sprite.setScale(h / 330 / this.unit); }
   play(c: Clip): this { this.motion.play(c); return this; }
   update(dtMs: number): void {
     if (this.gone) return; // the screen can still get one tick after it was closed

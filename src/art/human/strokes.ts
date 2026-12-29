@@ -41,3 +41,39 @@ export function shuffle3(ph: number, dir: number, look: number): Pose {
   const [lx, ly] = leg(a), [rx, ry] = leg(a + Math.PI);
   return { ...READY, h: 0.80 + 0.014 * cos(2 * a), fl: [0.235 + lx, 0.03], fr: [-0.235 + rx, -0.01], ly, ry, cr: dir * 0.05, pr: dir * 0.03, hy: -look * 0.7 };
 }
+
+export interface Jog { pose: Pose; /** How far each foot points its toes down (radians). */ pitch: [number, number]; /** Off the ground (metres). */ air: number }
+/** Metres of ground one whole cycle (two steps) covers at `effort` 0..1: the caller moves the phase by way / jogCycle, so a foot on the floor stays where it is. */
+export const jogCycle = (effort: number): number => 0.55 + 1.35 * effort;
+const STANCE = 0.36;
+/**
+ * A run with weight in it, for a player seen from in front or from behind: each foot lands under him, stays on the floor while the body passes
+ * over it, pushes off, folds up behind and comes through with the knee; between the steps he is in the air. Shoulders turn against the hips,
+ * the arms swing from bent elbows, the head stays level. `effort`: 0 he sets off or slows down, 1 a full run.
+ */
+export function jog(ph: number, effort: number): Jog {
+  const e = max(0, Math.min(1, effort)), wrap = (v: number): number => ((v % 1) + 1) % 1, sm = (t: number): number => { const u = max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+  const half = (jogCycle(e) * STANCE) / 2;
+  const leg = (q0: number): { z: number; y: number; pitch: number } => {
+    const q = wrap(q0);
+    if (q < STANCE) { const u = q / STANCE; return { z: half - 2 * half * u, y: 0, pitch: 0.75 * sm((u - 0.55) / 0.45) * (0.4 + 0.6 * e) }; }
+    // the swing: up behind first, then the knee through, then down to meet the floor
+    const u = (q - STANCE) / (1 - STANCE), z = -half - 0.13 * e * sin(Math.min(1, u / 0.45) * Math.PI) + (2 * half) * sm((u - 0.12) / 0.80) + 0.10 * e * sin(max(0, (u - 0.5) / 0.5) * Math.PI);
+    const y = (0.07 + 0.35 * e) * sin(Math.min(1, u / 0.78) * Math.PI) ** 1.1 * (1 - 0.25 * u) + 0.075 * e * sin(max(0, (u - 0.55) / 0.45) * Math.PI);
+    return { z, y, pitch: (0.75 + 0.75 * sin(Math.min(1, u / 0.5) * Math.PI)) * (1 - sm((u - 0.35) / 0.4)) * (0.4 + 0.6 * e) };
+  };
+  const L = leg(ph), Rr = leg(ph + 0.5);
+  // s: 1 when the left leg is in front, -1 when the right one is
+  const s = cos((ph - 0.02) * Math.PI * 2), over = cos((ph - STANCE / 2) * Math.PI * 2);
+  // twice a cycle: lowest over the standing foot, highest in the flight after the push
+  const beat = cos((ph - STANCE / 2) * Math.PI * 4), air = max(0, -beat) ** 1.5 * 0.05 * e, k = 0.35 + 0.65 * e;
+  const pose = P({
+    h: 0.868 - 0.022 * e - 0.022 * k * max(0, beat), px: 0.018 * over * k, pz: 0, py: -0.13 * s * k, pp: 0.07 + 0.05 * e, pr: -0.045 * over * k,
+    cy: 0.26 * s * k, cp: 0.08 + 0.13 * e, cr: 0.04 * over * k, hy: -0.2 * s * k, hp: -0.03 - 0.07 * e, hr: 0,
+    // the right hand comes forward with the left leg
+    rh: [-0.33 + 0.04 * max(0, s) * k, 1.00 + 0.10 * s * k, 0.13 + 0.22 * s * k], R: [-0.30, 0.52 + 0.2 * s, 0.78 - 0.14 * s], n: [0.92, 0.2, 0.2], ep: [-0.32, -0.25, -0.92],
+    lh: [0.30 - 0.09 * max(0, -s) * k, 1.00 - 0.10 * s * k, 0.13 - 0.22 * s * k], lp: [0.32, -0.25, -0.92],
+    fl: [0.062, L.z], fr: [-0.062, Rr.z], ly: L.y, ry: Rr.y, splay: 0.08, open: 0.12,
+  });
+  return { pose, pitch: [L.pitch, Rr.pitch], air };
+}
