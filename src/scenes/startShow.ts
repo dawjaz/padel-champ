@@ -99,6 +99,8 @@ const stroke = (a: string, bend = 0): { hit: number; clip: Clip; pose: Pose } =>
   const S = STROKES3, h = { ...S[`${a}Hit`], h: S[`${a}Hit`].h - bend };
   return { hit: 0.44, pose: h, clip: { keys: [[0, WAIT], [0.25, { ...S[`${a}Prep`], h: S[`${a}Prep`].h - bend }], [0.44, h], [0.58, S[`${a}Follow`]], [0.98, WAIT]], moods: [[0.15, 'focus'], [0.7, 'smile']] } };
 };
+/** The swing starts this much later than the clip says (s): measured, so that the racket is at the ball in the very frame of the hit. */
+const LEAD = 0.035;
 const DRIVES = [stroke('fh'), stroke('bhv'), stroke('fhv'), stroke('bh'), stroke('ov')];
 
 class WallShow implements Show {
@@ -247,7 +249,8 @@ class WallShow implements Show {
     // the last stretch: ball and racket meet, even if he is a few centimetres short
     if (!f.out && this.end === 'no') f.b[0] = this.want + this.meet + (h.x - this.want) * smooth(f.t / f.len);
     const d = DRIVES[this.next];
-    if (!f.out && !this.struck && f.len - f.t <= d.hit) { this.struck = true; h.actor.play(d.clip); }
+    // (the frame that starts the clip already moves it on)
+    if (!f.out && !this.struck && f.len - f.t <= d.hit - LEAD) { this.struck = true; h.actor.play(d.clip); }
     if (this.end === 'gone') { this.ball.setVisible(false); this.ballShadow.setVisible(false); }
     else if (f.t >= f.len) {
       if (f.out) this.hitGlass();
