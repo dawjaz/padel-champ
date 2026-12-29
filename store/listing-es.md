@@ -26,7 +26,7 @@ ELIGE CADA GOLPE
 • Toca el anillo de timing en remates, víboras, bandejas y saques: un golpe limpio es más seguro y más fuerte.
 
 DESATA LOS GOLPES ESPECIALES
-• Seis golpes especiales, cada uno con su propia escena: Sky Rocket, Venom Vibora, Corner Lock, Freeze Drop, Gran Willy y Escorpión.
+• Seis golpes especiales, cada uno con su propia escena: Sky Rocket, Venom Vibora, Corner Lock, Freeze Drop, Gran Willy y Scorpion.
 • Los buenos defensores aún pueden devolver una, si les queda energía.
 
 CONSTRUYE TU CARRERA

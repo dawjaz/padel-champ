@@ -15,7 +15,7 @@ Feel every point!
 ¡Siente cada punto!
 • Nuevo vestuario: ropa, palas, estelas y celebraciones. Solo aspecto, nunca estadísticas
 • Grandes puntos: la grada calla, late el corazón y tus mejores golpes se repiten
-• Dos golpes especiales nuevos: Escorpión y Gran Willy
+• Dos golpes especiales nuevos: Scorpion y Gran Willy
 • Los jugadores se mueven con mucha más naturalidad
 • Gana un título y comparte tu tarjeta
 • Menús a pantalla completa y un inicio con vida
@@ -51,7 +51,7 @@ See you on court!
 ¡Siente cada punto!
 • Nuevo vestuario: ropa, palas, estelas y celebraciones. Solo aspecto, nunca estadísticas
 • Grandes puntos: la grada calla, late el corazón y tus mejores golpes se repiten
-• Dos golpes especiales nuevos: Escorpión y Gran Willy
+• Dos golpes especiales nuevos: Scorpion y Gran Willy
 • Los jugadores se mueven con mucha más naturalidad
 • Gana un título y comparte tu tarjeta
 • Menús a pantalla completa y un inicio con vida
