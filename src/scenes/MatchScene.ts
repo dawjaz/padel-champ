@@ -3217,7 +3217,9 @@ export class MatchScene extends Phaser.Scene {
     }
     lines.setAlpha(0);
     // the player, big, in the pose he is in (his own picture updates live)
-    const film = trick ? this.trickFilm(player, shot, h) : null;
+    // (the film runs on the clock that ends the cut-in, so that a slow phone sees all of it too)
+    let timer: Phaser.Time.TimerEvent | null = null;
+    const film = trick ? this.trickFilm(player, shot, h, () => timer?.getElapsed() ?? 0) : null;
     const figX = film ? 82 : 96;
     const fig = this.add.image(96, y0 + h - 6, film?.key ?? v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803);
     fig.setScale((h * (film ? 1 : 1.05)) / Math.max(1, fig.height));
@@ -3273,23 +3275,24 @@ export class MatchScene extends Phaser.Scene {
       });
     };
     skip.on('pointerdown', finish);
-    this.time.delayedCall(trick ? 1420 : 1250, finish);
+    timer = this.time.delayedCall(trick ? 1420 : 1250, finish);
   }
 
   /** The whole trick shot as a little film for its cut-in, ball and all, on a texture of its own (`tall` screen units high). */
-  private trickFilm(player: PlayerDef, shot: ShotDef, tall: number): { key: string; stop: () => void } {
+  private trickFilm(player: PlayerDef, shot: ShotDef, tall: number, clock: () => number): { key: string; stop: () => void } {
     const key = 'trick:film', S = HD_SCALE;
     if (this.textures.exists(key)) this.textures.remove(key);
     const film = this.textures.createCanvas(key, Math.round(tall * 1.05 * S), Math.round(tall * S))!;
-    const g = film.getContext(), move = MOVES[shot.id], t0 = this.time.now;
+    const g = film.getContext(), move = MOVES[shot.id];
+    let ms = 0;
     const draw = (): void => {
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, film.width, film.height);
-      paintFilm(g, film.width, film.height, player.appearance, move, Math.min(move.to, -640 + (this.time.now - t0) * 0.85));
+      paintFilm(g, film.width, film.height, player.appearance, move, Math.min(move.to, -640 + ms * 0.85));
       film.refresh();
     };
     draw();
-    const tick = this.time.addEvent({ delay: 16, loop: true, callback: draw });
+    const tick = this.time.addEvent({ delay: 16, loop: true, callback: () => { ms = clock(); draw(); } });
     return { key, stop: () => { tick.remove(); this.textures.remove(key); } };
   }
 
