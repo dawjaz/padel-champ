@@ -42,13 +42,15 @@ export interface Pose {
   fl: [number, number]; fr: [number, number]; ly: number; ry: number; splay: number;
   /** The head against the chest: yaw, pitch, roll. */
   hy: number; hp: number; hr: number;
+  /** How far a raised foot points its toes down (left, right; radians). */
+  tl: number; tr: number;
   /** The free hand: 0 a fist, 1 open. */
   open: number;
 }
 
 export const STAND: Pose = {
   rh: [-0.27, 0.80, 0.10], R: [-0.10, -0.90, 0.42], n: [0.45, 0.35, 0.82], lh: [0.27, 0.79, 0.06], on: 0, ep: [-0.45, -0.05, -0.9], lp: [0.45, -0.05, -0.9],
-  h: 0.893, px: 0, pz: -0.01, py: 0, pp: 0.03, pr: 0, cy: 0, cp: 0.05, cr: 0, fl: [0.115, 0.02], fr: [-0.125, 0], ly: 0, ry: 0, splay: 0.42, hy: 0, hp: 0, hr: 0, open: 0.55,
+  h: 0.893, px: 0, pz: -0.01, py: 0, pp: 0.03, pr: 0, cy: 0, cp: 0.05, cr: 0, fl: [0.115, 0.02], fr: [-0.125, 0], ly: 0, ry: 0, tl: 0, tr: 0, splay: 0.42, hy: 0, hp: 0, hr: 0, open: 0.55,
 };
 export const READY: Pose = {
   ...STAND, rh: [-0.13, 0.99, 0.31], R: [0.30, 0.86, 0.42], n: [0.93, -0.32, 0.1], lh: [0.12, 1.08, 0.36], on: 1, ep: [-0.75, -0.55, -0.35], lp: [0.8, -0.55, -0.3],
@@ -56,7 +58,7 @@ export const READY: Pose = {
 };
 
 const V_KEYS = ['rh', 'R', 'n', 'lh', 'ep', 'lp', 'fl', 'fr'] as const;
-const N_KEYS = ['on', 'h', 'px', 'pz', 'py', 'pp', 'pr', 'cy', 'cp', 'cr', 'ly', 'ry', 'splay', 'hy', 'hp', 'hr', 'open'] as const;
+const N_KEYS = ['on', 'h', 'px', 'pz', 'py', 'pp', 'pr', 'cy', 'cp', 'cr', 'ly', 'ry', 'tl', 'tr', 'splay', 'hy', 'hp', 'hr', 'open'] as const;
 
 export function mix(a: Pose, b: Pose, t: number): Pose {
   if (t <= 0) return a;
@@ -133,7 +135,7 @@ export interface FootNow { x: number; z: number; y: number; yaw: number; pitch: 
 /** The skeleton of a pose. `feet`: where they really stand (see actor.ts); without it they are where the pose wants them. `jump`: off the floor (m). */
 export function solve(p: Pose, o: { jump?: number; feet?: { L: FootNow; R: FootNow }; female?: boolean } = {}): Joints {
   const jump = o.jump ?? 0, shX = BONE.shoulderX * (o.female ? 0.88 : 1), hipX = BONE.hipX * (o.female ? 1.06 : 1);
-  const feet = o.feet ?? { L: { x: p.fl[0], z: p.fl[1], y: p.ly, yaw: p.splay, pitch: 0 }, R: { x: p.fr[0], z: p.fr[1], y: p.ry, yaw: -p.splay, pitch: 0 } };
+  const feet = o.feet ?? { L: { x: p.fl[0], z: p.fl[1], y: p.ly, yaw: p.splay, pitch: p.tl }, R: { x: p.fr[0], z: p.fr[1], y: p.ry, yaw: -p.splay, pitch: p.tr } };
   const mP = euler(p.py, p.pp, p.pr), mS = euler(lerpM(p.py, p.cy, 0.5), lerpM(p.pp, p.cp, 0.5), lerpM(p.pr, p.cr, 0.5)), mC = euler(p.cy, p.cp, p.cr);
   // the weight hangs over the feet
   const mx = (feet.L.x + feet.R.x) / 2, mz = (feet.L.z + feet.R.z) / 2;

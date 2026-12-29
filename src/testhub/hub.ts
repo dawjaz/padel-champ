@@ -12,7 +12,7 @@ const MINE = 'portres-test:my-save';
 /** Inside the app "PorTres Test" (or with ?phone in a browser): its own list, and the game on the whole screen. */
 const PHONE_APP = Capacitor.isNativePlatform() || /[?&]phone\b/.test(location.search);
 /** Every round has its own verdicts. */
-const STATE = PHONE_APP ? 'portres-test:1.1-phone4' : 'portres-test:1.1-r6';
+const STATE = PHONE_APP ? 'portres-test:1.1-phone4' : 'portres-test:1.1-r13';
 const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };
@@ -33,11 +33,11 @@ const keep = (): void => write(STATE, JSON.stringify(state));
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 async function start(): Promise<void> {
-  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, APP_ONLY, stopAll }, { PHONE, PHONE_BEFORE }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
+  const [{ game }, { GROUPS: ROUND1, ROUND2, ROUND3, ROUND4, ROUND5, RETEST: ROUND6, START, APP_ONLY, stopAll }, { PHONE, PHONE_BEFORE }, { HubStage }, { shareStandIn }, saves, { parseSave }] = await Promise.all([
     import('../main'), import('./tests'), import('./phone'), import('./stage'), import('../share'), import('../save'), import('../save'),
   ]);
-  const RETEST = PHONE_APP ? PHONE : ROUND6;
-  const GROUPS = [...(PHONE_APP ? [...PHONE_BEFORE, ...ROUND6] : []), ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
+  const RETEST = PHONE_APP ? PHONE : START;
+  const GROUPS = [...(PHONE_APP ? PHONE_BEFORE : []), ...ROUND6, ...ROUND5, ...ROUND4, ...ROUND3, ...ROUND2, ...ROUND1];
   type Test = (typeof GROUPS)[number]['tests'][number];
   const all = RETEST.flatMap((g) => g.tests);
   const first = GROUPS.flatMap((g) => g.tests);
@@ -136,7 +136,7 @@ async function start(): Promise<void> {
     for (const g of [...RETEST, ...GROUPS]) $(g.id).querySelector('.n')!.textContent = `${g.tests.filter((t) => state.done[t.id]).length} z ${g.tests.length}`;
     const n = all.filter((t) => state.done[t.id]).length;
     const bad = all.filter((t) => state.done[t.id] === 'bad').length;
-    $('count').textContent = `${PHONE_APP ? 'S' : 'Retest: s'}prawdzone ${n} z ${all.length}${bad ? `, problemy: ${bad}` : ''}`;
+    $('count').textContent = `Sprawdzone ${n} z ${all.length}${bad ? `, problemy: ${bad}` : ''}`;
     $('fill').style.width = `${(n / all.length) * 100}%`;
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-gender]')) b.setAttribute('aria-pressed', String(b.dataset.gender === state.gender));

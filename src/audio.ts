@@ -166,7 +166,7 @@ export type ImpactKind = 'racket' | 'floor' | 'glass' | 'glass_soft' | 'glass_ha
  * cut shorter for a point), the crowd's "ooh" after a strong shot (`crowd_ooh`), a special shot's cut-in.
  */
 export type UiSample =
-  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire' | 'hall_murmur' | 'heartbeat' | 'perfect';
+  | 'coin_flip' | 'crowd_game' | 'crowd_ooh' | 'crowd_ooh_soft' | 'crowd_ooh_big' | 'special' | 'ui_select' | 'jingle_win' | 'jingle_lose' | 'jingle_point' | 'tour_intro' | 'retire' | 'hall_murmur' | 'heartbeat';
 let coinQuietUntil = 0;
 
 /** A shot recording that is missing falls back on the older, broader kind (and then on the synthesised racket). */
@@ -582,8 +582,6 @@ function quiet(play: (c: AudioContext) => void): void {
   }
 }
 
-/** The weight under a perfectly timed hit; the crack of the racket is the shot's own sound. */
-export const perfectSound = (gain = 0.75): void => quiet((c) => void playJingle(c, 'perfect', gain));
 /** One beat of the heart before a big point (`strength` 0..1). */
 export const heartbeatSound = (strength: number): void => quiet((c) => void playJingle(c, 'heartbeat', 0.7 * strength));
 /** The hit and the bounce of a slow-motion replay: the same recordings, slowed. */

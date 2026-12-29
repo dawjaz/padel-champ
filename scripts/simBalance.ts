@@ -5,6 +5,7 @@ import divisions from '../src/data/divisions.json';
 import partners from '../src/data/partners.json';
 import { gutsFor, STAT_KEYS } from '../src/game/attributes';
 import type { Teams } from '../src/game/point';
+import { withSpecial } from '../src/game/point';
 import { seededRng } from '../src/game/rng';
 import { makePair } from '../src/career/tournament';
 import { statCap, pointsEarned, heroFrom, newProfile, emptyAlloc, xpToReach } from '../src/career/profile';
@@ -16,6 +17,8 @@ import { playMatch, type Tally } from './simCore';
 const YOU = playersData.you as unknown as PlayerDef[];
 const CPU = playersData.cpu as unknown as PlayerDef[];
 
+/** As in the game: everybody but the hero (who has every one he has unlocked) gets his special shots. */
+const inGame = (t: Teams): Teams => t.map((side) => side.map(withSpecial)) as unknown as Teams;
 const mk = (id: string, stats: Record<StatKey, number>): PlayerDef => ({ ...YOU[0], id, name: id, stats, maxGuts: gutsFor(stats.stamina) });
 const flat = (v: number): Record<StatKey, number> => Object.fromEntries(STAT_KEYS.map((k) => [k, v])) as Record<StatKey, number>;
 
@@ -82,7 +85,7 @@ function career(n: number, offset: number): void {
       const tally: Record<string, Tally> = {};
       const teams: Teams = [[h, part], opp];
       for (const p of teams.flat()) tally[p.id] = { hits: 0, spent: 0, tiredHits: 0, points: 0 };
-      const r = playMatch(teams, rng, tally, (i % 2) as SideIndex);
+      const r = playMatch(inGame(teams), rng, tally, (i % 2) as SideIndex);
       if (r.winner === 0) wins++;
       ptsFor += r.points[0];
       ptsAgainst += r.points[1];

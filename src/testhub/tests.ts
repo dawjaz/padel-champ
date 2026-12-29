@@ -1,3 +1,4 @@
+import { SPECIALS } from '../game/catalog';
 // What to check in 1.1, and how to get there in one touch. The page's words are Polish (the owner's); the game keeps its own languages.
 import type Phaser from 'phaser';
 import { game } from '../main';
@@ -212,7 +213,7 @@ export const GROUPS: Group[] = [
       { id: 'mp', name: 'Punkt meczowy dla Ciebie', look: 'Światło skupia się na korcie, hala cichnie, słychać bicie serca, na telefonie z Androidem czuć je w dłoni. Napis MATCH POINT. Zwykła trudność.', run: (o) => match(o, MATCH_POINT) },
       { id: 'mpcpu', name: 'Punkt meczowy przeciwników', look: 'Ten sam nastrój, ale napis w kolorze pomarańczowym. Oni serwują.', run: (o) => match(o, { games: [0, 1], points: [0, 3] }, { server: 1 }) },
       { id: 'star', name: 'Star Point', look: 'Przy trzeciej równowadze jeden punkt decyduje o gemie. Napis STAR POINT i nastrój wielkiego punktu.', run: (o) => match(o, { points: [3, 3], deuce: 3 }) },
-      { id: 'perfect', name: 'PERFECT na korcie treningowym', look: 'Wybierz uderzenie z dopiskiem (ring) i dotknij, gdy pierścień zejdzie się na piłce. Przy PERFECT świat staje na moment, jest złoty błysk przy rakiecie i głębszy dźwięk. Bez białego błysku całego ekranu. Pauza prowadzi stąd do szatni.', run: practice() },
+      { id: 'perfect', name: 'PERFECT na korcie treningowym', look: 'Wybierz uderzenie z dopiskiem (ring) i dotknij, gdy pierścień zejdzie się na piłce. Przy PERFECT świat staje na moment, jest złoty błysk przy rakiecie i mocniejsza wibracja, a dźwięk to samo uderzenie rakiety. Bez białego błysku całego ekranu. Pauza prowadzi stąd do szatni.', run: practice() },
       { id: 'replay', name: 'Powtórka po wygranym gemie', look: 'Łatwa piłka: wygraj punkt. Zobaczysz swoje uderzenie jeszcze raz, z bliska i wolno, z prędkością piłki. Dotknięcie pomija powtórkę.', run: (o) => match(o, { points: [3, 0] }, { wins: true }) },
       { id: 'matchwin', name: 'Wygrany mecz bez kupionej celebracji', look: 'Łatwa piłka: wygraj punkt. Powtórka, konfetti, scenka po meczu, ekran wyniku. Nic nie nachodzi na siebie.', run: (o) => match(o, MATCH_POINT, { wins: true }) },
       { id: 'trailfire', name: 'Ślad piłki: Fuego', look: 'Tylko Twoje uderzenia mają ognisty ślad i znak na korcie, piłki innych zostają zwykłe. Piłkę cały czas dobrze widać.', run: (o) => match(o, { points: [1, 0] }, { looks: true, wear: { trail: 'fire' } }) },
@@ -465,4 +466,43 @@ export const APP_ONLY: string[] = [
   'Reklamy oraz to, że nie pojawiają się w złym momencie',
   'Wibracje na iPhonie (na Androidzie działają też w przeglądarce)',
   'Płynność w samej aplikacji i wycięcie na aparat',
+];
+
+/** The practice court, straight to the ball a trick shot needs; `theirs`: the opponents play it at you. */
+const trick = (id: string, sit: string, theirs = false) => (o: Options): void => {
+  player(o, { level: 24 });
+  open('MatchScene', { practice: 'court', career: null });
+  type Point = { holder: number; formation: [string, string] };
+  const s = game.scene.getScene('MatchScene') as unknown as {
+    scene: Phaser.Scenes.ScenePlugin; practice: string; court: { sit: string | null }; point: Point; menu: unknown[];
+    views: Record<string, { side: number; player: { id: string } }>; ballToHand: (id: string) => void; clearMenu: () => void; practiceMenu: () => void; rallyTargets: (p: Point) => object; movePlayers: (t: object, ms: number) => void; performHit: (shot: unknown, way: string, prefer?: undefined, o?: object) => void;
+  };
+  const up = (): boolean => s.scene.isActive() && s.practice === 'court';
+  setTimeout(() => {
+    if (!up()) return;
+    s.court.sit = sit;
+    s.clearMenu();
+    s.practiceMenu();
+    if (!theirs) return;
+    // as soon as your own menu is there, the ball is theirs
+    const wait = setInterval(() => {
+      if (!up()) return clearInterval(wait);
+      if (s.menu.length === 0) return;
+      clearInterval(wait);
+      s.clearMenu();
+      s.point = { ...s.point, holder: 1, formation: [s.point.formation[1], s.point.formation[0]] };
+      s.movePlayers(s.rallyTargets(s.point), 500);
+      setTimeout(() => { if (!up()) return; const p = s.point as unknown as { hitterIdx: number }; const r = Object.values(s.views).filter((v) => v.side === 1)[p.hitterIdx]; if (r) s.ballToHand(r.player.id); s.performHit(SPECIALS.find((x) => x.id === id), ['parallel', 'middle', 'cross'][Math.floor(Math.random() * 3)], undefined, { force: 'winner' }); }, 900);
+    }, 100);
+  }, 900);
+};
+/** The two new special shots and the two start screens in turn (v0.315). */
+export const START: Group[] = [
+  {
+    id: 'sound', name: 'Dźwięk idealnego trafienia', note: 'Włącz dźwięk w przeglądarce i w grze. Najlepiej w słuchawkach.',
+    tests: [
+      { id: 's13-serve', name: 'Serwis: tylko rakieta', look: 'Traf idealnie w pierścień. Słychać samo uderzenie rakiety, bez dodatkowego dźwięku.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
+      { id: 's13-perfect', name: 'Inne idealne trafienia: tylko rakieta', look: 'Traf idealnie Skorpionem. Zostaje złoty błysk i dźwięk rakiety, dodatkowego dźwięku nie ma.', run: trick('sp_scorpion', 'net') },
+    ],
+  },
 ];

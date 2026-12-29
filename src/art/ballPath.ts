@@ -729,7 +729,35 @@ function buildContrapared(o: FlightOpts): Flight {
   return { path, hit: rest.hit, hitH: rest.hitH, events, duration: rest.duration + T };
 }
 
+/** A Por Cuatro clears the back wall (4 m) by a good part of its height, still climbing (m, m/s): the eye has to see it go over, not through. */
+export const OVER_BACK_H = 5.4;
+const OVER_BACK_VY = 3.8;
+
 export function buildFlight(opts: FlightOpts): Flight {
+  const f = buildAnyFlight(opts);
+  const winning = opts.outcome === 'winner' || opts.outcome === 'ace';
+  return winning && opts.shot.exitVia === 'back' && opts.reboundBack !== true ? overTheBack(f, opts.hitterSide) : f;
+}
+
+/** From its bounce such a ball kicks up in one free arc (real gravity) to `OVER_BACK_H` over the back wall. */
+function overTheBack(f: Flight, hitterSide: 0 | 1): Flight {
+  const bounce = f.events.find((e) => e.kind === 'bounce');
+  const out = f.events.find((e) => e.kind === 'out');
+  const wall = hitterSide === 0 ? 0 : 20;
+  if (!bounce || !out || Math.abs(out.z - wall) > 0.05) return f;
+  const T = (-OVER_BACK_VY + Math.sqrt(OVER_BACK_VY ** 2 + 2 * GRAVITY * OVER_BACK_H)) / GRAVITY;
+  const up = OVER_BACK_VY + GRAVITY * T;
+  const n = Math.ceil(T / DT);
+  const path = f.path.filter((p) => p.t < bounce.t - 1e-6);
+  for (let i = 0; i <= n; i++) {
+    const t = (T * i) / n;
+    path.push({ t: bounce.t + t, x: lerp(bounce.x, out.x, i / n), z: lerp(bounce.z, wall, i / n), h: i === 0 ? 0 : up * t - (GRAVITY * t * t) / 2 });
+  }
+  const duration = bounce.t + T;
+  return { ...f, path, events: [...f.events.filter((e) => e.t <= bounce.t), { ...out, t: duration, z: wall, h: OVER_BACK_H }], duration };
+}
+
+function buildAnyFlight(opts: FlightOpts): Flight {
   const o: FlightOpts =
     opts.spinMul === undefined || opts.spinMul === 1
       ? opts
@@ -1109,7 +1137,13 @@ const OUTSIDE_AIR_DRAG = 2.2;
 const ROLL_VY = 1.2;
 const COAST_MAX_TIME = 6;
 
+/** Behind the far wall the ball flies on into the crowd and is gone from the picture there: this high (m), at least this far behind the wall. */
+const CROWD_H = 4.6;
+const CROWD_Z = -2.5;
+
 export interface Coast {
+  /** It ended in the hands of the crowd behind the far wall (nothing falls to the ground). */
+  caught?: boolean;
   /** Samples, t = 0 at the end of the flight. */
   path: Sample[];
   events: FlightEvent[];
@@ -1152,6 +1186,16 @@ export function buildCoast(flight: Flight, spin: number): Coast {
   let vy = v0.h;
   let inside = Math.abs(x) <= 5 + 1e-6 && z >= -1e-6 && z <= 20 + 1e-6 && flight.events.every((e) => e.kind !== 'out');
   // A flight that ended by leaving the court carries on with the speed the fence and the air outside leave it.
+  // Well over the far wall: nothing checks it, it goes on in its arc over the stands behind and comes down among the people.
+  if (!inside && last.z <= 0.01 && last.h >= OVER_BACK_H - 0.01 && Math.abs(last.x) < 5) {
+    const arc: Sample[] = [start];
+    for (let t = DT; t < 3; t += DT) {
+      const p = { t, x: x + vx * t, z: z + vz * t, h: h + vy * t - (GRAVITY * t * t) / 2 };
+      arc.push(p);
+      if (p.h <= CROWD_H && p.z <= CROWD_Z) break;
+    }
+    return { path: arc, events: [], duration: arc[arc.length - 1].t, caught: true };
+  }
   if (!inside) {
     vx *= OVER_FENCE_KEEP;
     vz *= OVER_FENCE_KEEP;

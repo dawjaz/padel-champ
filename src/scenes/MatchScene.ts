@@ -11,8 +11,10 @@ import { poseOf, type Facing, type PoseName, type Stance } from '../art/pose';
 import { placeToonSprite } from '../art/toonTexture';
 import { MatchMood } from './matchMood';
 import { Replay, type PlayerFrame } from './replay';
+import { MOVES, paintFilm } from '../art/specialMoves';
+import { TRICKS, trickSpec, trickSteps, trickTurn, type Trick } from '../art/trickShots';
 import { bigPoint, worthReplay, type BigPoint } from '../game/bigPoint';
-import { Painter, yawOf } from '../art/human/figure';
+import { Painter, racketOf, yawOf } from '../art/human/figure';
 import { gazeAt, netYaw, runPose, runYaw, waitYaw, yawTo, type Gaze } from '../art/running';
 import { VIEW } from '../art/toon/ops';
 import { celebrateSteps, skySaluteSteps, disappointSteps, fistSteps, frustrationSteps, highFiveSteps, tiredReady, tiredSteps, type Step as RigStep, easeOut, forHeight, HIT_STOP, inOut, loadPose, lungePose, splitSteps, Rig, smashSteps, strokeSteps } from '../art/rig';
@@ -28,7 +30,7 @@ import { CLIPS } from '../art/human/clips';
 import { Motion } from '../art/human/motion';
 import { celeClipOf, trailOf, type CeleClip } from '../career/wardrobe';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { audioLeadMs, crowdOoh, crowdHush, crowdSound, crowdWave, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdHush, crowdSound, crowdWave, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -36,6 +38,7 @@ import { applyHd } from '../hd';
 import { eventStamp, touchTime } from '../touchTime';
 import { playSettings } from '../debug';
 import { keyFace } from './keyFace';
+import { softFlash } from './softFlash';
 import { DISPLAY, BODY, bakedShape, type BakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from '../game/ai';
 import { baseId, DIRECTIONS, shotsOfKind, SPECIALS } from '../game/catalog';
@@ -146,7 +149,7 @@ const FAMILY_OF: Record<string, [ShotFamily, number, string]> = {
   bajada_slow: ['d', 2, 'Bajada Low'], bloqueo: ['d', 3, 'Block'], contrapared: ['d', 4, 'Contrapared'],
   bounce_shot: ['n', 0, 'Flat shot'], flat: ['n', 0, 'Flat return'], volley: ['n', 1, 'Volley'], dejada: ['n', 2, 'Dejada'],
   bandeja: ['a', 0, 'Bandeja'], vibora: ['a', 1, 'Vibora'], rulo: ['a', 2, 'Rulo'], smash_x3: ['a', 3, 'Por Tres'], smash_x4: ['a', 4, 'Por Cuatro'], bajada_fast: ['a', 5, 'Bajada High'],
-  sp_skyrocket: ['s', 0, 'Sky Rocket'], sp_venom: ['s', 1, 'Venom Vibora'], sp_cornerlock: ['s', 2, 'Corner Lock'], sp_freeze: ['s', 3, 'Freeze Drop'],
+  sp_skyrocket: ['s', 0, 'Sky Rocket'], sp_venom: ['s', 1, 'Venom Vibora'], sp_cornerlock: ['s', 2, 'Corner Lock'], sp_freeze: ['s', 3, 'Freeze Drop'], sp_granwilly: ['s', 4, 'Gran Willy'], sp_scorpion: ['s', 5, 'Scorpion'],
 };
 
 type Tone = 'normal' | 'good' | 'poor' | 'tired' | 'off' | 'special';
@@ -160,6 +163,10 @@ const KEY = 0x2a2433;
 const KEY_SPECIAL = 0x4a3608;
 /** Everything from this depth up belongs to the screen (scoreboard, dock, banners) and is drawn by the second camera, which never moves. */
 const UI_DEPTH = 8000;
+/** The drawn ball during the wind-up of a trick shot: this share of its usual size (a ball between two shins must fit there). */
+const TRICK_BALL = 0.66;
+/** The timing ring of a rally shot closes in this time (ms). */
+const RING_MS = 900;
 /** How fast time runs while the world stands still on a perfect hit. */
 const STILL = 0.1;
 /** Guts bar over/under a player: green when full, lime, orange, red below 30% of the bar. */
@@ -370,6 +377,9 @@ export class MatchScene extends Phaser.Scene {
     this.banner = [];
     this.aiming = false;
     this.cutIn = false;
+    this.wound = false;
+    this.tricking = {};
+    this.ballK = 1;
     this.headSpots = null;
     const profile: Profile = { ...getSave().profile, ...(this.tryOn ?? {}) };
     this.trailPainter = new TrailPainter(trailOf(profile));
@@ -828,7 +838,7 @@ export class MatchScene extends Phaser.Scene {
       sh.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.1, p.scale * 0.4);
     }
     const b = project(this.ballFloor.x, this.ballFloor.z);
-    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(this.ballSize(b.scale) * 1.15, this.ballSize(b.scale) * 0.4).setVisible(!this.cele);
+    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(this.ballSize(b.scale) * 1.15, this.ballSize(b.scale) * 0.4).setVisible(!this.cele && this.ballFloor.z > -0.4);
     if (this.activeId) {
       const p = project(this.pos[this.activeId].x, this.pos[this.activeId].z);
       this.ring.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.5 + 4, p.scale * 0.6 + 4).setVisible(true);
@@ -878,6 +888,8 @@ export class MatchScene extends Phaser.Scene {
   }
 
   /** Diameter of the ball in the picture: a few times the real one, or it would be lost on a phone. A replay comes close with the camera, so there it can be nearer to life. */
+  /** (Small beside a player who plays it at his own body: a trick shot.) */
+  private ballK = 1;
   private ballSize(scale: number): number {
     return this.replay?.playing ? Math.max(3.6, scale * 0.19) : Math.max(8, scale * 0.29);
   }
@@ -888,7 +900,7 @@ export class MatchScene extends Phaser.Scene {
     const prev = this.ballFloor;
     this.ballFloor = { x, z };
     this.drawnH = h;
-    const d = this.ballSize(p.scale);
+    const d = this.ballSize(p.scale) * this.ballK;
     const now = this.time.now;
     if (trail) {
       const dt = Math.min(0.05, Math.max(0, (now - this.ballTurnedAt) / 1000));
@@ -910,8 +922,19 @@ export class MatchScene extends Phaser.Scene {
     this.ballGlow.setPosition(p.x, p.y).setDisplaySize(d * 3.4, d * 3.4);
     // A ball lying on (or just above) the floor is sorted with the players, so a player standing in front covers it.
     const low = h < 0.4;
-    this.ball.setDepth(low ? p.y + 0.5 : 5000);
-    this.ballGlow.setDepth(low ? p.y + 0.4 : 4999);
+    // a ball on its way over the far wall flies past in front of the score as well, so that everybody sees it go
+    const gone = this.overBack && z < 9 && h > 1.5;
+    this.ball.setDepth(low ? p.y + 0.5 : gone ? 9996 : 5000);
+    this.ballGlow.setDepth(low ? p.y + 0.4 : gone ? 9995 : 4999);
+    if (gone) {
+      // (the score has a camera of its own, which neither pans nor zooms: the same place on the glass of the phone, in its terms)
+      const c = this.cameras.main;
+      const k = c.zoom / this.ui.zoom;
+      const gx = WIDTH / 2 + (p.x - c.midPoint.x) * k;
+      const gy = this.L.h / 2 + (p.y - c.midPoint.y) * k;
+      this.ball.setPosition(gx, gy).setDisplaySize(d * k, d * k);
+      this.ballGlow.setPosition(gx, gy).setDisplaySize(d * 3.4 * k, d * 3.4 * k);
+    }
     if (trail) {
       this.trail.push({ x: p.x, y: p.y, d });
       if (this.trail.length > 14) this.trail.shift();
@@ -921,6 +944,9 @@ export class MatchScene extends Phaser.Scene {
     this.drawTrail();
     this.redrawOverlay();
   }
+
+  /** The ball of this shot leaves over the far back wall. */
+  private overBack = false;
 
   /** The ball's path of the last moments: a light band that narrows and fades towards its end. */
   private drawTrail(): void {
@@ -1074,10 +1100,11 @@ export class MatchScene extends Phaser.Scene {
     const x = p.x + (toonViewOf(v.facing, v.side) === 'front' || v.facing === 'left' ? -1 : 1) * h * 0.22;
     const y = p.y - v.lift - h * (this.stance[id] === 'smash' ? 1.05 : 0.55);
     const r = Math.max(3, h * (0.06 + 0.08 * power));
+    const trick = this.lastStep && TRICKS[this.lastStep.shot.id] ? this.racketPoint(id) : null;
     this.cam.punch = Math.max(this.cam.punch, 0.045 * (0.35 + power));
     // a perfect hit has a feel of its own (perfectFx)
     if (id === this.heroId && !this.perfect) buzz(power > 0.66 ? 'heavy' : power > 0.33 ? 'medium' : 'light');
-    hitFlashFx(this, x, y, r, power, p.y + 1);
+    hitFlashFx(this, trick?.x ?? x, trick?.y ?? y, trick ? r * 0.55 : r, power, p.y + 1);
     this.lastHit = { at: this.clock, land: 0, down: 0, perfect: id === this.heroId && this.perfect };
     if (this.lastHit.perfect) this.perfectFx(id, this.lastStep?.kind === 'serve');
     this.perfect = false;
@@ -1085,7 +1112,7 @@ export class MatchScene extends Phaser.Scene {
 
   private powerSmashFx(): void {
     buzz('heavy');
-    this.cameras.main.flash(150, 255, 150, 60);
+    softFlash(this, 0xff963c);
     this.shake(220, 0.006);
     const y = this.L.banner;
     const rays = this.add.graphics().setDepth(9993);
@@ -1114,7 +1141,7 @@ export class MatchScene extends Phaser.Scene {
 
   /** A flash of light and a shock ring where the ball is when a point is won. */
   private winFlash(): void {
-    this.cameras.main.flash(170, 255, 246, 170);
+    softFlash(this, 0xfff6aa);
     const p = project(this.ballFloor.x, this.ballFloor.z);
     for (let i = 0; i < 2; i++) {
       const ring = this.add.circle(p.x, p.y, 10, 0xffffff, 0).setStrokeStyle(3, 0xffe066, 1).setDepth(7994).setScale(0.3);
@@ -1220,9 +1247,9 @@ export class MatchScene extends Phaser.Scene {
   private perfectFx(id: string, serve: boolean): void {
     const at = this.racketPoint(id);
     const h = project(this.pos[id].x, this.pos[id].z).scale * PLAYER_HEIGHT_M;
-    this.standStill(serve ? 70 : 120);
+    // (a trick shot is one flowing movement: the ball never waits on the racket)
+    if (!(this.lastStep && TRICKS[this.lastStep.shot.id])) this.standStill(serve ? 70 : 120);
     if (!this.calm) this.cam.punch = Math.max(this.cam.punch, serve ? 0.08 : 0.13);
-    perfectSound(serve ? 0.5 : 0.75);
     rhythm([[0, 'heavy'], [70, 'medium']]);
     this.mood.excite(serve ? 0.5 : 0.9);
     const spark = SPARKS[this.trailPainter.id];
@@ -1615,6 +1642,7 @@ export class MatchScene extends Phaser.Scene {
     if (this.replay.playing) this.replay.step(delta);
     if (!this.replay.playing) {
       this.stepBodies(time / 1000, delta / 1000);
+      this.stepTricks(this.time.now);
       this.stepRigs(this.time.now, delta);
       this.stepCamera(delta);
       if (!this.practice && !this.over) this.remember();
@@ -1682,6 +1710,18 @@ export class MatchScene extends Phaser.Scene {
   /** The stroke: contact pose, follow-through, then back to ready. Overhead shots are played with a jump. */
   private swing(id: string, shot: ShotDef | null, aimDx = 0): void {
     const v = this.views[id];
+    const trick = shot === null ? undefined : TRICKS[shot.id];
+    if (trick) {
+      delete this.lunge[id];
+      delete this.hitHeight[id];
+      v.busyUntil = this.time.now + trick.after + 40;
+      v.rig.play(this.time.now, trickSteps(trick, 0, trick.after));
+      this.tricking[id] = { trick, contact: this.time.now, pace: 1, struck: true };
+      kickBody(v.body, 0.8);
+      v.pose = 'ready';
+      this.tweens.addCounter({ from: TRICK_BALL, to: 1, duration: 420, onUpdate: (t) => { this.ballK = t.getValue() ?? 1; }, onComplete: () => { this.ballK = 1; } });
+      return;
+    }
     v.turn = null;
     const bid = shot === null ? null : baseId(shot);
     const smashing = bid === null || bid.startsWith('smash_') || bid === 'rulo';
@@ -2837,6 +2877,17 @@ export class MatchScene extends Phaser.Scene {
       this.drawReach(shot, aim, true, [left, right]);
       return;
     }
+    // The Scorpion: first the shot, then only the way. Nobody sees it coming, so there is no spot to aim at.
+    if (shot.feint !== undefined && aim !== undefined) {
+      const ways: Array<[Direction, string]> = [[order[0], 'LEFT'], ['middle', 'MIDDLE'], [order[2], 'RIGHT']];
+      this.showButtons(
+        `${hitter.name}: ${shot.name}, which way?`,
+        [...ways.map(([d, name]): ButtonSpec => ({ label: name, tone: aim[d].factor < 0.75 ? 'good' : aim[d].factor >= 0.97 ? 'poor' : 'normal', onPick: () => this.performHit(shot, d) })), { label: 'BACK', tone: 'normal', onPick: () => this.showShotMenu() }],
+        'directions',
+      );
+      this.drawReach(shot, aim);
+      return;
+    }
     // Settings > AIM: TAP THE SPOT: the player chooses the landing point on the heat map instead of a direction (shots with a fixed target excepted).
     if (aim !== undefined && playSettings().aim === 'point') {
       this.showTargetMenu(shot, aim);
@@ -3060,6 +3111,10 @@ export class MatchScene extends Phaser.Scene {
   private performHit(shot: ShotDef, direction: Direction, prefer?: AimPreference, options?: HitOptions, cutDone = false): void {
     this.hideHeight();
     const st = this.point;
+    if (TRICKS[shot.id] && !this.wound) {
+      this.performTrick(shot, direction, prefer, options, cutDone);
+      return;
+    }
     // your own smash, vibora or bandeja with the timing ring: the ball comes down and you touch as the ring closes on it
     if (options?.timing === undefined && shot.timed === true && this.isHuman(st.holder, st.hitterIdx) && playSettings().timing !== 'auto') {
       this.timingRing('high', TEAMS[st.holder][st.hitterIdx], (q) => this.performHit(shot, direction, prefer, { ...options, timing: q }));
@@ -3075,6 +3130,54 @@ export class MatchScene extends Phaser.Scene {
     this.playStep(step, state);
   }
 
+  /** The wind-up of a trick shot is over: the next `performHit` is the blow. */
+  private wound = false;
+  /** Players in the middle of a trick shot: when they meet the ball, and whether they have. */
+  private tricking: Record<string, { trick: Trick; contact: number; pace: number; struck: boolean }> = {};
+
+  /**
+   * A trick shot is one movement from the turn to the ready position, so nothing may cut it in two: first its picture (there he shows the
+   * whole of it, big), then the wind-up together with the ring (yours) or by itself, the blow, and the turn back.
+   */
+  private performTrick(shot: ShotDef, direction: Direction, prefer: AimPreference | undefined, options: HitOptions | undefined, cutDone: boolean): void {
+    const st = this.point;
+    const hitter = TEAMS[st.holder][st.hitterIdx];
+    if (!cutDone) {
+      this.specialCutIn(hitter, shot, () => this.performTrick(shot, direction, prefer, options, true));
+      return;
+    }
+    const strike = (timing?: number): void => {
+      this.wound = true;
+      this.performHit(shot, direction, prefer, timing === undefined ? options : { ...options, timing }, true);
+      this.wound = false;
+    };
+    const way = this.windTrick(hitter.id, shot);
+    if (options?.timing === undefined && this.isHuman(st.holder, st.hitterIdx) && playSettings().timing !== 'auto') {
+      this.timingRing('trick', hitter, strike, way);
+      return;
+    }
+    this.tweens.addCounter({
+      from: 0, to: RING_MS, duration: RING_MS,
+      onUpdate: (t) => { const p = way(t.getValue() ?? 0); this.setBall(p.x, p.z, p.h, false); },
+      onComplete: () => { const p = way(RING_MS); this.ballH = p.h; this.setBall(p.x, p.z, p.h, false); strike(); },
+    });
+  }
+
+  /** Turns the players who are in a trick shot. */
+  private stepTricks(now: number): void {
+    for (const [id, k] of Object.entries(this.tricking)) {
+      const v = this.views[id];
+      const ms = (now - k.contact) / k.pace;
+      if (ms >= k.trick.after) {
+        delete this.tricking[id];
+        v.turn = null;
+        this.setFacing(id, this.defaultFacing(id));
+        continue;
+      }
+      v.turn = netYaw(v.side) - trickTurn(k.trick, k.struck ? ms : Math.min(0, ms));
+    }
+  }
+
   /**
    * The cut-in of a special shot: the court dims, a gold band sweeps across with the player (his own live picture, big) and the name of
    * the shot, about a second, then the shot is played. A touch skips it.
@@ -3084,9 +3187,11 @@ export class MatchScene extends Phaser.Scene {
     this.cutIn = true;
     this.closeUp = player.id;
     const v = this.views[player.id];
-    // he winds up for it (the cut-in shows his live picture): the racket over the head for an overhead, back for a drop shot
+    // he winds up for it (the cut-in shows his live picture): the racket over the head for an overhead, back for a drop shot. A trick shot has a
+    // picture of its own with the ball in it, while on the court time stands still: he and the ball wait for each other there.
+    const trick = TRICKS[shot.id];
     const overhead = ['smash_x4', 'smash_x3', 'vibora', 'bandeja'].includes(baseId(shot));
-    this.setPose(player.id, overhead ? 'smashPrep' : 'fhPrep');
+    if (!trick) this.setPose(player.id, overhead ? 'smashPrep' : 'fhPrep');
     const objs: Phaser.GameObjects.GameObject[] = [];
     const dim = this.add.rectangle(0, 0, WIDTH, this.L.h, 0x050b1a, 0.55).setOrigin(0, 0).setDepth(9800).setAlpha(0);
     objs.push(dim);
@@ -3111,8 +3216,12 @@ export class MatchScene extends Phaser.Scene {
     }
     lines.setAlpha(0);
     // the player, big, in the pose he is in (his own picture updates live)
-    const fig = this.add.image(96, y0 + h - 6, v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803);
-    fig.setScale((h * 1.05) / Math.max(1, fig.height));
+    // (the film runs on the clock that ends the cut-in, so that a slow phone sees all of it too)
+    let timer: Phaser.Time.TimerEvent | null = null;
+    const film = trick ? this.trickFilm(player, shot, h, () => timer?.getElapsed() ?? 0) : null;
+    const figX = film ? 82 : 96;
+    const fig = this.add.image(96, y0 + h - 6, film?.key ?? v.sprite.texture.key).setOrigin(0.5, 1).setDepth(9803);
+    fig.setScale((h * (film ? 1 : 1.05)) / Math.max(1, fig.height));
     fig.x = -120;
     objs.push(fig);
     const who = this.add
@@ -3143,7 +3252,7 @@ export class MatchScene extends Phaser.Scene {
     this.tweens.add({ targets: band, x: 0, duration: 220, ease: 'Cubic.easeOut' });
     this.tweens.add({ targets: lines, alpha: 1, delay: 120, duration: 160 });
     this.tweens.add({ targets: lines, x: -60, delay: 120, duration: 900 });
-    this.tweens.add({ targets: fig, x: 96, delay: 90, duration: 260, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: fig, x: figX, delay: 90, duration: 260, ease: 'Back.easeOut' });
     this.tweens.add({ targets: [who, tag], alpha: 1, delay: 220, duration: 160 });
     this.tweens.add({ targets: name, alpha: 1, scale: 1, delay: 260, duration: 240, ease: 'Back.easeOut' });
     let over = false;
@@ -3159,12 +3268,71 @@ export class MatchScene extends Phaser.Scene {
           for (const o of objs) o.destroy();
           this.cutIn = false;
           this.closeUp = null;
+          film?.stop();
           done();
         },
       });
     };
     skip.on('pointerdown', finish);
-    this.time.delayedCall(1250, finish);
+    timer = this.time.delayedCall(trick ? 1420 : 1250, finish);
+  }
+
+  /** The whole trick shot as a little film for its cut-in, ball and all, on a texture of its own (`tall` screen units high). */
+  private trickFilm(player: PlayerDef, shot: ShotDef, tall: number, clock: () => number): { key: string; stop: () => void } {
+    const key = 'trick:film', S = HD_SCALE;
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const film = this.textures.createCanvas(key, Math.round(tall * 1.05 * S), Math.round(tall * S))!;
+    const g = film.getContext(), move = MOVES[shot.id];
+    let ms = 0;
+    const draw = (): void => {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, film.width, film.height);
+      paintFilm(g, film.width, film.height, player.appearance, move, Math.min(move.to, -640 + ms * 0.85));
+      film.refresh();
+    };
+    draw();
+    const tick = this.time.addEvent({ delay: 16, loop: true, callback: () => { ms = clock(); draw(); } });
+    return { key, stop: () => { tick.remove(); this.textures.remove(key); } };
+  }
+
+  /**
+   * Starts the wind-up of a trick shot: the contact is `RING_MS` from now. Gives the ball's way to the exact point where the racket will be, by
+   * the ms since now.
+   */
+  private windTrick(id: string, shot: ShotDef): (ms: number) => { x: number; z: number; h: number } {
+    const trick = TRICKS[shot.id];
+    const v = this.views[id];
+    const now = this.time.now;
+    v.busyUntil = now + 6000;
+    v.rig.play(now, trickSteps(trick, -trick.before, 0, RING_MS / trick.before));
+    this.tricking[id] = { trick, contact: now + RING_MS, pace: RING_MS / trick.before, struck: false };
+    const from = { ...this.ballFloor, h: this.ballH };
+    const start = { ...this.pos[id] };
+    // The Gran Willy goes after the ball: it rises off its bounce past him and he steps astride of the place where it comes down.
+    const back = v.side === 0 ? 1 : -1;
+    const meet = { ...start };
+    if (trick.lob) {
+      meet.x = Math.max(-4.2, Math.min(4.2, start.x + Math.max(-1.3, Math.min(1.3, from.x - start.x))));
+      meet.z = v.side === 0 ? Math.min(19, start.z + 0.55) : Math.max(1, start.z - 0.55);
+    }
+    // the middle of his racket at the contact, as a point over the court
+    const z = meet.z - back * trick.behind;
+    const at = project(meet.x, meet.z);
+    const k = (at.scale * PLAYER_HEIGHT_M) / (FIG.feet - FIG.top);
+    const face = racketOf(trickSpec(trick, 0), netYaw(v.side) - trickTurn(trick, 0), TEAMS.flat().find((p) => p.id === id)?.appearance.gender === 'female').face;
+    const zero = project(0, z);
+    const to = { x: (at.x + (face[0] - FIG.cx) * k - zero.x) / zero.scale, z, h: Math.max(0.12, (zero.y - at.y + (FIG.feet + 2 - face[1]) * k) / zero.scale) };
+    return (ms) => {
+      const u = Math.max(0, Math.min(1.2, ms / RING_MS)), e = Math.min(1, u);
+      if (trick.lob && u < 1.2) {
+        const s = inOut(Math.min(1, u / 0.86));
+        this.pos[id] = { x: lerp(start.x, meet.x, s), z: lerp(start.z, meet.z, s) };
+        this.placeView(id);
+      }
+      this.ballK = lerp(1, TRICK_BALL, Math.min(1, u * 1.4));
+      const h = lerp(from.h, to.h, e) + 4 * (trick.lob ?? trick.drop) * e * (1 - e) - (trick.lob ? 0 : (u - e) * 3);
+      return { x: lerp(from.x, to.x, u), z: lerp(from.z, to.z, u), h: Math.max(0.12, h) };
+    };
   }
 
   /**
@@ -3172,13 +3340,13 @@ export class MatchScene extends Phaser.Scene {
    * serve) and a ring closes on it; the player touches anywhere as it closes. The quality (0 to 1) goes to the engine: a clean hit is
    * safer and stronger, a mistimed one riskier and weaker. A grade flashes over the ball.
    */
-  private timingRing(kind: 'serve' | 'high' | 'out', hitter: PlayerDef, done: (q: number) => void, pathAt?: (ms: number) => { x: number; z: number; h: number }): void {
+  private timingRing(kind: 'serve' | 'high' | 'out' | 'trick', hitter: PlayerDef, done: (q: number) => void, pathAt?: (ms: number) => { x: number; z: number; h: number }): void {
     // the first ring of the player's life comes with its lesson (the scene waits, then the ring starts)
     if (showTip(this, 'ring', () => this.timingRing(kind, hitter, done, pathAt))) return;
     const at = { ...this.ballFloor };
     const hitH = this.ballH;
     const window = ringWindow(hitter);
-    const due = kind === 'serve' ? SERVE_DUE_MS : 900;
+    const due = kind === 'serve' ? SERVE_DUE_MS : RING_MS;
     const drop = DROP_MS;
     const ballAt = (ms: number): number => {
       if (kind !== 'serve') {
@@ -3218,8 +3386,11 @@ export class MatchScene extends Phaser.Scene {
       const q = ringQuality(offMs, window);
       const ms1 = Math.min(this.time.now - t0, due + window);
       const q1 = pathAt ? pathAt(ms1) : { x: at.x, z: at.z, h: ballAt(ms1) };
-      this.ballH = Math.max(0.3, q1.h);
-      this.setBall(q1.x, q1.z, this.ballH, false);
+      const strike = (): void => {
+        this.ballH = Math.max(kind === 'trick' ? 0.12 : 0.3, q1.h);
+        this.setBall(q1.x, q1.z, this.ballH, false);
+        done(q);
+      };
       this.perfect = q >= 0.95;
       const grade = q >= 0.95 ? 'PERFECT!' : q >= 0.6 ? 'GOOD' : q > 0 ? 'LATE' : 'MISTIMED';
       const t = this.add
@@ -3230,7 +3401,18 @@ export class MatchScene extends Phaser.Scene {
       if (q >= 0.95) buzz('medium');
       this.tweens.add({ targets: t, scale: { from: 1.35, to: 1 }, duration: 160, ease: 'Back.easeOut' });
       this.tweens.add({ targets: t, alpha: 0, delay: 450, duration: 450, onComplete: () => t.destroy() });
-      done(q);
+      const early = due - (this.time.now - t0);
+      if (kind !== 'trick' || early <= 0 || !pathAt) {
+        strike();
+        return;
+      }
+      // touched before the ball is there: the grade at once, but the movement and the ball go on to where they meet
+      const end = pathAt(due);
+      this.tweens.addCounter({
+        from: due - early, to: due, duration: early,
+        onUpdate: (c) => { const p = pathAt(c.getValue() ?? due); this.setBall(p.x, p.z, p.h, false); },
+        onComplete: () => { Object.assign(q1, end); strike(); },
+      });
     };
     const tick = this.time.addEvent({
       delay: 16,
@@ -3243,7 +3425,7 @@ export class MatchScene extends Phaser.Scene {
         const u = Math.min(1, ms / due);
         const green = Math.abs(ms - due) <= window * 0.4;
         ring.clear().lineStyle(green ? 4 : 3, green ? 0x4ade80 : 0xffffff, 0.95).strokeCircle(p.x, p.y, Math.max(7, 64 * (1 - u) + 8));
-        if (ms > due + window + 150) finish(null);
+        if (ms > due + window + (kind === 'trick' ? 0 : 150)) finish(null);
       },
     });
     // judged at the moment the finger landed, not when the busy phone got round to the event (see touchTime.ts)
@@ -3262,7 +3444,7 @@ export class MatchScene extends Phaser.Scene {
           ? Math.sign(landingX(step.direction, step.defenderIdx) || 1) * step.shot.edgeX
           : landingX(step.direction, step.defenderIdx);
     const flight = buildFlight({
-      from: { ...this.pos[attacker.id] },
+      from: TRICKS[step.shot.id] ? { ...this.ballFloor } : { ...this.pos[attacker.id] },
       startH,
       hitterSide: step.side,
       shot: step.shot,
@@ -3307,7 +3489,7 @@ export class MatchScene extends Phaser.Scene {
     const duration = flightDuration(flight);
     // How long the sound of this contact takes to come out of the device: the stroke and the flash wait for it
     // (a serve whose sound was started during the drop needs no wait; your own serve is struck when you touch, so it does)
-    const lead = from === 0 && !(step.kind === 'serve' && this.serveHeard) ? Math.max(0, Math.min(MAX_STRIKE_WAIT, audioLeadMs() - this.hitHeardMs)) : 0;
+    const lead = from === 0 && !TRICKS[step.shot.id] && !(step.kind === 'serve' && this.serveHeard) ? Math.max(0, Math.min(MAX_STRIKE_WAIT, audioLeadMs() - this.hitHeardMs)) : 0;
     // The ball leaves the racket spinning: topspin / backspin about the horizontal axis, side spin about the vertical one.
     {
       const k = Math.min(flight.path.length - 1, 12);
@@ -3443,6 +3625,13 @@ export class MatchScene extends Phaser.Scene {
         endPose[defender.id] = poseOf(stance, 'Hit');
         this.planLunge(defender.id, spot, duration * (1 - from), 1);
       }
+      if (step.shot.feint !== undefined && out === 'winner') {
+        // nobody could read it: he sets off the other way and only then sees where the ball is
+        const wrong = Math.sign(d.x - flight.hit.x) || (d.x > 0 ? -1 : 1);
+        targets[defender.id] = { x: clampX(d.x + wrong * 1.1), z: clampZ(d.z) };
+        delete endPose[defender.id];
+        delete this.lunge[defender.id];
+      }
       movePartner();
       shiftHitters();
     } else {
@@ -3461,13 +3650,14 @@ export class MatchScene extends Phaser.Scene {
     if (plan && offer.reach) targets[runner.id] = offer.reach;
     const hangU = exit && flight.duration > 0 && from < 1 ? Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) : 1;
     const remain = duration * (hangU - from);
+    this.overBack = flight.events.some((e) => e.kind === 'out' && e.z < 0.05);
     const wallMs = duration * hangU;
     const arc = plan && exit
       ? runOutArc({ path: flight.path, flightMs: duration, from: Math.max(0, ...flight.events.filter((e) => e.kind !== 'out' && e.t < exit.t).map((e) => e.t)), contact: { ...plan.contact, h: plan.h }, hitMs: wallMs + plan.hitMs, maxX: RUN_OUT_MAX_X })
       : null;
     this.movePlayers(targets, remain, undefined, endPose, endFacing);
     // Hit-stop: the ball stays on the racket for a moment at contact (not on a serve), so the contact reads.
-    const hold = from !== 0 ? 0 : step.kind === 'serve' ? lead : Math.max(HIT_STOP + 60, lead + 70);
+    const hold = from !== 0 || TRICKS[step.shot.id] ? 0 : step.kind === 'serve' ? lead : Math.max(HIT_STOP + 60, lead + 70);
     for (const e of flight.events) {
       const at = flight.duration > 0 ? e.t / flight.duration : 0;
       if (at < from || at > hangU + 1e-6) continue;
@@ -3545,11 +3735,23 @@ export class MatchScene extends Phaser.Scene {
       to: 1,
       duration: ms,
       onUpdate: (tween: Phaser.Tweens.Tween) => {
-        const p = ballPoint(asFlight.path, tween.getValue() ?? 0);
+        const u = tween.getValue() ?? 0;
+        const p = ballPoint(asFlight.path, u);
         this.setBall(p.x, p.z, p.h);
+        // somebody in the crowd has it
+        if (coast.caught && u > 0.8) {
+          this.ball.setAlpha((1 - u) / 0.2);
+          this.ballGlow.setAlpha((0.8 * (1 - u)) / 0.2);
+        }
       },
       onComplete: () => {
         this.coastRunning = false;
+        if (!coast.caught) return;
+        this.trail = [];
+        this.drawTrail();
+        this.ball.setVisible(false).setAlpha(1);
+        this.ballGlow.setVisible(false).setAlpha(0.8);
+        this.ballShadow.setVisible(false);
       },
     });
     const last = coast.path[coast.path.length - 1];

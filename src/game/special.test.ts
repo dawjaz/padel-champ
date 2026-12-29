@@ -6,6 +6,8 @@ import { cpuSpecial, playableShots, SPECIAL_ANSWER_COST, SPECIAL_MIN_RATING, wit
 import { practicePoint, situation, type SituationId } from './practice';
 import { seededRng } from './rng';
 import type { PlayerDef } from './types';
+import { MOVES } from '../art/specialMoves';
+import { TRICKS, trickPose, trickTurn } from '../art/trickShots';
 
 const you = playersData.you as unknown as PlayerDef[];
 const cpu = playersData.cpu as unknown as PlayerDef[];
@@ -15,8 +17,9 @@ const at = (teams: Teams, sit: SituationId, guts?: Record<string, number>): Poin
 const shot = (id: string) => SHOTS.find((s) => s.id === id)!;
 
 describe('special shots', () => {
-  it('there are four, each a version of an ordinary shot, unlocked by level, never offered as rally shots', () => {
-    expect(SPECIALS.map((s) => s.id)).toEqual(['sp_skyrocket', 'sp_venom', 'sp_cornerlock', 'sp_freeze']);
+  it('there are six, each a version of an ordinary shot, unlocked by level, never offered as rally shots', () => {
+    expect(SPECIALS.map((s) => s.id)).toEqual(['sp_skyrocket', 'sp_venom', 'sp_cornerlock', 'sp_freeze', 'sp_granwilly', 'sp_scorpion']);
+    expect(SPECIALS.map((s) => s.unlockLevel)).toEqual([3, 6, 10, 14, 18, 22]);
     for (const s of SPECIALS) {
       expect(SHOTS.find((b) => b.id === s.base), s.id).toBeDefined();
       expect(s.unlockLevel).toBeGreaterThan(0);
@@ -47,7 +50,7 @@ describe('special shots', () => {
       for (let i = 0; i < 2000; i++) if (stepHit(teams, at(teams, sit), shot(id), 'cross', rng).step.outcome === 'winner') w++;
       return w / 2000;
     };
-    for (const [sp, sit] of [['sp_skyrocket', 'mid_lob'], ['sp_venom', 'mid_lob'], ['sp_cornerlock', 'mid_lob'], ['sp_freeze', 'net']] as const) {
+    for (const [sp, sit] of [['sp_skyrocket', 'mid_lob'], ['sp_venom', 'mid_lob'], ['sp_cornerlock', 'mid_lob'], ['sp_freeze', 'net'], ['sp_granwilly', 'side_wall'], ['sp_scorpion', 'net']] as const) {
       const best = Math.max(...playableShots(shotsOfKind('rally'), at(teams, sit)).map((o) => rate(o.id, sit)));
       expect(rate(sp, sit), sp).toBeGreaterThan(best + 0.3);
       expect(shot(sp).cost).toBeGreaterThanOrEqual(shot(shot(sp).base!).cost * 2.5);
@@ -106,6 +109,32 @@ describe('special shots', () => {
     expect(withSpecial({ ...base, specials: ['sp_freeze'] }).specials).toEqual(['sp_freeze']);
   });
 
+  it('the Scorpion is the hardest one to get back; the Gran Willy does not mind the pressure of the ball', () => {
+    const wall: PlayerDef = { ...cpu[0], stats: { ...cpu[0].stats, defense: 9, speed: 9 } };
+    const teams: Teams = [[you[0], you[1]], [wall, { ...wall, id: 'wall2' }]];
+    const rng = seededRng(11);
+    const rate = (id: string, sit: SituationId, pressure: number, what: 'answered' | 'winner'): number => {
+      let n = 0;
+      for (let i = 0; i < 3000; i++) {
+        const st = at(teams, sit);
+        const r = stepHit(teams, { ...st, ball: { ...st.ball, pressure } }, shot(id), 'middle', rng).step;
+        if (what === 'answered' ? r.answered : r.outcome === 'winner') n++;
+      }
+      return n / 3000;
+    };
+    expect(rate('sp_scorpion', 'net', 0, 'answered')).toBeLessThan(0.1);
+    expect(rate('sp_freeze', 'net', 0, 'answered')).toBeGreaterThan(rate('sp_scorpion', 'net', 0, 'answered') * 2);
+    // (only its attack: the forced errors of a hard ball stay)
+    expect(shot('sp_granwilly').ignorePressure).toBe(true);
+  });
+
+  it('the strongest CPU players have a trick shot as a second special', () => {
+    const flat = (v: number) => Object.fromEntries(Object.keys(cpu[0].stats).map((k) => [k, v])) as PlayerDef['stats'];
+    expect(withSpecial({ ...cpu[0], stats: { ...flat(8), technique: 9 } }).specials).toEqual(['sp_cornerlock', 'sp_scorpion']);
+    expect(withSpecial({ ...cpu[0], stats: { ...flat(8), power: 9 } }).specials).toEqual(['sp_skyrocket', 'sp_granwilly']);
+    expect(withSpecial({ ...cpu[0], stats: { ...flat(6), power: 7 } }).specials).toEqual(['sp_skyrocket']);
+  });
+
   it('Corner Lock always goes into a back corner: the left one at the left-hand player, the right one at the right-hand player', () => {
     const teams: Teams = [[you[0], you[1]], [cpu[0], cpu[1]]];
     const rng = seededRng(9);
@@ -120,5 +149,19 @@ describe('special shots', () => {
       }
     }
   });
-});
 
+  it('every special has its picture; a trick shot starts and ends facing the net and meets the ball with the back to it', () => {
+    expect(Object.keys(MOVES).sort()).toEqual(SPECIALS.map((x) => x.id).sort());
+    for (const [id, t] of Object.entries(TRICKS)) {
+      expect(Math.cos(trickTurn(t, -t.before)), id).toBeCloseTo(1);
+      expect(Math.cos(trickTurn(t, t.after)), id).toBeCloseTo(1);
+      expect(Math.cos(trickTurn(t, 0)), id).toBeLessThan(-0.85);
+    }
+    // the Scorpion meets it over his shoulder on one leg, the Gran Willy low between legs set wide
+    const s = trickPose(TRICKS.sp_scorpion, 0), w = trickPose(TRICKS.sp_granwilly, 0);
+    expect(s.rh[1]).toBeGreaterThan(1.4);
+    expect(s.ry).toBeGreaterThan(0.4);
+    expect(w.rh[1]).toBeLessThan(0.6);
+    expect(w.fl[0] - w.fr[0]).toBeGreaterThan(1);
+  });
+});

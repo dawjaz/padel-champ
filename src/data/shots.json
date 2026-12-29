@@ -904,7 +904,7 @@
     "kind": "special",
     "stat": "power",
     "power": 1.6,
-    "cost": 6,
+    "cost": 5,
     "risk": 0.09,
     "out": "mid",
     "fit": {
@@ -958,7 +958,7 @@
     "kind": "special",
     "stat": "spin",
     "power": 1.65,
-    "cost": 6,
+    "cost": 5,
     "risk": 0.08,
     "out": "mid",
     "fit": {
@@ -1011,7 +1011,7 @@
     "kind": "special",
     "stat": "technique",
     "power": 1.55,
-    "cost": 5,
+    "cost": 4,
     "risk": 0.05,
     "out": "mid",
     "fit": {
@@ -1067,7 +1067,7 @@
     "kind": "special",
     "stat": "technique",
     "power": 1.5,
-    "cost": 5,
+    "cost": 4,
     "risk": 0.08,
     "out": "low",
     "fit": {
@@ -1113,7 +1113,113 @@
       "mesh": 0.1
     },
     "base": "dejada",
-    "unlockLevel": 15,
+    "unlockLevel": 14,
     "timed": false
+  },
+  {
+    "id": "sp_granwilly",
+    "name": "Gran Willy",
+    "kind": "special",
+    "stat": "speed",
+    "power": 1.7,
+    "cost": 5,
+    "risk": 0.08,
+    "out": "low",
+    "fit": {
+      "high": 0.5,
+      "mid": 1.0,
+      "low": 1.1
+    },
+    "advance": "stay",
+    "landDepth": 7.2,
+    "wall": "none",
+    "ignorePressure": true,
+    "desc": "Special. Between the legs, back to the net, however hard the ball came. After the bounce, low or mid ball.",
+    "flight": {
+      "speed": 25,
+      "apex": 0,
+      "spin": 0.4,
+      "wallKick": 1.0,
+      "side": 0.0,
+      "winDeaden": 0.9
+    },
+    "requires": {
+      "formations": [
+        "mid",
+        "back"
+      ],
+      "heights": [
+        "low",
+        "mid"
+      ],
+      "air": false,
+      "hint": "between the legs: after the bounce, from the back or mid-court, low or mid ball"
+    },
+    "noReboundBack": true,
+    "glassChance": 0.3,
+    "blockAtNet": true,
+    "answerMul": 0.8,
+    "winnerMargin": 7,
+    "errorKinds": {
+      "net": 0.7,
+      "glass": 0.2,
+      "mesh": 0.1
+    },
+    "base": "bounce_shot",
+    "unlockLevel": 18,
+    "timed": true
+  },
+  {
+    "id": "sp_scorpion",
+    "downward": true,
+    "name": "Scorpion",
+    "kind": "special",
+    "stat": "technique",
+    "power": 1.6,
+    "cost": 6,
+    "risk": 0.09,
+    "out": "low",
+    "fit": {
+      "high": 1.15,
+      "mid": 1.1,
+      "low": 0.5
+    },
+    "advance": "net",
+    "landDepth": 5.6,
+    "wall": "none",
+    "feint": 0.8,
+    "desc": "Special. Racket behind the head, back to the net: nobody reads it. Left, middle or right. At the net.",
+    "flight": {
+      "speed": 21,
+      "apex": 0,
+      "spin": 0.2,
+      "wallKick": 1.0,
+      "side": 0.0,
+      "winDeaden": 0.9
+    },
+    "requires": {
+      "formations": [
+        "net"
+      ],
+      "heights": [
+        "high",
+        "mid"
+      ],
+      "glass": false,
+      "air": true,
+      "hint": "at the net, out of the air, high or mid ball"
+    },
+    "noReboundBack": true,
+    "glassChance": 0.1,
+    "answerMul": 0.2,
+    "winnerMargin": 6,
+    "errorKinds": {
+      "net": 0.75,
+      "glass": 0.15,
+      "mesh": 0.1
+    },
+    "base": "volley",
+    "unlockLevel": 22,
+    "timed": true
   }
 ]

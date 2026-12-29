@@ -308,11 +308,19 @@ export function cpuSpecial(p: PlayerDef): string | undefined {
   const best = keys.reduce((a, k) => (p.stats[k] > p.stats[a] ? k : a), keys[0]);
   return SPECIAL_BY_STAT[best];
 }
-/** A CPU player with his special (a player who has one keeps it). */
+/** From this average on a CPU player has a second special, one of the trick shots: who plays with touch the Scorpion, who plays with power or spin the Gran Willy. */
+export const SECOND_SPECIAL_RATING = 7.5;
+export function cpuTrick(p: PlayerDef): string | undefined {
+  if (STAT_KEYS.reduce((a, k) => a + p.stats[k], 0) / STAT_KEYS.length < SECOND_SPECIAL_RATING) return undefined;
+  const first = cpuSpecial(p);
+  return first === 'sp_cornerlock' || first === 'sp_freeze' ? 'sp_scorpion' : 'sp_granwilly';
+}
+/** A CPU player with his special shots (a player who has some keeps them). */
 export const withSpecial = (p: PlayerDef): PlayerDef => {
   if (p.specials?.length) return p;
   const sp = cpuSpecial(p);
-  return sp ? { ...p, specials: [sp] } : p;
+  const trick = cpuTrick(p);
+  return sp ? { ...p, specials: trick ? [sp, trick] : [sp] } : p;
 };
 
 /**
@@ -716,7 +724,7 @@ export function stepHit(
     reach:
       landX === undefined
         ? 1
-        : reachAgainst([fatigued(teams[defSide][0], state.guts[teams[defSide][0].id]), fatigued(teams[defSide][1], state.guts[teams[defSide][1].id])], defSide, state.formation[defSide], shot, landX, fixDepth ?? prefer?.depth ?? shot.landDepth, options?.positions),
+        : (shot.feint ?? 1) * reachAgainst([fatigued(teams[defSide][0], state.guts[teams[defSide][0].id]), fatigued(teams[defSide][1], state.guts[teams[defSide][1].id])], defSide, state.formation[defSide], shot, landX, fixDepth ?? prefer?.depth ?? shot.landDepth, options?.positions),
     rng,
   });
   const force = options?.force;

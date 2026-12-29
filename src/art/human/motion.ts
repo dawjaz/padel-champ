@@ -27,6 +27,13 @@ export class Motion {
   private h = { x: EASE.h, v: 0 };
   /** Where something interesting is, in his own terms (-1..1 to his picture's right, down): the ball, a finger. */
   watch: [number, number] | null = null;
+  /** How fast he travels over the floor (m/s, to his left and forwards): his feet stay where they stand while the body goes on, and step after it. */
+  go: { x: number; z: number } = { x: 0, z: 0 };
+  /** Running: the feet are the pose's own (a run has its flight and its steps in it). */
+  runs = false;
+  /** While he runs: how far the feet (left, right) point their toes down, and how high the whole man is off the floor. */
+  toes: [number, number] = [0, 0];
+  air = 0;
   constructor(private female = false) { this.update(0); }
 
   /** Seconds into the clip, or -1. */
@@ -43,7 +50,7 @@ export class Motion {
     const sway = smooth((sin(t * 0.55) + 0.5)) * 2 - 1;
     const idle: Pose = { ...b0, h: b0.h + br * 0.0022, cp: b0.cp - br * 0.014, px: b0.px + sway * 0.012, pr: b0.pr + sway * 0.022, cr: b0.cr - sway * 0.018, cy: b0.cy + sin(t * 0.4) * 0.035, rh: [b0.rh[0], b0.rh[1] + br * 0.004, b0.rh[2]], lh: [b0.lh[0] + sin(t * 0.8) * 0.004, b0.lh[1] + br * 0.004, b0.lh[2] + sin(t * 0.7) * 0.008], hr: b0.hr + sin(t * 0.47) * 0.022, hy: b0.hy + sin(t * 0.33) * 0.05 };
     let p = idle, mood: Mood = 'smile', look: string = 'you';
-    this.jump = 0;
+    this.jump = this.runs ? this.air : 0;
     if (this.clip) {
       const K = this.clip.keys, end = K[K.length - 1][0];
       if (this.at >= end) { this.clip = null; this.at = 0; this.from = p; }
@@ -75,6 +82,10 @@ export class Motion {
     const want = { L: { x: p.fl[0], z: p.fl[1], yaw: p.splay }, R: { x: p.fr[0], z: p.fr[1], yaw: -p.splay } };
     if (!this.feet) { const mk = (w: { x: number; z: number; yaw: number }): Foot => ({ x: w.x, z: w.z, yaw: w.yaw, y: 0, pitch: 0, fx: w.x, fz: w.z, fyaw: w.yaw, tx: w.x, tz: w.z, t: 1 }); this.feet = { L: mk(want.L), R: mk(want.R) }; }
     const F = this.feet;
+    if (this.runs) { for (const k of ['L', 'R'] as const) { const f = F[k], w = want[k], y = k === 'L' ? p.ly : p.ry; f.x = w.x; f.z = w.z; f.yaw = w.yaw; f.y = y; f.pitch = this.toes[k === 'L' ? 0 : 1]; f.t = 1; } return; }
+    if (this.go.x !== 0 || this.go.z !== 0) {
+      for (const k of ['L', 'R'] as const) { const f = F[k]; f.x -= this.go.x * dt; f.fx -= this.go.x * dt; f.z -= this.go.z * dt; f.fz -= this.go.z * dt; want[k].x += this.go.x * STEP * 0.6; want[k].z += this.go.z * STEP * 0.6; }
+    }
     for (const k of ['L', 'R'] as const) {
       const f = F[k], w = want[k], own = k === 'L' ? p.ly : p.ry;
       if (this.jump > 0.01) { const e = 1 - exp(-dt * 14); f.x += (w.x - f.x) * e; f.z += (w.z - f.z) * e; f.yaw += (w.yaw - f.yaw) * e; f.y = 0; f.pitch = min(0.42, this.jump * 5); f.t = 1; continue; }
