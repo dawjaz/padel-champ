@@ -4,7 +4,7 @@ import { ensureFlatTextures, SHADOW_KEY } from '../art/hdTextures';
 import { racketAt } from '../art/human/draw';
 import { CLIPS, EASE, SMASH_HIT, type Clip } from '../art/human/clips';
 import { READY, solve, type Key, type Pose } from '../art/human/skeleton';
-import { run3, STROKES3 } from '../art/human/strokes';
+import { jog, jogCycle, STROKES3 } from '../art/human/strokes';
 import { lookOf, racketOps } from '../art/toon/character';
 import { drawOps, rectPath, shadeHex } from '../art/toon/ops';
 import { heroLook } from '../career/profile';
@@ -72,6 +72,26 @@ class Standing {
 
 const at0 = (k: Key[], by: number): Key[] => k.map(([t, p]) => [t * by, p]);
 
+/** Legs that go with the ground: the phase moves with the metres he really covers. */
+class Runner {
+  private ph = 0.1;
+  effort = 0;
+  private jogs = jog(0.1, 0);
+  constructor(private actor: HeroActor) {}
+  get pose(): Pose { return this.jogs.pose; }
+  /** `way`: metres covered in this frame, `v`: metres a second. True when a foot has just come down. */
+  go(way: number, v: number): boolean {
+    this.effort = max(0, min(1, (v - 0.6) / 2.6));
+    const was = Math.floor(this.ph * 2);
+    this.ph += abs(way) / jogCycle(this.effort);
+    this.jogs = jog(this.ph, this.effort);
+    const m = this.actor.motion;
+    m.toes = this.jogs.pitch;
+    m.air = this.jogs.air;
+    return Math.floor(this.ph * 2) !== was;
+  }
+}
+
 // ------------------------------------------------------------------ 1. he plays against the glass you stand behind
 
 /** One stroke: when the racket meets the ball (seconds into the clip) and the clip itself. */
@@ -121,7 +141,19 @@ class WallShow implements Show {
     this.next = n;
     this.want = 0;
     const r = this.reach(DRIVES[n].pose);
-    this.want = max(-0.42, min(0.42, [-0.6, 0.58, -0.36, 0.66, -0.12][n] - r.x));
+    // where he meets the ball: always so far from the edge that the whole racket is in the picture, wherever the camera will have drifted by then
+    const A = this.s.arena, now = A.phase, half = 0.27;
+    let lo = -9, hi = 9;
+    for (const u of [0.05, 0.1, 0.16, 0.22]) {
+      A.phase = now + u;
+      const a = A.at(0, this.HOME - 0.35, r.z), m = (WIDTH / 2 - 8) / a.k, mid = (WIDTH / 2 - a.x) / a.k;
+      lo = max(lo, mid - m + half); hi = min(hi, mid + m - half);
+    }
+    A.phase = now;
+    // the swing goes on past the ball: its start and its end have to fit in as well
+    const xs = DRIVES[n].clip.keys.slice(1, 4).map(([, p]) => this.reach(p).x), left = lo - Math.min(...xs), right = hi - Math.max(...xs);
+    const like = [-0.62, 0.6, -0.4, 0.66, -0.12][n] - r.x;
+    this.want = left > right ? (left + right) / 2 : max(left, min(right, like));
     const from = this.fly.out ? this.fly.b : this.glassPoint();
     this.fly = { a: from, b: [this.want + r.x, this.HOME - 0.35, r.z], t: 0, len: 0.92, arc: n === 4 ? 0.5 : 0.24, out: false };
     this.struck = false;
@@ -222,7 +254,7 @@ class WallShow implements Show {
       }
     }
     h.update(dt);
-    const w = this.here(), o = this.s.arena.at(w[0], w[1], w[2]), size = o.k * 0.074;
+    const w = this.here(), o = this.s.arena.at(w[0], w[1], w[2]), size = o.k * (0.07 + 0.052 * smooth((o.d - 0.4) / 1.6)); // (true to life the ball is lost against his big drawn racket)
     // he looks at it, quietly
     const hd = this.s.arena.at(h.x, h.y, 1.66);
     m.watch = [max(-0.7, min(0.7, (o.x - hd.x) / 150)), max(-0.8, min(0.6, (o.y - hd.y) / 170))];
@@ -258,8 +290,8 @@ class EntranceShow implements Show {
   private hero: Standing;
   private state: 'run' | 'set' | 'live' | 'go' = 'run';
   private t = 0;
-  private stride = 0;
-  private v = 3.7;
+  private legs: Runner;
+  private v = 3.3;
   private act = 0;
   private nextAct = 2.6;
   private loud = 0.45;
@@ -268,9 +300,11 @@ class EntranceShow implements Show {
   constructor(private s: Stage) {
     this.hero = new Standing(s, lookNow(), 0.55, 11.6);
     const m = this.hero.actor.motion;
+    this.legs = new Runner(this.hero.actor);
+    this.legs.go(0, this.v);
     m.runs = true;
     m.base = () => {
-      if (this.state === 'run') return run3(this.stride);
+      if (this.state === 'run') return this.legs.pose;
       const u = sin(m.t * 8.4), low: Pose = { ...WAIT, h: WAIT.h + 0.03 + 0.02 * u, ly: max(0, u) * 0.03, ry: max(0, -u) * 0.03 };
       return twirl(m.t, low);
     };
@@ -310,12 +344,10 @@ class EntranceShow implements Show {
     this.t += s;
     if (this.state === 'run') {
       const left = h.y - this.HOME;
-      this.v = min(3.9, 0.9 + left * 1.9);
+      this.v = min(3.6, 0.8 + left * 1.7);
       h.y = max(this.HOME, h.y - this.v * s);
       h.x += (0 - h.x) * (1 - exp(-s * 1.1));
-      const was = this.stride;
-      this.stride += s * (0.9 + this.v * 0.17);
-      if (Math.floor(was * 2) !== Math.floor(this.stride * 2) && left < 6) impactSound('floor', 0.1);
+      if (this.legs.go(this.v * s, this.v) && left < 6) impactSound('floor', 0.1);
       if (left < 0.06) {
         this.state = 'set';
         this.t = 0;
@@ -367,6 +399,12 @@ class TunnelShow implements Show {
   private glow: Phaser.GameObjects.Image;
   private racket: Phaser.GameObjects.Image;
   private mate: Standing;
+  private legs: Runner;
+  /** The partner's own run: metres from the mouth into the court, and how fast. */
+  private mateRuns = false;
+  private mateAt = -0.55;
+  private mateV = 0;
+
   private t = 0;
   /** Metres to the mouth of the tunnel. */
   private left = 9.5;
@@ -385,9 +423,10 @@ class TunnelShow implements Show {
     this.mate = new Standing(s, mate, -0.62, 0, 12);
     this.mate.actor.yaw = this.mate.actor.turnTo = PI * 0.96;
     this.mate.actor.sprite.setTint(0x8d9cc0);
+    this.legs = new Runner(this.mate.actor);
     const m = this.mate.actor.motion;
     m.base = () => {
-      if (this.state === 'go') return run3(this.t * 1.7);
+      if (this.state === 'go' && this.mateRuns) return this.legs.pose;
       const u = sin(m.t * 7.6);
       return { ...EASE, h: EASE.h - 0.03 + 0.02 * u, ly: max(0, u) * 0.035, ry: max(0, -u) * 0.035, rh: [-0.29, 0.86, 0.13], lh: [0.27, 0.93 + 0.02 * u, 0.12] };
     };
@@ -425,13 +464,14 @@ class TunnelShow implements Show {
     this.s.hush();
     this.state = 'go';
     this.t = 0;
+    this.mateRuns = true;
     this.mate.actor.motion.runs = true;
     rhythm([[0, 'medium']]);
     hallMurmur(1, 1);
     // you walk through under the sign
     const { scene, logo } = this.s;
     scene.tweens.killTweensOf(logo);
-    scene.tweens.add({ targets: logo, scale: logo.scale * 1.9, y: logo.y - 260, duration: 1150, ease: 'Quad.easeIn' });
+    scene.tweens.add({ targets: logo, scale: logo.scale * 1.9, y: logo.y - 470, duration: 1250, ease: 'Quad.easeIn' });
   }
   /** Where a point of the tunnel is: `y` metres ahead of your eyes. */
   private at(x: number, y: number, z: number): { x: number; y: number } {
@@ -443,8 +483,8 @@ class TunnelShow implements Show {
     this.t += s;
     this.look += (this.lookTo + sin(this.t * 0.5) * 0.25 - this.look) * (1 - exp(-s * 3));
     const stop = 3.7;
-    const want = this.state === 'come' ? min(1.5, (this.left - stop) * 1.6) : this.state === 'go' ? 3.6 : 0;
-    this.v += (want - this.v) * (1 - exp(-s * (this.state === 'go' ? 3.4 : 5)));
+    const want = this.state === 'come' ? min(1.5, (this.left - stop) * 1.6) : this.state === 'go' ? min(3.2, max(0, (this.left + 0.12) * 3.4)) : 0;
+    this.v += (want - this.v) * (1 - exp(-s * (this.state === 'go' ? (this.left > 1.2 ? 3 : 9) : 5)));
     this.left -= this.v * s;
     if (this.state === 'come' && this.left < stop + 0.04) this.state = 'wait';
     const was = Math.floor(this.step);
@@ -462,12 +502,28 @@ class TunnelShow implements Show {
       this.gone = true;
       crowdSound('match');
       rhythm([[0, 'heavy'], [120, 'medium']]);
-      this.s.scene.time.delayedCall(620, () => this.s.leave(260));
+      this.s.scene.time.delayedCall(1500, () => this.s.leave(260));
     }
-    if (this.state === 'go') A.near = 0.13 * smooth(this.t / 2.4);
+    // the film is a picture of a far place: deep in the tunnel it is seen a little smaller
+    A.near = 1 / (1 + max(0, this.left - 2.9) / 22) - 1;
     this.tunnel();
     // the partner waits at the mouth and runs out first
-    const mateY = this.state === 'go' ? this.left - 0.55 + 3.4 * max(0, this.t - 0.1) - 0.02 : this.left - 0.55;
+    const a = this.mate.actor;
+    if (this.mateRuns) {
+      // off he goes: he gathers speed, runs to his place on the court, slows down, stops and turns round to you
+      const to = 4.6 - this.mateAt, top = min(3.7, 0.7 + to * 1.9);
+      this.mateV = min(top, this.mateV + 5.2 * s);
+      this.mateAt += this.mateV * s;
+      this.mate.x += (-0.95 - this.mate.x) * (1 - exp(-s * 0.9));
+      if (this.legs.go(this.mateV * s, this.mateV)) impactSound('floor', 0.12);
+      if (to < 0.08) {
+        this.mateRuns = false;
+        a.motion.runs = false;
+        a.turnTo = PI * 0.12;
+        a.motion.play({ ...CLIPS.salute, keys: [...CLIPS.salute.keys.slice(0, -1), [2.4, EASE]] });
+      }
+    }
+    const mateY = this.left + this.mateAt;
     this.mate.y = 0.5 + max(0.6, mateY);
     this.mate.actor.sprite.setTint(Phaser.Display.Color.GetColor(...([0, 1, 2].map((i) => Math.round([0x7d, 0x8a, 0xb0][i] + (255 - [0x7d, 0x8a, 0xb0][i]) * smooth(mateY - this.left))) as [number, number, number])));
     this.mate.update(dt);
