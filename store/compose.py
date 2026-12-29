@@ -1,5 +1,5 @@
 # Builds the store screenshots and the Google Play feature graphic from raw game captures.
-# Raw captures (720 x 1280, tall ones 720 x 1560) go in store/raw/; take them with: node store/capture.mjs; then: python3 store/compose.py
+# Raw captures (1080 x 1920, tall ones 1080 x 2340) go in store/raw/; take them with: node store/capture.mjs; then: python3 store/compose.py
 # Fonts: Anton and Baloo 2 TTFs (OFL), paths below; the brand images come from public/assets/brand/.
 import pathlib
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -15,16 +15,17 @@ NAVY2 = (15, 65, 82)
 GOLD = (255, 194, 31)
 ORANGE = (255, 90, 31)
 
-# (raw file, caption, sub-caption, footer mask colour or None)
+# (raw file, caption, sub-caption), in the order of the store: the game itself first (claude/portres-aso.md)
 SHOTS = [
-    ('start.png', 'TACTICAL PADEL', 'Shot by shot, point by point', True),
-    ('menu.png', 'CALL EVERY SHOT', 'Bandeja, víbora, smashes and specials', False),
-    ('aim.png', 'FIND THE GAP', 'Tap the spot where the ball lands', False),
-    ('special.png', 'UNLEASH SPECIALS', 'Sky Rocket, Venom, Corner Lock, Freeze', False),
-    ('ring.png', 'TIME IT RIGHT', 'A clean hit is safer and stronger', False),
-    ('winner.png', 'WIN THE BIG POINTS', 'The crowd rises with you', False),
-    ('hero.png', 'BUILD YOUR PLAYER', 'Level up, train and gear up', False),
-    ('title.png', 'YOUR PADEL CAREER', 'From the Club Cup to the Season Finals', False),
+    ('menu.png', 'CALL EVERY SHOT', 'Bandeja, víbora, smashes and specials'),
+    ('aim.png', 'FIND THE GAP', 'Tap the spot where the ball lands'),
+    ('special.png', 'UNLEASH SPECIALS', 'Scorpion, Gran Willy, Sky Rocket and more'),
+    ('ring.png', 'TIME IT RIGHT', 'A clean hit is safer and stronger'),
+    ('tiles.png', 'SIX SPECIAL SHOTS', 'Unlock them all as you level up'),
+    ('card.png', 'WIN YOUR TITLES', 'And share your champion card'),
+    # (Apple 2.3.2: a picture of something sold inside the game has to say so)
+    ('locker.png', 'MAKE IT YOURS', 'Looks only, never stats. Some sold separately'),
+    ('title.png', 'YOUR PADEL CAREER', 'From the Club Cup to the Season Finals'),
 ]
 
 SIZES = {
@@ -35,15 +36,20 @@ SIZES = {
 
 
 def background(w: int, h: int) -> Image.Image:
-    bg = Image.new('RGB', (w, h), NAVY)
-    d = ImageDraw.Draw(bg)
-    for y in range(h):
-        t = y / h
-        d.line([(0, y), (w, y)], fill=tuple(int(NAVY[i] + (NAVY2[i] - NAVY[i]) * t) for i in range(3)))
-    # brand speed stripes across the caption area
+    """The arena of the start screen, far out of focus, under the navy of the menus (dark at the top, where the words are)."""
+    src = Image.open(BRAND / 'start_bg.jpg').convert('RGB')
+    s = max(w / src.width, h / src.height) * 1.08
+    src = src.resize((int(src.width * s), int(src.height * s)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(w / 60))
+    x, y = (src.width - w) // 2, (src.height - h) // 2
+    bg = src.crop((x, y, x + w, y + h))
+    veil = Image.new('L', (1, h))
+    for k in range(h):
+        veil.putpixel((0, k), int(225 - 95 * min(1, k / h * 1.4)))
+    bg.paste(Image.new('RGB', (w, h), NAVY), (0, 0), veil.resize((w, h)))
+    # brand speed stripes behind the phone
     stripes = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     sd = ImageDraw.Draw(stripes)
-    for k, (col, off, wd) in enumerate([(ORANGE + (150,), 0.22, 0.012), (GOLD + (120,), 0.245, 0.006)]):
+    for col, off, wd in ((ORANGE + (230,), 0.225, 0.014), (GOLD + (210,), 0.25, 0.006)):
         y0 = int(h * off)
         sd.polygon([(0, y0 + int(w * 0.18)), (w, y0 - int(w * 0.1)), (w, y0 - int(w * 0.1) + int(h * wd)), (0, y0 + int(w * 0.18) + int(h * wd))], fill=col)
     bg.paste(stripes, (0, 0), stripes)
@@ -76,18 +82,12 @@ def rounded(im: Image.Image, radius: int) -> Image.Image:
     return out
 
 
-def load_capture(name: str, mask_footer: bool, tall: bool = False) -> Image.Image:
+def load_capture(name: str, tall: bool = False) -> Image.Image:
     path = RAW / 'tall' / name
-    im = Image.open(path if tall and path.exists() else RAW / name).convert('RGB')
-    if mask_footer:
-        # the build label at the very bottom ("v0.161 (dev)") is covered with the colour next to it
-        d = ImageDraw.Draw(im)
-        col = im.getpixel((6, 1272))
-        d.rectangle([0, 1250, im.width, im.height], fill=col)
-    return im
+    return Image.open(path if tall and path.exists() else RAW / name).convert('RGB')
 
 
-def compose(name: str, title: str, sub: str, mask: bool, size: tuple[int, int]) -> Image.Image:
+def compose(name: str, title: str, sub: str, size: tuple[int, int]) -> Image.Image:
     w, h = size
     bg = background(w, h)
     band = int(h * 0.2)
@@ -99,7 +99,7 @@ def compose(name: str, title: str, sub: str, mask: bool, size: tuple[int, int]) 
     si = italic_text(sub, sf, GOLD, 0.0)
     bg.paste(si, ((w - si.width) // 2, int(band * 0.2) + ti.height + int(h * 0.006)), si)
     # the game screen (the App Store sizes show the match as it looks on a tall phone)
-    cap = load_capture(name, mask, tall=h / w > 2)
+    cap = load_capture(name, tall=h / w > 2)
     ratio = cap.width / cap.height
     top = band + int(h * 0.01)
     sh = h - top - int(h * 0.03)
@@ -136,9 +136,9 @@ def feature_graphic() -> Image.Image:
     logo = logo.crop(bbox)
     bg.paste(logo, (44, (h - logo.height) // 2 - 10), logo)
     # a slice of the match on the right, tilted like a phone
-    shot = load_capture('winner.png', False).crop((0, 0, 720, 1000))
+    shot = load_capture('card.png').crop((95, 0, 985, 1300))
     sw = 300
-    shot = shot.resize((sw, int(shot.height * sw / 720)), Image.LANCZOS)
+    shot = shot.resize((sw, int(shot.height * sw / shot.width)), Image.LANCZOS)
     card = Image.new('RGBA', (sw + 16, shot.height + 16), (0, 0, 0, 0))
     ImageDraw.Draw(card).rounded_rectangle([0, 0, card.width - 1, card.height - 1], radius=26, fill=(5, 8, 26), outline=GOLD, width=3)
     r = rounded(shot, 20)
@@ -152,8 +152,10 @@ if __name__ == '__main__':
     for key, size in SIZES.items():
         out = ROOT / 'screenshots' / key
         out.mkdir(parents=True, exist_ok=True)
-        for i, (name, title, sub, mask) in enumerate(SHOTS, 1):
-            compose(name, title, sub, mask, size).save(out / f'{i:02d}-{title.lower().replace(" ", "-")}.png', optimize=True)
+        for old in out.glob('*.png'):
+            old.unlink()
+        for i, (name, title, sub) in enumerate(SHOTS, 1):
+            compose(name, title, sub, size).save(out / f'{i:02d}-{title.lower().replace(" ", "-")}.png', optimize=True)
     g = ROOT / 'graphics'
     g.mkdir(exist_ok=True)
     feature_graphic().save(g / 'feature-graphic-1024x500.png', optimize=True)

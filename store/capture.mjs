@@ -14,24 +14,51 @@ const save = async (page, path) => {
   fs.writeFileSync(path, Buffer.from(url.split(',')[1], 'base64'));
   console.log(path.replace(RAW, ''));
 };
+const LEVEL = 24;
+/** The screens that need no match: staged, `look` runs in the page and leaves the picture on the canvas. */
+const STAGED = {
+  // the Scorpion in its cut-in, at the moment he meets the ball
+  special: async () => {
+    const { SHOTS } = await import('/src/game/catalog.ts');
+    window.__goto('MatchScene', { practice: 'court', career: null }); window.__step(1500);
+    const s = window.__game.scene.getScene('MatchScene');
+    s.court.sit = 'net'; s.practiceMenu(); window.__step(1600); s.clearMenu();
+    s.practice = null; s.refreshScore?.();
+    s.performHit(SHOTS.find((x) => x.id === 'sp_scorpion'), 'middle', undefined, { force: 'winner' });
+    window.__step(810);
+    s.say?.('Dani: Scorpion!'); window.__step(17);
+  },
+  tiles: async () => {
+    window.__goto('SpecialScene'); window.__step(200);
+    const s = window.__game.scene.getScene('SpecialScene');
+    s.choose(s.tiles.find((t) => t.sp.id === 'sp_scorpion'), s.tiles[1].y - s.tiles[0].y || s.tiles[2].y - s.tiles[0].y - 8);
+    s.ms = 40; window.__step(16);
+  },
+  locker: async () => { const v = await import('/src/save.ts'); v.updateSave((d) => ({ ...d, purchases: { ...d.purchases, looks: ['portres_outfit_solera'] } })); window.__goto('WardrobeScene', { from: 'TitleScene', show: { slot: 'outfit', id: 'solera' } }); window.__step(2600, 33); },
+  card: async () => {
+    const { showTitleCard } = await import('/src/scenes/TitleCardScene.ts');
+    window.__goto('CupsScene', { from: 'TitleScene' }); window.__step(300);
+    showTitleCard(window.__game.scene.getScene('CupsScene'), { division: 'major', city: 'Paris', season: 2 });
+    for (let i = 0; i < 40; i++) { window.__step(100, 33); await new Promise((r) => setTimeout(r, 40)); }
+  },
+  title: async () => { window.__goto('TitleScene'); window.__step(2600, 33); },
+};
+const only = process.argv.slice(2);
 for (const h of [640, 780]) {
   const dir = h === 640 ? RAW : RAW + 'tall/';
-  const want = new Set(['menu', 'aim', 'special', 'ring', 'winner']);
+  for (const [name, look] of Object.entries(STAGED)) {
+    if (only.length && !only.includes(name)) continue;
+    const { browser, page } = await open({ lang: 'en', h, sharp: 3 });
+    await midCareer(page, { level: LEVEL, enter: false });
+    await page.evaluate(look);
+    await save(page, `${dir}${name}.png`);
+    await browser.close();
+  }
+  const want = new Set(['menu', 'aim', 'ring'].filter((x) => !only.length || only.includes(x)));
   for (let seed = 5; seed < 40 && want.size; seed += 4) {
-    const { browser, page } = await open({ lang: 'en', h, seed });
-    await midCareer(page, { level: 14, enter: false });
-    if (seed === 5 && h === 640) {
-      await page.evaluate(async () => {
-        const s = await import('/src/save.ts'), p = await import('/src/career/profile.ts');
-        s.updateSave((d) => { let q = d.profile; const keys = ['power', 'spin', 'technique', 'accuracy', 'stamina', 'speed', 'defense']; for (let i = 0; i < 60 && p.freePoints(q) > 3; i++) q = p.spend(q, keys[(i * 3) % 7]) ?? q; return { ...d, profile: { ...q, coins: 2450 } }; });
-      });
-      for (const [key, file] of [['StartScene', 'start'], ['TitleScene', 'title'], ['CharacterScene', 'hero']]) {
-        await page.evaluate((k) => { window.__goto(k); window.__step(2600, 33); }, key);
-        await save(page, `${dir}${file}.png`);
-      }
-    }
+    const { browser, page } = await open({ lang: 'en', h, seed, sharp: 3 });
+    await midCareer(page, { level: LEVEL, enter: false });
     await drive(page, '', '');
-    let hold = '', won = 0;
     for (let i = 0; i < 9000 && want.size; i++) {
       const s = await page.evaluate(() => {
         window.__drive(16.67);
@@ -46,11 +73,7 @@ for (const h of [640, 780]) {
       let k = '';
       if (want.has('menu') && s.z >= 7 && s.w > 420 && s.ball) k = 'menu';
       else if (want.has('aim') && s.aim && s.w > 430 && s.w < 500 && s.ball) k = 'aim';
-      else if (want.has('special') && s.cut && hold.startsWith('cut') && hold.length > 26 && /DANI|LUCY/.test(s.texts)) k = 'special';
       else if (want.has('ring') && s.left > 240 && s.left < 300 && !s.z && s.bz > 11 && /RING/.test(s.texts)) k = 'ring';
-      else if (want.has('winner') && /WINNER!/.test(s.texts) && /POINT TO YOU|GAME TO YOU/.test(s.texts) && ++won > 38) k = 'winner'; // after the flash
-      if (!/WINNER!/.test(s.texts)) won = 0;
-      hold = s.cut ? (hold.startsWith('cut') ? hold + '.' : 'cut') : '';
       if (k) { want.delete(k); await save(page, `${dir}${k}.png`); }
     }
     await browser.close();
