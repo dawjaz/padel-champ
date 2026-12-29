@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { cheerSound, crowdOoh, crowdSound, hallMurmur, heartbeatSound, impactSound, powerSmashSound } from '../audio';
+import { crowdOoh, crowdSound, hallMurmur, heartbeatSound, impactSound, powerSmashSound } from '../audio';
 import { ensureFlatTextures, SHADOW_KEY } from '../art/hdTextures';
 import { racketAt } from '../art/human/draw';
 import { CLIPS, EASE, SMASH_HIT, type Clip } from '../art/human/clips';
@@ -16,7 +16,7 @@ import type { MenuFrame } from '../screen';
 import type { Appearance } from '../game/types';
 import { HeroActor } from './heroActor';
 
-export type Variant = 'wall' | 'entrance' | 'tunnel';
+export type Variant = 'wall' | 'tunnel';
 /** The two start screens the owner chose (29.12.2026); they take turns, one per launch. */
 const TURNS: readonly Variant[] = ['wall', 'tunnel'];
 const TURN_KEY = 'portres:start';
@@ -305,121 +305,7 @@ class WallShow implements Show {
   }
 }
 
-// ------------------------------------------------------------------ 2. his entrance
-
-const twirl = (t: number, base: Pose): Pose => {
-  // the grip rolls in the fingers: two turns, a stop
-  const u = (t % 5.2) / 0.75;
-  if (u > 1) return base;
-  const a = smooth(u) * PI * 4, n: Pose['n'] = [cos(a) * 0.93, -0.3, sin(a)];
-  return { ...base, n, on: base.on * (1 - smooth(u * 8) * (1 - smooth((u - 0.85) / 0.15))), lh: [0.17, 1.02, 0.34] };
-};
-class EntranceShow implements Show {
-  private hero: Standing;
-  private state: 'run' | 'set' | 'live' | 'go' = 'run';
-  private t = 0;
-  private legs: Runner;
-  private v = 3.3;
-  private act = 0;
-  private nextAct = 2.6;
-  private loud = 0.45;
-  private flashes = 0;
-  private readonly HOME = 3.55;
-  constructor(private s: Stage) {
-    this.hero = new Standing(s, lookNow(), 0.55, 11.6);
-    const m = this.hero.actor.motion;
-    this.legs = new Runner(this.hero.actor);
-    this.legs.go(0, this.v);
-    m.runs = true;
-    m.base = () => {
-      if (this.state === 'run') return this.legs.pose;
-      const u = sin(m.t * 8.4), low: Pose = { ...WAIT, h: WAIT.h + 0.03 + 0.02 * u, ly: max(0, u) * 0.03, ry: max(0, -u) * 0.03 };
-      return twirl(m.t, low);
-    };
-    m.go.x = 0;
-    cheerSound();
-    this.hero.update(16);
-    s.scene.input.on('pointermove', (p: Phaser.Input.Pointer) => { const f = this.s.scene.cameras.main.getWorldPoint(p.x, p.y); m.watch = [max(-0.6, min(0.6, (f.x - 180) / 200)), max(-0.5, min(0.5, (f.y - 320) / 300))]; });
-  }
-  tap(): void {
-    if (this.state === 'go') { this.s.leave(140); return; }
-    this.s.hush();
-    this.state = 'go';
-    this.t = 0;
-    const h = this.hero, m = h.actor.motion;
-    m.runs = false;
-    m.go.x = 0;
-    if (h.y > this.HOME + 0.4) h.y = min(h.y, 5.2);
-    // his own shout: the fist, straight to you
-    const own = CLIPS.fist;
-    h.actor.play({ ...own, keys: at0(own.keys, 0.85), moods: [[0, 'effort'], [0.85, 'grin']] });
-    crowdSound('showy');
-    rhythm([[0, 'heavy'], [90, 'medium'], [180, 'light']]);
-    this.loud = 1;
-    this.s.scene.time.delayedCall(820, () => this.s.leave(240));
-  }
-  /** Phones light up in the stands. */
-  private phones(n: number): void {
-    const { scene, arena } = this.s;
-    for (let i = 0; i < n; i++) {
-      const p = arena.at((Math.random() - 0.5) * 22, 26 + Math.random() * 10, 3.5 + Math.random() * 8);
-      const o = scene.add.image(p.x, p.y, 'start:spark').setDepth(1).setDisplaySize(26, 26).setAlpha(0).setBlendMode('ADD');
-      scene.tweens.add({ targets: o, alpha: 0.95, duration: 50, delay: Math.random() * 420, yoyo: true, hold: 30, onComplete: () => o.destroy() });
-    }
-  }
-  update(dt: number): void {
-    const s = dt / 1000, h = this.hero, m = h.actor.motion;
-    this.t += s;
-    if (this.state === 'run') {
-      const left = h.y - this.HOME;
-      this.v = min(3.6, 0.8 + left * 1.7);
-      h.y = max(this.HOME, h.y - this.v * s);
-      h.x += (0 - h.x) * (1 - exp(-s * 1.1));
-      if (this.legs.go(this.v * s, this.v) && left < 6) impactSound('floor', 0.1);
-      if (left < 0.06) {
-        this.state = 'set';
-        this.t = 0;
-        m.runs = false;
-        m.play({ keys: [[0, { ...WAIT, h: 0.8 }], [0.28, { ...WAIT, h: 0.76 }], [0.6, WAIT]], moods: [[0, 'focus']], hops: [[0.02, 0.2, 0.045]] });
-        this.phones(this.s.calm ? 0 : 6);
-      }
-    } else if (this.state === 'set') {
-      if (this.t > 0.6) {
-        // he lifts the stands with him
-        this.state = 'live';
-        this.t = 0;
-        m.play({ ...CLIPS.salute, keys: [...CLIPS.salute.keys.slice(0, -1), [2.3, WAIT]] });
-        cheerSound();
-        this.loud = 1;
-        this.phones(this.s.calm ? 0 : 26);
-        rhythm([[260, 'medium']]);
-      }
-    } else if (this.state === 'live') {
-      // never quite still: two small steps to a side, and back
-      const free = m.clipTime < 0, dx = (free ? (Math.floor(m.t / 1.3) % 2 ? 0.17 : -0.17) : h.x) - h.x, v = max(-0.55, min(0.55, dx * 5));
-      m.go.x += (v - m.go.x) * (1 - exp(-s * 12));
-      if (abs(m.go.x) < 0.01) m.go.x = 0;
-      h.x += m.go.x * s;
-      this.loud += (0.4 - this.loud) * (1 - exp(-s * 0.7));
-      if (this.t > this.nextAct) {
-        const acts: Clip[] = [CLIPS.maestro, CLIPS.archer, CLIPS.salute], c = acts[this.act++ % acts.length], end = c.keys[c.keys.length - 1][0];
-        m.play({ ...c, keys: [...c.keys.slice(0, -1), [end, WAIT]] });
-        this.t = -end + 1;
-        this.loud = 0.85;
-        cheerSound();
-      }
-    } else if (!this.s.calm) {
-      // the camera goes to him
-      this.s.arena.walk = 0.62 * smooth(this.t / 0.95);
-    }
-    this.flashes -= dt;
-    if (this.flashes < 0 && !this.s.calm) { this.flashes = 520 - this.loud * 330; this.phones(1 + Math.round(this.loud * 2)); }
-    hallMurmur(this.loud, 0.5);
-    h.update(dt);
-  }
-}
-
-// ------------------------------------------------------------------ 3. your own walk out of the tunnel
+// ------------------------------------------------------------------ 2. your own walk out of the tunnel
 
 class TunnelShow implements Show {
   private g: Phaser.GameObjects.Graphics;
@@ -652,5 +538,5 @@ function pictures(scene: Phaser.Scene): void {
 
 export function makeShow(v: Variant, s: Stage): Show {
   pictures(s.scene);
-  return v === 'wall' ? new WallShow(s) : v === 'entrance' ? new EntranceShow(s) : new TunnelShow(s);
+  return v === 'wall' ? new WallShow(s) : new TunnelShow(s);
 }

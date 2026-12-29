@@ -12,7 +12,7 @@ const MINE = 'portres-test:my-save';
 /** Inside the app "PorTres Test" (or with ?phone in a browser): its own list, and the game on the whole screen. */
 const PHONE_APP = Capacitor.isNativePlatform() || /[?&]phone\b/.test(location.search);
 /** Every round has its own verdicts. */
-const STATE = PHONE_APP ? 'portres-test:1.1-phone4' : 'portres-test:1.1-r9';
+const STATE = PHONE_APP ? 'portres-test:1.1-phone4' : 'portres-test:1.1-r10';
 const FIRST = 'portres-test:1.1';
 const read = (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null): void => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* kept in memory only */ } };

@@ -481,7 +481,7 @@ const trick = (id: string, sit: string, theirs = false) => (o: Options): void =>
   type Point = { holder: number; formation: [string, string] };
   const s = game.scene.getScene('MatchScene') as unknown as {
     scene: Phaser.Scenes.ScenePlugin; practice: string; court: { sit: string | null }; point: Point; menu: unknown[];
-    clearMenu: () => void; practiceMenu: () => void; rallyTargets: (p: Point) => object; movePlayers: (t: object, ms: number) => void; performHit: (shot: unknown, way: string, prefer?: undefined, o?: object) => void;
+    views: Record<string, { side: number; player: { id: string } }>; ballToHand: (id: string) => void; clearMenu: () => void; practiceMenu: () => void; rallyTargets: (p: Point) => object; movePlayers: (t: object, ms: number) => void; performHit: (shot: unknown, way: string, prefer?: undefined, o?: object) => void;
   };
   const up = (): boolean => s.scene.isActive() && s.practice === 'court';
   setTimeout(() => {
@@ -498,7 +498,7 @@ const trick = (id: string, sit: string, theirs = false) => (o: Options): void =>
       s.clearMenu();
       s.point = { ...s.point, holder: 1, formation: [s.point.formation[1], s.point.formation[0]] };
       s.movePlayers(s.rallyTargets(s.point), 500);
-      setTimeout(() => { if (up()) s.performHit(SPECIALS.find((x) => x.id === id), ['parallel', 'middle', 'cross'][Math.floor(Math.random() * 3)], undefined, { force: 'winner' }); }, 900);
+      setTimeout(() => { if (!up()) return; const p = s.point as unknown as { hitterIdx: number }; const r = Object.values(s.views).filter((v) => v.side === 1)[p.hitterIdx]; if (r) s.ballToHand(r.player.id); s.performHit(SPECIALS.find((x) => x.id === id), ['parallel', 'middle', 'cross'][Math.floor(Math.random() * 3)], undefined, { force: 'winner' }); }, 900);
     }, 100);
   }, 900);
 };
@@ -507,20 +507,19 @@ export const START: Group[] = [
   {
     id: 'tricks', name: 'Skorpion i Gran Willy', note: 'Kort treningowy, od razu właściwa piłka. Po uderzeniu ta sama piłka wraca, więc możesz próbować wiele razy. W karierze odblokują się na levelach 18 i 22.',
     tests: [
-      { id: 's9-scorpion', name: 'Skorpion (6 G)', look: 'Wybierz SCORPION, potem LEFT, MIDDLE albo RIGHT, i dotknij, gdy pierścień zejdzie się na piłce. Bohater odwraca się tyłem do siatki, pochyla się, noga idzie do tyłu, a rakieta trafia piłkę za głową. Przy wygranej piłce rywal rusza w złą stronę.', run: trick('sp_scorpion', 'net') },
-      { id: 's9-willy', name: 'Gran Willy (5 G)', look: 'Wybierz GRAN WILLY i miejsce na korcie. Piłka odbija się pod nogami, bohater stoi tyłem do siatki w rozkroku i uderza między nogami. Rakieta i piłka się spotykają.', run: trick('sp_granwilly', 'side_wall') },
-      { id: 's9-their-s', name: 'Skorpion rywala', look: 'Zagra się sam po około 3 sekundach. Ruch wygląda dobrze także z drugiej strony kortu. Silni rywale (od dywizji Platinum) też mają te uderzenia.', run: trick('sp_scorpion', 'net', true) },
-      { id: 's9-their-w', name: 'Gran Willy rywala', look: 'Jak wyżej.', run: trick('sp_granwilly', 'side_wall', true) },
-      { id: 's9-match', name: 'Cały mecz na 24 levelu', look: 'Masz wszystkie sześć uderzeń. Oceń, czy Skorpion jest wart 6 G, czy nie wygrywa za łatwo i jak często rywal go odbiera. Po wygranym gemie obejrzyj go w powtórce.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
-      { id: 's9-screen', name: 'Lista uderzeń specjalnych', look: 'Sześć kart: levele 3, 6, 10, 14, 18 i 22, ceny 5, 5, 4, 4, 5 i 6 G. Teksty mieszczą się na kartach.', run: screen('SpecialScene', {}, { level: 19 }) },
+      { id: 's10-scorpion', name: 'Skorpion: cały ruch', look: 'Najpierw pasek z nazwą, na nim cały ruch z bliska. Potem pierścień i to samo na korcie: obrót na lewej nodze, rakieta schodzi do biodra, zatacza szeroki łuk bokiem i górą, spada za głowę, noga idzie do tyłu, a obrót kończy się twarzą do siatki.', run: trick('sp_scorpion', 'net') },
+      { id: 's10-willy', name: 'Gran Willy: szeroki rozkrok i jedno odbicie', look: 'Rakieta idzie w górę, bohater podskakuje, ląduje w szerokim rozkroku i uderza jak wahadłem między nogami. Piłka nie odbija się przed nim drugi raz.', run: trick('sp_granwilly', 'side_wall') },
+      { id: 's10-their-s', name: 'Skorpion rywala', look: 'Zagra się sam po kilku sekundach. Ten sam pełny ruch, widziany z drugiej strony.', run: trick('sp_scorpion', 'net', true) },
+      { id: 's10-their-w', name: 'Gran Willy rywala', look: 'Piłka jest mniejsza i przechodzi nisko między nogami, nie na wysokości bioder.', run: trick('sp_granwilly', 'side_wall', true) },
+      { id: 's10-match', name: 'Cały mecz na 24 levelu', look: 'Zostało z poprzedniej rundy. Masz wszystkie sześć uderzeń. Oceń, czy Skorpion jest wart 6 G i czy nie wygrywa za łatwo. Po wygranym gemie obejrzyj powtórkę.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
+      { id: 's10-screen', name: 'Uderzenia specjalne jako kafelki', look: 'Na każdym kafelku bohater w Twoim stroju, tor piłki, nazwa i koszt. Dotknij kafelka: uderzenie zagra się w kółko, a pod spodem jest opis. Zablokowane są szare, z levelem.', run: screen('SpecialScene', {}, { level: 19 }) },
     ],
   },
   {
     id: 'start4', name: 'Ekran startowy', note: 'W grze oba ekrany pokazują się na zmianę, przy każdym uruchomieniu inny.',
     tests: [
-      { id: 's9-turns', name: 'Dwa ekrany na zmianę', look: 'Uruchom kilka razy: raz gra przez szybę, raz tunel.', run: start(null) },
-      { id: 's9-tunnel', name: 'Tunel w Twojej ulubionej wersji', look: 'Strój Marea i rakieta Ola. Gdy gracz sam wybierze strój albo rakietę w szatni, zobaczy tu swoje.', run: start('tunnel') },
-      { id: 's9-entrance', name: 'Dla porównania: wejście gwiazdy', look: 'Nie wchodzi do gry, chyba że wolisz je zamiast gry przez szybę.', run: start('entrance') },
+      { id: 's10-turns', name: 'Dwa ekrany na zmianę', look: 'Bez zmian: raz gra przez szybę, raz tunel. Wejście gwiazdy usunięte.', run: start(null) },
+      { id: 's10-tunnel', name: 'Tunel w Twojej ulubionej wersji', look: 'Strój Marea i rakieta Ola. Gdy gracz sam wybierze strój albo rakietę w szatni, zobaczy tu swoje.', run: start('tunnel') },
     ],
   },
 ];

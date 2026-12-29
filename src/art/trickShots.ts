@@ -1,61 +1,111 @@
-// The two trick shots as poses of the skeleton. Both are played with the back to the net, so in body space (+z is where he faces) the net and the
-// ball's way are behind him. The Scorpion: standing on the left leg, the trunk bowed, the racket whipped over the shoulder and behind the head
-// while the right leg flies up behind (Agustin Tapia's). The Gran Willy: astride, the racket swung down and back between the legs.
+// The two trick shots as whole movements of the skeleton, from the first step of the turn to the ready position again. Times are ms from the contact.
+// Both are met with the back to the net. In body space +z is where he faces, so at the contact the net and the ball's way are behind him.
+//
+// The Scorpion: from facing the net he pivots on the left foot; the racket drops to the hip, sweeps out and up in one wide arc on his right side and
+// is whipped over the shoulder down behind the head, while the trunk bows and the right leg flies up behind. The turn goes on the same way
+// round until he faces the net again.
+// The Gran Willy: he turns his back, the racket goes up in front, a small hop throws the legs wide apart, and the racket falls like a pendulum
+// between them.
 import { pose3Of } from './human/spec';
-import { READY, type Pose } from './human/skeleton';
-import { HIT_STOP, easeIn, easeOut, inOut, lin, type Step } from './rig';
+import { along, READY, type Key, type Pose } from './human/skeleton';
+import { lin, type Step } from './rig';
 import { POSES, type PoseSpec } from './toon/character';
 
 const P = (o: Partial<Pose>): Pose => ({ ...READY, on: 0, open: 0.8, ...o });
-/** (The flat side of the pose only says that something has changed, so that the painter draws every frame of it.) */
+/** The pose for the painter of a match. (Its flat side only says that something has changed, so that every frame is drawn.) */
 const spec = (p: Pose): PoseSpec => {
-  const flat: PoseSpec = { ...POSES.ready, hand: [100 - p.rh[0] * 172, 304 - p.rh[1] * 172], racket: p.R[2] * 90, off: [100 - p.lh[0] * 172, 304 - p.lh[1] * 172], left: [100 - p.fl[0] * 172, 304], right: [100 - p.fr[0] * 172, 304 - p.ry * 172], pose3: undefined };
+  const flat: PoseSpec = { ...POSES.ready, hand: [100 - p.rh[0] * 172, 304 - p.rh[1] * 172], racket: p.R[2] * 90 + p.R[0] * 40, off: [100 - p.lh[0] * 172, 304 - p.lh[1] * 172], crouch: (0.893 - p.h) * 172, left: [100 - p.fl[0] * 172, 304 - p.ly * 172], right: [100 - p.fr[0] * 172, 304 - p.ry * 172], pose3: undefined };
   return { ...flat, pose3: pose3Of(flat, p) };
 };
 
-export const SCORPION3 = {
-  load: P({ h: 0.80, pz: 0.02, pp: 0.12, cp: 0.20, cy: -0.30, py: -0.12, cr: -0.05, rh: [-0.42, 1.38, 0.16], R: [-0.06, 0.96, 0.26], n: [0.25, -0.2, 0.95], ep: [-0.9, -0.25, 0.1], lh: [0.42, 1.12, 0.30], lp: [0.7, -0.6, -0.1], fl: [0.07, 0.06], fr: [-0.17, -0.20], ry: 0.05, tr: 0.75, splay: 0.22, hp: -0.42, hy: -0.12 }),
-  hit: P({ h: 0.842, pz: 0.05, pp: 0.50, pr: -0.06, cp: 0.70, cy: 0.10, py: 0.08, rh: [-0.13, 1.47, 0.06], R: [0.10, 0.62, -0.78], n: [0.05, -0.78, -0.62], ep: [-0.62, 0.70, 0.35], lh: [0.50, 1.02, 0.34], lp: [0.6, -0.4, -0.5], fl: [0.03, 0.10], fr: [-0.15, -0.60], ry: 0.56, tr: 1.45, splay: 0.12, hp: -0.42, hy: 0 }),
-  follow: P({ h: 0.838, pz: 0.05, pp: 0.40, cp: 0.52, cy: 0.16, py: 0.12, rh: [-0.16, 1.56, 0.14], R: [0.14, 0.93, -0.34], n: [0.05, -0.34, -0.94], ep: [-0.75, 0.55, 0.3], lh: [0.48, 1.06, 0.26], lp: [0.6, -0.4, -0.5], fl: [0.04, 0.10], fr: [-0.15, -0.52], ry: 0.34, tr: 1.25, splay: 0.16, hp: -0.30, hy: 0.2 }),
-  land: P({ h: 0.79, pp: 0.20, cp: 0.30, cy: 0.05, rh: [-0.36, 1.22, 0.26], R: [0.10, 0.93, 0.30], lh: [0.36, 1.04, 0.26], fl: [0.14, 0.10], fr: [-0.20, -0.12], ry: 0, tr: 0, splay: 0.3 }),
-};
-export const WILLY3 = {
-  load: P({ h: 0.78, pp: 0.24, cp: 0.42, cy: -0.10, rh: [-0.38, 1.00, 0.34], R: [-0.30, 0.88, 0.36], n: [0.1, -0.38, 0.92], ep: [-0.75, -0.55, -0.2], lh: [0.42, 1.02, 0.30], lp: [0.75, -0.5, -0.3], fl: [0.27, 0.10], fr: [-0.27, 0.00], splay: 0.34, hp: 0.16 }),
-  hit: P({ h: 0.735, pz: -0.05, pp: 0.52, cp: 0.98, cy: 0.06, rh: [-0.03, 0.60, 0.20], R: [0.03, -0.74, -0.67], n: [0.0, 0.67, -0.74], ep: [-0.6, 0.1, 0.6], lh: [0.46, 0.92, 0.34], lp: [0.7, -0.3, -0.5], fl: [0.36, 0.06], fr: [-0.36, 0.02], splay: 0.5, hp: 0.05 }),
-  follow: P({ h: 0.755, pz: -0.03, pp: 0.50, cp: 0.88, cy: 0.04, rh: [-0.02, 0.62, 0.10], R: [0.02, 0.06, -1], n: [0.0, 1, 0.06], ep: [-0.6, 0.2, 0.5], lh: [0.46, 0.98, 0.26], lp: [0.7, -0.3, -0.5], fl: [0.35, 0.06], fr: [-0.35, 0.02], splay: 0.46, hp: -0.25 }),
-  land: P({ h: 0.78, pp: 0.24, cp: 0.40, rh: [-0.30, 0.92, 0.32], R: [-0.10, 0.70, 0.70], lh: [0.36, 0.98, 0.28], fl: [0.24, 0.05], fr: [-0.24, 0.0], splay: 0.3 }),
-};
-
-/** He is not turned square to the camera but a little to the side: so the arm, the racket and the raised leg can all be seen. */
+/** At the contact he is not turned square to the camera but a little to the side: so the arm, the racket and the raised leg can all be seen. */
 export const TRICK_YAW = 0.45;
+const PI = Math.PI;
 
 export interface Trick {
-  /** How he waits for the ball. */
-  load: PoseSpec;
-  /** At the contact. */
-  hit: PoseSpec;
-  /** From the moment of contact. */
-  steps: () => Step[];
-  /** How long he is busy with it, and until when he keeps his back to the net (ms from the contact). */
-  busyMs: number;
-  backMs: number;
+  keys: Key[];
+  /** How far he is turned from facing the net (radians), at some moments; always the same way round. */
+  turns: ReadonlyArray<readonly [number, number]>;
+  /** The whole wind-up before the contact, and what is left after it (ms). */
+  before: number;
+  after: number;
   /** Where the ball is met: this far (m) from his feet towards the net (its height and side come from the racket). */
   behind: number;
-  /** How the ball comes to it before the contact: down from above, or up off its bounce and down again. */
-  comes: 'down' | 'bounce';
-  /** A hop at the contact: height (px), length (ms). */
-  hop?: [number, number];
+  /** It comes down from so much higher (m) ... */
+  drop: number;
+  /** ... or flies on past him in an arc this high (m), without another bounce. */
+  lob?: number;
 }
-const s = { load: spec(SCORPION3.load), hit: spec(SCORPION3.hit), follow: spec(SCORPION3.follow), land: spec(SCORPION3.land) };
-const w = { load: spec(WILLY3.load), hit: spec(WILLY3.hit), follow: spec(WILLY3.follow), land: spec(WILLY3.land) };
+
+/** Turned this far when he meets the ball: his back to the net, a little open to the camera. */
+const BACK = PI - TRICK_YAW;
 
 export const TRICKS: Record<string, Trick> = {
   sp_scorpion: {
-    load: s.load, hit: s.hit, busyMs: 960, backMs: 600, behind: 0.22, comes: 'down',
-    steps: () => [[60, s.hit, easeIn], [HIT_STOP + 150, s.hit, lin], [150, s.follow, easeOut], [210, s.land, inOut], [330, POSES.ready, inOut]],
+    before: 900, after: 900, behind: 0.22, drop: 1.5,
+    turns: [[-900, 0], [-760, 0.25], [-420, 1.35], [-200, 2.2], [-40, BACK], [170, BACK + 0.12], [420, PI + 0.9], [640, PI * 2 - 0.5], [780, PI * 2]],
+    keys: [
+      [-900, READY],
+      // the weight goes on the left foot, the hands part, the racket drops to the hip
+      [-660, P({ h: 0.775, pp: 0.20, cp: 0.32, cy: -0.42, py: -0.18, rh: [-0.42, 0.90, 0.22], R: [-0.42, -0.30, 0.86], n: [0.7, 0.4, 0.5], ep: [-0.7, -0.3, -0.6], lh: [0.26, 1.12, 0.38], fl: [0.16, 0.08], fr: [-0.22, -0.04], ry: 0.03, splay: 0.2, hp: -0.2, hy: 0.3 })],
+      // low and out: the bottom of the arc
+      [-460, P({ h: 0.785, pp: 0.16, cp: 0.24, cy: -0.55, py: -0.22, cr: -0.10, rh: [-0.58, 0.86, -0.06], R: [-0.80, -0.52, -0.28], n: [0.3, 0.1, 0.95], ep: [-0.6, -0.2, -0.75], lh: [0.42, 1.18, 0.34], fl: [0.09, 0.07], fr: [-0.20, -0.12], ry: 0.07, tr: 0.5, splay: 0.2, hp: -0.25, hy: 0.1 })],
+      // straight out to the side, on its way up
+      [-290, P({ h: 0.815, pp: 0.14, cp: 0.20, cy: -0.45, py: -0.16, cr: -0.12, rh: [-0.66, 1.26, -0.02], R: [-0.96, 0.24, -0.10], n: [0.1, 0.2, 0.97], ep: [-0.4, -0.75, -0.5], lh: [0.50, 1.20, 0.26], fl: [0.05, 0.08], fr: [-0.17, -0.22], ry: 0.12, tr: 0.8, splay: 0.16, hp: -0.38, hy: -0.1 })],
+      // the top of the arc: the arm long over the shoulder, the trunk begins to bow
+      [-130, P({ h: 0.845, pp: 0.24, cp: 0.34, cy: -0.18, py: -0.05, cr: -0.06, rh: [-0.44, 1.66, 0.12], R: [-0.34, 0.92, 0.18], n: [0.2, -0.12, 0.97], ep: [-0.9, 0.1, 0.1], lh: [0.52, 1.12, 0.30], lp: [0.6, -0.4, -0.5], fl: [0.03, 0.10], fr: [-0.15, -0.38], ry: 0.28, tr: 1.15, splay: 0.12, hp: -0.42 })],
+      // contact: the elbow high, the forearm folded over, the racket behind the head, the leg up like the tail
+      [0, P({ h: 0.842, pz: 0.05, pp: 0.50, pr: -0.06, cp: 0.70, cy: 0.10, py: 0.08, rh: [-0.13, 1.47, 0.06], R: [0.10, 0.62, -0.78], n: [0.05, -0.78, -0.62], ep: [-0.62, 0.70, 0.35], lh: [0.50, 1.02, 0.34], lp: [0.6, -0.4, -0.5], fl: [0.03, 0.10], fr: [-0.15, -0.60], ry: 0.56, tr: 1.45, splay: 0.12, hp: -0.42 })],
+      // the wrist lets go: the racket falls on down behind the back
+      [95, P({ h: 0.836, pz: 0.05, pp: 0.52, pr: -0.06, cp: 0.76, cy: 0.22, py: 0.12, rh: [-0.09, 1.42, 0.05], R: [0.24, -0.12, -0.96], n: [0.0, -0.99, 0.12], ep: [-0.62, 0.72, 0.3], lh: [0.52, 0.98, 0.30], lp: [0.6, -0.4, -0.5], fl: [0.03, 0.10], fr: [-0.15, -0.62], ry: 0.62, tr: 1.5, splay: 0.12, hp: -0.36, hy: 0.15 })],
+      [230, P({ h: 0.826, pz: 0.03, pp: 0.38, cp: 0.54, cy: 0.30, py: 0.18, rh: [-0.14, 1.46, 0.12], R: [0.40, 0.30, -0.86], n: [0.1, -0.94, -0.28], ep: [-0.7, 0.6, 0.35], lh: [0.46, 1.02, 0.18], lp: [0.6, -0.4, -0.6], fl: [0.05, 0.09], fr: [-0.17, -0.42], ry: 0.36, tr: 1.2, splay: 0.16, hp: -0.25, hy: 0.25 })],
+      // the leg comes down and carries the turn on, the arm opens again
+      [430, P({ h: 0.79, pp: 0.20, cp: 0.28, cy: 0.12, rh: [-0.40, 1.34, 0.24], R: [-0.22, 0.95, 0.10], n: [0.3, 0.0, 0.95], ep: [-0.85, -0.2, 0.1], lh: [0.38, 1.06, 0.24], fl: [0.11, 0.04], fr: [-0.19, -0.06], ry: 0.05, tr: 0.3, splay: 0.24, hp: -0.15 })],
+      [660, P({ h: 0.795, pp: 0.20, cp: 0.32, rh: [-0.27, 1.08, 0.32], R: [0.10, 0.90, 0.40], n: [0.9, -0.2, 0.1], lh: [0.24, 1.06, 0.32], on: 0.4, fl: [0.20, 0.03], fr: [-0.22, -0.01], splay: 0.36, hp: -0.18 })],
+      [900, READY],
+    ],
   },
   sp_granwilly: {
-    load: w.load, hit: w.hit, busyMs: 860, backMs: 510, behind: 0.16, comes: 'bounce', hop: [9, 260],
-    steps: () => [[60, w.hit, easeIn], [HIT_STOP + 80, w.hit, lin], [130, w.follow, easeOut], [210, w.land, inOut], [320, POSES.ready, inOut]],
+    before: 900, after: 860, behind: 0.10, drop: 0, lob: 0.45,
+    turns: [[-900, 0], [-780, 0.3], [-500, 1.9], [-330, BACK], [180, BACK], [430, BACK - 1.1], [620, 0.35], [720, 0]],
+    keys: [
+      [-900, READY],
+      // round after the ball that has gone past
+      [-650, P({ h: 0.80, pp: 0.18, cp: 0.26, cy: -0.30, py: -0.14, rh: [-0.40, 1.08, 0.26], R: [-0.36, 0.84, 0.40], n: [0.5, -0.2, 0.84], ep: [-0.8, -0.4, -0.4], lh: [0.34, 1.06, 0.30], fl: [0.16, 0.10], fr: [-0.20, -0.08], ry: 0.06, tr: 0.5, splay: 0.24, hp: -0.05 })],
+      // the racket goes up in front, he sinks for the hop
+      [-400, P({ h: 0.76, pp: 0.20, cp: 0.24, cy: -0.16, rh: [-0.28, 1.46, 0.36], R: [-0.10, 0.99, -0.06], n: [0.1, 0.1, 0.99], ep: [-0.85, -0.3, 0.1], lh: [0.38, 1.24, 0.30], fl: [0.19, 0.06], fr: [-0.20, 0.0], splay: 0.32, hp: 0.12 })],
+      // off the floor, the legs fly apart, the arm starts to fall
+      [-190, P({ h: 0.90, pp: 0.30, cp: 0.44, rh: [-0.17, 1.28, 0.54], R: [0.0, 0.56, 0.83], n: [0.05, -0.83, 0.56], ep: [-0.8, -0.4, 0.1], lh: [0.54, 1.22, 0.26], lp: [0.6, -0.5, -0.4], fl: [0.36, 0.05], fr: [-0.36, 0.01], ly: 0.13, ry: 0.13, tl: 0.35, tr: 0.35, splay: 0.5, hp: 0.22 })],
+      [-75, P({ h: 0.76, pz: -0.02, pp: 0.42, cp: 0.76, rh: [-0.08, 0.86, 0.50], R: [0.02, -0.42, 0.90], n: [0.0, 0.90, 0.42], ep: [-0.7, -0.1, 0.5], lh: [0.58, 1.08, 0.28], lp: [0.6, -0.4, -0.5], fl: [0.49, 0.05], fr: [-0.49, 0.01], ly: 0.02, ry: 0.02, splay: 0.58, hp: 0.16 })],
+      // contact: wide astride, deep, the trunk over, the racket through between the shins
+      [0, P({ h: 0.655, pz: -0.07, pp: 0.54, cp: 1.04, cy: 0.05, rh: [-0.03, 0.50, 0.20], R: [0.03, -0.70, -0.71], n: [0.0, 0.71, -0.70], ep: [-0.6, 0.1, 0.6], lh: [0.58, 0.90, 0.30], lp: [0.7, -0.3, -0.5], fl: [0.53, 0.05], fr: [-0.53, 0.01], splay: 0.62, hp: 0.05 })],
+      [85, P({ h: 0.645, pz: -0.07, pp: 0.56, cp: 1.06, cy: 0.06, rh: [-0.02, 0.50, 0.08], R: [0.02, -0.02, -1], n: [0.0, 1, 0], ep: [-0.6, 0.2, 0.5], lh: [0.60, 0.92, 0.24], lp: [0.7, -0.3, -0.5], fl: [0.53, 0.05], fr: [-0.53, 0.01], splay: 0.62, hp: -0.1 })],
+      [210, P({ h: 0.68, pz: -0.04, pp: 0.46, cp: 0.84, cy: 0.05, rh: [-0.04, 0.60, 0.14], R: [0.02, -0.30, -0.95], n: [0.0, 0.95, -0.3], ep: [-0.6, 0.1, 0.5], lh: [0.54, 0.98, 0.24], lp: [0.7, -0.3, -0.5], fl: [0.50, 0.05], fr: [-0.50, 0.01], splay: 0.58, hp: -0.2 })],
+      // the arm swings back out in front as he comes up, the feet come together again and turn him round
+      [420, P({ h: 0.77, pp: 0.28, cp: 0.44, rh: [-0.22, 0.88, 0.46], R: [-0.06, 0.10, 0.99], n: [0.5, 0.8, -0.1], ep: [-0.75, -0.4, -0.3], lh: [0.40, 1.00, 0.28], fl: [0.32, 0.04], fr: [-0.26, 0.0], ry: 0.07, tr: 0.4, splay: 0.42, hp: -0.1 })],
+      [620, P({ h: 0.79, pp: 0.20, cp: 0.34, rh: [-0.26, 1.02, 0.34], R: [0.12, 0.80, 0.58], n: [0.9, -0.2, 0.1], lh: [0.24, 1.04, 0.32], on: 0.4, fl: [0.23, 0.03], fr: [-0.23, -0.01], ly: 0.03, splay: 0.34, hp: -0.16 })],
+      [860, READY],
+    ],
   },
 };
+
+export const trickPose = (t: Trick, ms: number): Pose => along(t.keys, ms);
+/** The pose at a moment, for the painter. */
+export const trickSpec = (t: Trick, ms: number): PoseSpec => spec(trickPose(t, ms));
+/** How far he is turned from facing the net at a moment. */
+export function trickTurn(t: Trick, ms: number): number {
+  const K = t.turns;
+  if (ms <= K[0][0]) return K[0][1];
+  for (let i = 1; i < K.length; i++) {
+    if (ms > K[i][0]) continue;
+    const u = (ms - K[i - 1][0]) / (K[i][0] - K[i - 1][0]);
+    return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * u;
+  }
+  return K[K.length - 1][1];
+}
+/** The movement from one moment to another, cut into short steps for the rig; `pace` 2: twice as long. */
+const CUT = 34;
+export function trickSteps(t: Trick, from: number, to: number, pace = 1): Step[] {
+  const n = Math.max(1, Math.round((to - from) / CUT));
+  return Array.from({ length: n }, (_, i): Step => [((to - from) / n) * pace, trickSpec(t, from + ((to - from) * (i + 1)) / n), lin]);
+}

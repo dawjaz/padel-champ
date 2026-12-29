@@ -6,6 +6,8 @@ import { cpuSpecial, playableShots, SPECIAL_ANSWER_COST, SPECIAL_MIN_RATING, wit
 import { practicePoint, situation, type SituationId } from './practice';
 import { seededRng } from './rng';
 import type { PlayerDef } from './types';
+import { MOVES } from '../art/specialMoves';
+import { TRICKS, trickPose, trickTurn } from '../art/trickShots';
 
 const you = playersData.you as unknown as PlayerDef[];
 const cpu = playersData.cpu as unknown as PlayerDef[];
@@ -147,5 +149,19 @@ describe('special shots', () => {
       }
     }
   });
-});
 
+  it('every special has its picture; a trick shot starts and ends facing the net and meets the ball with the back to it', () => {
+    expect(Object.keys(MOVES).sort()).toEqual(SPECIALS.map((x) => x.id).sort());
+    for (const [id, t] of Object.entries(TRICKS)) {
+      expect(Math.cos(trickTurn(t, -t.before)), id).toBeCloseTo(1);
+      expect(Math.cos(trickTurn(t, t.after)), id).toBeCloseTo(1);
+      expect(Math.cos(trickTurn(t, 0)), id).toBeLessThan(-0.85);
+    }
+    // the Scorpion meets it over his shoulder on one leg, the Gran Willy low between legs set wide
+    const s = trickPose(TRICKS.sp_scorpion, 0), w = trickPose(TRICKS.sp_granwilly, 0);
+    expect(s.rh[1]).toBeGreaterThan(1.4);
+    expect(s.ry).toBeGreaterThan(0.4);
+    expect(w.rh[1]).toBeLessThan(0.6);
+    expect(w.fl[0] - w.fr[0]).toBeGreaterThan(1);
+  });
+});
