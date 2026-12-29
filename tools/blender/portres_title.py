@@ -34,13 +34,17 @@ N = 180  # loop length in frames; every motion has a period that divides N
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     a = {"concept": "night", "still": None, "out": os.path.abspath("title_out"), "res": (720, 1280), "samples": 48,
-         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False, "cut": False, "tile": None}
+         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False, "cut": False, "tile": None, "tall": False}
     i = 0
     while i < len(argv):
         k = argv[i]
         v = argv[i + 1] if i + 1 < len(argv) else None
         if k == "--concept":
             a["concept"] = v
+        elif k == "--tall":  # with --tile: upright pictures, 9:16 (the clips of dawjaz/portres-social)
+            a["tall"] = True
+            i += 1
+            continue
         elif k == "--tile":
             a["tile"] = v
         elif k == "--still":
@@ -1143,14 +1147,24 @@ TILES = {
     "net": ((-0.2, 7.7), 0, 0.42, [(0.4, 9.0, 1.9), (1.2, 11.0, 1.5), (2.5, 14.5, 0.05)]),
 }
 
+# The same for an upright 9:16 frame (`--tall`): his feet at 80 %, because the apps cover the bottom of a clip.
+TILES_TALL = {
+    "fence": ((0.6, 8.0), 16, 0.34, [(0.4, 12.0, 3.0), (0.3, 16.6, 0.05), (0.1, 19.6, 3.6), (0.0, 22.0, 5.6), (-0.2, 24.0, 6.6)]),
+    "side": ((-0.7, 8.2), 36, 0.32, [(-2.4, 11.5, 1.9), (-4.2, 15.0, 0.05), (-4.95, 16.0, 0.45), (-4.7, 16.5, 0.12), (-4.6, 16.8, 0.05)]),
+    "corner": ((2.6, 9.0), 2, 0.33, [(3.2, 11.0, 2.6), (4.0, 16.0, 1.6), (4.55, 19.4, 0.06)]),
+    "drop": ((1.9, 7.8), 60, 0.33, [(1.1, 9.0, 2.1), (-0.1, 10.05, 1.5), (-1.0, 11.0, 0.06)]),
+    "deep": ((-0.2, 3.9), 0, 0.4, [(0.35, 6.0, 1.6), (1.0, 10.0, 2.0), (1.7, 14.5, 0.05)]),
+    "net": ((-0.2, 7.7), 0, 0.4, [(0.25, 9.0, 2.0), (0.6, 11.0, 1.6), (1.2, 14.5, 0.05)]),
+}
 
-def tile_camera(sc, name):
+
+def tile_camera(sc, name, upright=False):
     """An eye-level camera 3.6 m from the hero that shows 2.55 m from top to bottom where he stands, his feet at 95 % of the height."""
-    (hx, hy), left, fx, way = TILES[name]
-    far, tall, high, feet = 3.6, 2.55, 1.5, 0.95
+    (hx, hy), left, fx, way = (TILES_TALL if upright else TILES)[name]
+    far, tall, high, feet, aspect = (4.6, 3.9, 1.5, 0.80, 9 / 16) if upright else (3.6, 2.55, 1.5, 0.95, 1.0)
     ang = math.radians(left)
     look, right = (-math.sin(ang), math.cos(ang)), (math.cos(ang), math.sin(ang))
-    s = (fx - 0.5) * tall
+    s = (fx - 0.5) * tall * aspect
     co = sc.camera
     co.animation_data_clear()
     co.location = (hx - far * look[0] - s * right[0], hy - far * look[1] - s * right[1], high)
@@ -1170,7 +1184,7 @@ def tile_camera(sc, name):
     for (x, y, z) in way:
         dx, dy = x - co.location[0], y - co.location[1]
         d = dx * look[0] + dy * look[1]
-        pts.append([round(0.5 + (dx * right[0] + dy * right[1]) / (d * tall / far), 3), round(horizon - (z - high) / (d * tall / far), 3), round(far / d, 2)])
+        pts.append([round(0.5 + (dx * right[0] + dy * right[1]) / (d * tall * aspect / far), 3), round(horizon - (z - high) / (d * tall / far), 3), round(far / d, 2)])
     print("PorTres tile", name, pts, flush=True)
 
 
@@ -1203,7 +1217,7 @@ def main():
         sc.render.image_settings.file_format = "PNG"
         for name in TILES if a["tile"] == "all" else [a["tile"]]:
             sc.frame_set(a["still"] or 30)
-            tile_camera(sc, name)
+            tile_camera(sc, name, a["tall"])
             sc.render.filepath = os.path.join(a["out"], f"tile_{name}.png")
             bpy.ops.render.render(write_still=True)
         return
