@@ -4,11 +4,13 @@ import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT ?? 'playwright');
 
-export async function open({ lang = 'en', w = 360, h = 780, dpr = 1, url = 'http://localhost:5199/', seed = 5 } = {}) {
+export async function open({ lang = 'en', w = 360, h = 780, dpr = 1, url = 'http://localhost:5199/', seed = 5, sharp = 2 } = {}) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'] });
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
   page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
   await page.addInitScript((lang) => localStorage.setItem('padel-champ-26:save', JSON.stringify({ version: 2, settings: { sound: false, tutorialSeen: true, language: lang, aim: 'point', timing: 'ring', cutscenes: 'off', shotMenu: 'list' }, tips: { seen: [], off: true }, seasonIntro: 99 })), lang);
+  // a sharper canvas than the game's own (store pictures): 3 = 1080 pixels across
+  if (sharp !== 2) await page.route('**/src/config.ts*', async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/HD_SCALE = 2/, `HD_SCALE = ${sharp}`) }); });
   await page.goto(url);
   await page.waitForFunction(() => window.__game?.isRunning && window.__game.scene.getScenes(true).length && !window.__game.scene.isActive('BootScene'), null, { timeout: 90000 });
   await page.waitForTimeout(1200);

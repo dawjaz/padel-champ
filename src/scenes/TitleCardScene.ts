@@ -103,7 +103,7 @@ export class TitleCardScene extends Phaser.Scene {
       name: p.name.toUpperCase(),
       event: event.toUpperCase(),
       stats: [[String(levelOf(p.xp)), T('LEVEL')], [String(titles), T(titles === 1 ? 'TITLE' : 'TITLES')], [String(season), T('SEASON')]],
-      foot: 'PorTres: Padel Career  ·  Android & iPhone  ·  @portresgame',
+      foot: 'PorTres: Padel Career  ·  @portresgame',
     });
   }
 
@@ -289,7 +289,7 @@ export class TitleCardScene extends Phaser.Scene {
     const { division, city } = this.info;
     const name = T(divisionById(division)?.name ?? division);
     const blob = await this.file;
-    const r = blob ? await shareImage(blob, fileNameOf(name, city), T('I won the {0} in {1}! PorTres: Padel Career, free on Android and iPhone: {2}', name, T(city), SITE)) : 'failed';
+    const r = blob ? await shareImage(blob, fileNameOf(name, city), T('I won the {0} in {1}! PorTres: Padel Career, free on your phone: {2}', name, T(city), SITE)) : 'failed';
     this.busy = false;
     if (!this.sys.isActive()) return;
     if (r === 'saved') this.say('PICTURE SAVED');

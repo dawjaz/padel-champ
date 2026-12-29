@@ -11,7 +11,7 @@ export const ES: Record<string, string> = {
   'SHARE': 'COMPARTIR',
   'PICTURE SAVED': 'IMAGEN GUARDADA',
   'COULD NOT SHARE THE PICTURE': 'NO SE PUDO COMPARTIR LA IMAGEN',
-  'I won the {0} in {1}! PorTres: Padel Career, free on Android and iPhone: {2}': '¡He ganado el título {0} en {1}! PorTres: Padel Career, gratis en Android y iPhone: {2}',
+  'I won the {0} in {1}! PorTres: Padel Career, free on your phone: {2}': '¡He ganado el título {0} en {1}! PorTres: Padel Career, gratis en tu móvil: {2}',
   'SEASON': 'TEMPORADA',
   'CONTINUE': 'CONTINUAR',
   // --- the locker room and the looks in the shop (1.1)
