@@ -499,14 +499,10 @@ const trick = (id: string, sit: string, theirs = false) => (o: Options): void =>
 /** The two new special shots and the two start screens in turn (v0.315). */
 export const START: Group[] = [
   {
-    id: 'tricks', name: 'Skorpion i Gran Willy', note: 'Kort treningowy, od razu właściwa piłka. Po uderzeniu ta sama piłka wraca, więc możesz próbować wiele razy. W karierze odblokują się na levelach 18 i 22.',
+    id: 'sound', name: 'Dźwięk idealnego trafienia', note: 'Włącz dźwięk w przeglądarce i w grze. Najlepiej w słuchawkach.',
     tests: [
-      { id: 's11-scorpion', name: 'Skorpion: piłka nie staje na rakiecie', look: 'Piłka spływa zza głowy na rakietę i od razu leci dalej, bez zatrzymania. Spróbuj też dotknąć trochę za wcześnie i trochę za późno.', run: trick('sp_scorpion', 'net') },
-      { id: 's11-willy', name: 'Gran Willy: bohater idzie za piłką', look: 'Gdy jest pasek, na korcie nic się nie rusza, a na pasku widać całe uderzenie razem z piłką. Potem piłka unosi się obok bohatera, on idzie za nią i staje nad nią w rozkroku, a ona opada mu między nogi.', run: trick('sp_granwilly', 'side_wall') },
-      { id: 's11-their-s', name: 'Skorpion rywala', look: 'Zagra się sam po kilku sekundach. Piłka też nie staje na rakiecie.', run: trick('sp_scorpion', 'net', true) },
-      { id: 's11-their-w', name: 'Gran Willy rywala', look: 'Zagra się sam. Rywal idzie za piłką i uderza ją nisko między nogami.', run: trick('sp_granwilly', 'side_wall', true) },
-      { id: 's10-match', name: 'Cały mecz na 24 levelu', look: 'Zostało z poprzedniej rundy. Masz wszystkie sześć uderzeń. Oceń, czy Skorpion jest wart 6 G i czy nie wygrywa za łatwo. Po wygranym gemie obejrzyj powtórkę.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
-      { id: 's11-screen', name: 'Kafelki: prawdziwy kort, publiczność i efekty', look: 'Każdy kafelek ma arenę z trybunami i błyskami telefonów, a uderzenie zostawia ślad w swoim kolorze. Dotknij każdego po kolei: ogień, jad, namierzony róg, lód, pył, żądło.', run: screen('SpecialScene', {}, { level: 19 }) },
+      { id: 's12-serve', name: 'Serwis: samo uderzenie, bez szyby', look: 'Włącz dźwięk i zaserwuj kilka razy, idealnie w pierścień. W chwili uderzenia słychać tylko rakietę. Przy HARD GLASS i SPIN GLASS szyba odzywa się dopiero po odbiciu od kortu, gdy piłka naprawdę w nią trafia.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
+      { id: 's12-perfect', name: 'Inne idealne trafienia', look: 'Traf idealnie Skorpionem. Uderzenie ma nadal swoją wagę, ale krótszą i suchą, bez pogłosu szyby.', run: trick('sp_scorpion', 'net') },
     ],
   },
 ];

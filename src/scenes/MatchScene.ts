@@ -1250,7 +1250,6 @@ export class MatchScene extends Phaser.Scene {
     // (a trick shot is one flowing movement: the ball never waits on the racket)
     if (!(this.lastStep && TRICKS[this.lastStep.shot.id])) this.standStill(serve ? 70 : 120);
     if (!this.calm) this.cam.punch = Math.max(this.cam.punch, serve ? 0.08 : 0.13);
-    perfectSound(serve ? 0.5 : 0.75);
     rhythm([[0, 'heavy'], [70, 'medium']]);
     this.mood.excite(serve ? 0.5 : 0.9);
     const spark = SPARKS[this.trailPainter.id];
@@ -3520,6 +3519,8 @@ export class MatchScene extends Phaser.Scene {
         hitKind(baseId(step.shot), false, step.shot.flight.speed),
         baseId(step.shot).startsWith('smash_') || step.shot.id === 'rulo' ? 1 : Math.max(0.15, Math.min(1, step.shot.flight.speed / 30)),
       );
+      // the weight of a perfect hit starts with the hit itself (the flash waits for the sound, so from there it would come as a second knock)
+      if (this.perfect && attacker.id === this.heroId) perfectSound(step.kind === 'serve' ? 0.5 : 0.75);
       const power = step.kind === 'serve' ? 0.3 : Math.min(1, step.shot.flight.speed / 34 + (baseId(step.shot).startsWith('smash_') ? 0.4 : 0));
       if (isPowerfulSmash(step)) powerSmashSound();
       this.strike(lead, attacker.id, step.kind === 'serve' ? null : step.shot, landX - this.pos[attacker.id].x, () => {

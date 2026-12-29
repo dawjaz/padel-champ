@@ -3,7 +3,7 @@
 #   hall_murmur_01 : the hall between and during points: many short grains of the crowd's "ooh" recordings, levelled, dull, laid round a
 #                    circle, so the 9 s loop has no seam and no beat of its own
 #   heartbeat_01   : lub-dub: a ball on the turf slowed to a thump, gently driven so that a phone's small speaker plays it too
-#   perfect_01     : the weight under a perfect hit: the power smash slowed and darkened on the same thump (the racket's own crack is played by the shot)
+#   perfect_01     : the weight under a perfect hit: a flat hit slowed and darkened on the same thump, short and dry (the racket's own crack is played by the shot)
 import numpy as np, scipy.io.wavfile as w, scipy.signal as sg
 SR = 44100
 D = 'public/assets/audio/sfx/'
@@ -58,13 +58,15 @@ def heartbeat():
     return norm(out, 0.8)
 
 def perfect():
-    x = load('power_smash_01'); x = x[int(np.argmax(np.abs(x))) - int(0.004 * SR):]
-    a = fade(band(slow(x, 0.7), 70, 1300)[:int(0.7 * SR)], 0.002, 0.5)
-    t = fade(thump(0.42, 500, 2.4)[:int(0.35 * SR)], 0.002, 0.2)
-    out = norm(a, 0.75); out[:len(t)] += t * 0.6
+    # (not from the power smash: that recording has the ball on the glass in it, and one heard a dull pane under every perfect serve)
+    x = load('flat_01'); x = x[int(np.argmax(np.abs(x) > 0.1 * np.abs(x).max())):]
+    a = fade(band(slow(x, 0.55), 70, 900)[:int(0.16 * SR)], 0.001, 0.13)
+    t = fade(thump(0.42, 420, 2.4)[:int(0.26 * SR)], 0.002, 0.2)
+    out = norm(t, 0.8); out[:len(a)] += norm(a, 0.6)
     return norm(np.tanh(out * 1.3), 0.9)
 
 if __name__ == '__main__':
-    save('hall_murmur_01', murmur(), 22050)
-    save('heartbeat_01', heartbeat())
-    save('perfect_01', perfect())
+    import sys
+    only = sys.argv[1:]   # e.g. perfect_01
+    for n, make in (('hall_murmur_01', lambda: (murmur(), 22050)), ('heartbeat_01', lambda: (heartbeat(),)), ('perfect_01', lambda: (perfect(),))):
+        if not only or n in only: save(n, *make())
