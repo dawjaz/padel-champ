@@ -1190,7 +1190,7 @@ export const ES: Record<string, string> = {
   "2  WHERE": "2  DÓNDE",
   "WHAM!": "¡ZAS!",
   "SMASH!": "¡SMASH!",
-  "COSTS 45% OF YOUR G": "CUESTA EL 45% DE TU G",
+  "COSTS 40% OF YOUR G": "CUESTA EL 40% DE TU G",
   "PHEW...": "UF...",
   "NOT ENOUGH G = RISKY": "POCA G = ARRIESGADO",
   "+15% TO MISS PER MISSING G": "+15% DE FALLAR POR CADA G QUE FALTA",

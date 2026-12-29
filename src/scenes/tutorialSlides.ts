@@ -170,7 +170,7 @@ const SCRIPTS: Partial<Record<ArtId, Script>> = {
     run: (k) => {
       k.bar(1, 1, 10);
       k.hero.to(loadPose('smashPrep'), 300);
-      k.at(700, () => { k.hero.play(smashSteps(520)); k.shout(96, 120, 'SMASH!', { color: GOLD }); k.bar(1, 0.55, 500); k.bubble(112, 52, 'COSTS 45% OF YOUR G', { tail: 'up', size: 11 }); });
+      k.at(700, () => { k.hero.play(smashSteps(520)); k.shout(96, 120, 'SMASH!', { color: GOLD }); k.bar(1, 0.55, 500); k.bubble(112, 52, 'COSTS 40% OF YOUR G', { tail: 'up', size: 11 }); });
       k.at(2700, () => { k.hero.play(tiredSteps()); k.bubble(104, 150, 'PHEW...', { tail: 'down' }); });
       k.at(4300, () => { k.chip(232, 196, 130, 'NOT ENOUGH G = RISKY', { color: 0xc62828, on: true, size: 10 }); k.bubble(232, 160, '+15% TO MISS PER MISSING G', { tail: 'down', size: 10 }); });
       k.at(6000, () => { k.bar(0.55, 0.92, 900); k.bubble(104, 110, 'SOFT SHOTS RECOVER G', { tail: 'down', size: 11 }); k.hero.to(POSES.ready, 300); });
