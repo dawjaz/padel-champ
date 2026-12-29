@@ -4,7 +4,7 @@ import { HD_SCALE, WIDTH } from '../config';
 import { SHOTS, SPECIALS } from '../game/catalog';
 import type { ShotDef } from '../game/types';
 import { heroLook, levelOf } from '../career/profile';
-import { MOVES, paintMove, type Move } from '../art/specialMoves';
+import { courtKey, MOVES, paintMove, type Move } from '../art/specialMoves';
 import { sfx } from '../audio';
 import { getSave } from '../save';
 import { applyLightScreen, drawCard, makeThemeButton, screenHeader, TC, themeText } from '../theme';
@@ -29,6 +29,8 @@ export class SpecialScene extends Phaser.Scene {
   private tiles: Tile[] = [];
   private chosen: Tile | null = null;
   private ms = 0;
+  /** Goes on for ever: the stands and the lights do not start again with the stroke. */
+  private clock = 0;
   private about!: Phaser.GameObjects.Text;
 
   constructor() {
@@ -102,7 +104,8 @@ export class SpecialScene extends Phaser.Scene {
     if (typeof g.roundRect === 'function') g.roundRect(0, 0, w, h, [10 * SHARP, 10 * SHARP, 3 * SHARP, 3 * SHARP]);
     else g.rect(0, 0, w, h);
     g.clip();
-    paintMove(g, w, h, look, t.move, ms, live, t.open);
+    const court = courtKey(t.move.court);
+    paintMove(g, w, h, look, t.move, ms, live, t.open, this.textures.exists(court) ? (this.textures.get(court).getSourceImage() as CanvasImageSource) : null, live ? this.clock : 1234);
     g.restore();
     t.picture.refresh();
   }
@@ -110,8 +113,9 @@ export class SpecialScene extends Phaser.Scene {
   update(_time: number, dt: number): void {
     const t = this.chosen;
     if (!t) return;
+    this.clock += Math.min(50, dt);
     this.ms += Math.min(50, dt) * 0.8;
     if (this.ms > t.move.to + REST) this.ms = t.move.from;
-    if (this.ms <= t.move.to + 40) this.paint(t, heroLook(getSave().profile), Math.min(this.ms, t.move.to), true);
+    this.paint(t, heroLook(getSave().profile), Math.min(this.ms, t.move.to), true);
   }
 }

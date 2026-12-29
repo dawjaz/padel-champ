@@ -1,6 +1,5 @@
 import { SPECIALS } from '../game/catalog';
 // What to check in 1.1, and how to get there in one touch. The page's words are Polish (the owner's); the game keeps its own languages.
-import { startVariant, type Variant } from '../scenes/startShow';
 import type Phaser from 'phaser';
 import { game } from '../main';
 import { activeBracket, enterEvent, entryCheck, reportMatch } from '../career/careerFlow';
@@ -469,11 +468,6 @@ export const APP_ONLY: string[] = [
   'Płynność w samej aplikacji i wycięcie na aparat',
 ];
 
-const start = (v: Variant | null) => (o: Options): void => {
-  player(o);
-  startVariant.now = v;
-  open('StartScene');
-};
 /** The practice court, straight to the ball a trick shot needs; `theirs`: the opponents play it at you. */
 const trick = (id: string, sit: string, theirs = false) => (o: Options): void => {
   player(o, { level: 24 });
@@ -507,19 +501,12 @@ export const START: Group[] = [
   {
     id: 'tricks', name: 'Skorpion i Gran Willy', note: 'Kort treningowy, od razu właściwa piłka. Po uderzeniu ta sama piłka wraca, więc możesz próbować wiele razy. W karierze odblokują się na levelach 18 i 22.',
     tests: [
-      { id: 's10-scorpion', name: 'Skorpion: cały ruch', look: 'Najpierw pasek z nazwą, na nim cały ruch z bliska. Potem pierścień i to samo na korcie: obrót na lewej nodze, rakieta schodzi do biodra, zatacza szeroki łuk bokiem i górą, spada za głowę, noga idzie do tyłu, a obrót kończy się twarzą do siatki.', run: trick('sp_scorpion', 'net') },
-      { id: 's10-willy', name: 'Gran Willy: szeroki rozkrok i jedno odbicie', look: 'Rakieta idzie w górę, bohater podskakuje, ląduje w szerokim rozkroku i uderza jak wahadłem między nogami. Piłka nie odbija się przed nim drugi raz.', run: trick('sp_granwilly', 'side_wall') },
-      { id: 's10-their-s', name: 'Skorpion rywala', look: 'Zagra się sam po kilku sekundach. Ten sam pełny ruch, widziany z drugiej strony.', run: trick('sp_scorpion', 'net', true) },
-      { id: 's10-their-w', name: 'Gran Willy rywala', look: 'Piłka jest mniejsza i przechodzi nisko między nogami, nie na wysokości bioder.', run: trick('sp_granwilly', 'side_wall', true) },
+      { id: 's11-scorpion', name: 'Skorpion: piłka nie staje na rakiecie', look: 'Piłka spływa zza głowy na rakietę i od razu leci dalej, bez zatrzymania. Spróbuj też dotknąć trochę za wcześnie i trochę za późno.', run: trick('sp_scorpion', 'net') },
+      { id: 's11-willy', name: 'Gran Willy: bohater idzie za piłką', look: 'Gdy jest pasek, na korcie nic się nie rusza, a na pasku widać całe uderzenie razem z piłką. Potem piłka unosi się obok bohatera, on idzie za nią i staje nad nią w rozkroku, a ona opada mu między nogi.', run: trick('sp_granwilly', 'side_wall') },
+      { id: 's11-their-s', name: 'Skorpion rywala', look: 'Zagra się sam po kilku sekundach. Piłka też nie staje na rakiecie.', run: trick('sp_scorpion', 'net', true) },
+      { id: 's11-their-w', name: 'Gran Willy rywala', look: 'Zagra się sam. Rywal idzie za piłką i uderza ją nisko między nogami.', run: trick('sp_granwilly', 'side_wall', true) },
       { id: 's10-match', name: 'Cały mecz na 24 levelu', look: 'Zostało z poprzedniej rundy. Masz wszystkie sześć uderzeń. Oceń, czy Skorpion jest wart 6 G i czy nie wygrywa za łatwo. Po wygranym gemie obejrzyj powtórkę.', run: (o) => { player(o, { level: 24 }); open('MatchScene', { practice: null, career: null }); } },
-      { id: 's10-screen', name: 'Uderzenia specjalne jako kafelki', look: 'Na każdym kafelku bohater w Twoim stroju, tor piłki, nazwa i koszt. Dotknij kafelka: uderzenie zagra się w kółko, a pod spodem jest opis. Zablokowane są szare, z levelem.', run: screen('SpecialScene', {}, { level: 19 }) },
-    ],
-  },
-  {
-    id: 'start4', name: 'Ekran startowy', note: 'W grze oba ekrany pokazują się na zmianę, przy każdym uruchomieniu inny.',
-    tests: [
-      { id: 's10-turns', name: 'Dwa ekrany na zmianę', look: 'Bez zmian: raz gra przez szybę, raz tunel. Wejście gwiazdy usunięte.', run: start(null) },
-      { id: 's10-tunnel', name: 'Tunel w Twojej ulubionej wersji', look: 'Strój Marea i rakieta Ola. Gdy gracz sam wybierze strój albo rakietę w szatni, zobaczy tu swoje.', run: start('tunnel') },
+      { id: 's11-screen', name: 'Kafelki: prawdziwy kort, publiczność i efekty', look: 'Każdy kafelek ma arenę z trybunami i błyskami telefonów, a uderzenie zostawia ślad w swoim kolorze. Dotknij każdego po kolei: ogień, jad, namierzony róg, lód, pył, żądło.', run: screen('SpecialScene', {}, { level: 19 }) },
     ],
   },
 ];

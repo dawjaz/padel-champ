@@ -34,13 +34,15 @@ N = 180  # loop length in frames; every motion has a period that divides N
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     a = {"concept": "night", "still": None, "out": os.path.abspath("title_out"), "res": (720, 1280), "samples": 48,
-         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False, "cut": False}
+         "frames": (0, N - 1), "cpu": False, "step": 1, "png": False, "cut": False, "tile": None}
     i = 0
     while i < len(argv):
         k = argv[i]
         v = argv[i + 1] if i + 1 < len(argv) else None
         if k == "--concept":
             a["concept"] = v
+        elif k == "--tile":
+            a["tile"] = v
         elif k == "--still":
             a["still"] = int(v)
         elif k == "--out":
@@ -1129,6 +1131,49 @@ def cut_camera(sc):
     light("cut_pool", "SPOT", (0.0, 5.5, 6.5), (0.0, 7.5, 0.0), 1800, (1.0, 0.9, 0.75), size=1.2, spot=math.radians(30), blend=0.9)
 
 
+# The pictures behind the special shots (HERO > SPECIAL), square. For each: where the hero stands (court metres), which way the camera
+# looks (degrees from the far glass, to the left), his place across the picture, and the ball's way from his racket in court metres
+# (x, y, height). The game draws the hero and the ball itself: `tile_camera` prints the way as shares of the picture for `specialMoves.ts`.
+TILES = {
+    "fence": ((0.6, 8.0), 26, 0.28, [(0.0, 12.5, 2.8), (-0.6, 16.6, 0.05), (-1.1, 19.6, 3.4), (-1.5, 22.0, 5.4), (-1.7, 24.0, 6.2)]),
+    "side": ((-0.7, 8.2), 40, 0.26, [(-2.6, 12.5, 1.8), (-4.2, 16.0, 0.05), (-4.95, 17.2, 0.42), (-4.6, 17.9, 0.12), (-4.5, 18.3, 0.05)]),
+    "corner": ((2.0, 9.0), 0, 0.27, [(2.9, 11.0, 2.5), (3.9, 16.0, 1.5), (4.6, 19.4, 0.06)]),
+    "drop": ((1.9, 7.8), 66, 0.27, [(0.9, 9.0, 2.0), (-0.3, 10.05, 1.45), (-1.4, 11.3, 0.06)]),
+    "deep": ((-0.2, 3.9), 0, 0.42, [(0.7, 6.0, 1.5), (2.0, 10.0, 1.9), (3.6, 14.5, 0.05)]),
+    "net": ((-0.2, 7.7), 0, 0.42, [(0.4, 9.0, 1.9), (1.2, 11.0, 1.5), (2.5, 14.5, 0.05)]),
+}
+
+
+def tile_camera(sc, name):
+    """An eye-level camera 3.6 m from the hero that shows 2.55 m from top to bottom where he stands, his feet at 95 % of the height."""
+    (hx, hy), left, fx, way = TILES[name]
+    far, tall, high, feet = 3.6, 2.55, 1.5, 0.95
+    ang = math.radians(left)
+    look, right = (-math.sin(ang), math.cos(ang)), (math.cos(ang), math.sin(ang))
+    s = (fx - 0.5) * tall
+    co = sc.camera
+    co.animation_data_clear()
+    co.location = (hx - far * look[0] - s * right[0], hy - far * look[1] - s * right[1], high)
+    look_at(co, (co.location[0] + look[0], co.location[1] + look[1], high))
+    cd = co.data
+    cd.sensor_fit = "VERTICAL"
+    cd.lens = 36.0 * far / tall
+    horizon = feet - high / tall
+    cd.shift_y = horizon - 0.5
+    cd.dof.use_dof = True
+    cd.dof.focus_distance = 7.0
+    cd.dof.aperture_fstop = 1.1
+    pool = bpy.data.objects["tile_pool"]
+    pool.location = (hx, hy - 1.5, 7.0)
+    look_at(pool, (hx, hy + 0.6, 0.0))
+    pts = []
+    for (x, y, z) in way:
+        dx, dy = x - co.location[0], y - co.location[1]
+        d = dx * look[0] + dy * look[1]
+        pts.append([round(0.5 + (dx * right[0] + dy * right[1]) / (d * tall / far), 3), round(horizon - (z - high) / (d * tall / far), 3), round(far / d, 2)])
+    print("PorTres tile", name, pts, flush=True)
+
+
 # ------------------------------------------------------------------ output
 
 
@@ -1139,6 +1184,29 @@ def main():
     if a["cut"]:
         cut_camera(sc)
     os.makedirs(a["out"], exist_ok=True)
+    if a["tile"]:  # one of TILES, or all of them
+        light("tile_pool", "SPOT", (0, 0, 7), (0, 0, 0), 1500, (1.0, 0.9, 0.75), size=1.2, spot=math.radians(32), blend=0.9)
+        # a net one can see through (the ball lands behind it), and the stripes of the boards along the sides too
+        sheer = emission("sheer", (0.004, 0.005, 0.01), 1.0, transparent=0.6)[0]
+        bpy.data.objects["net"].data.materials.clear()
+        bpy.data.objects["net"].data.materials.append(sheer)
+        thread = principled("thread", (0.01, 0.012, 0.02), rough=0.8)
+        for k in range(1, 91):
+            box("thread_v", (0.012, 0.012, 0.86), (-5 + k * 0.11, 10, 0.43), thread)
+        for k in range(1, 8):
+            box("thread_h", (10, 0.012, 0.012), (0, 10, k * 0.11), thread)
+        led = bpy.data.materials["led"]
+        for o in [o for o in bpy.data.objects if o.name.startswith("led_side")]:
+            x = o.location.x
+            bpy.data.objects.remove(o)
+            box("led_long", (24, 0.12, 0.9), (x, 10.5, 0.45), led, rot=(0, 0, math.pi / 2))
+        sc.render.image_settings.file_format = "PNG"
+        for name in TILES if a["tile"] == "all" else [a["tile"]]:
+            sc.frame_set(a["still"] or 30)
+            tile_camera(sc, name)
+            sc.render.filepath = os.path.join(a["out"], f"tile_{name}.png")
+            bpy.ops.render.render(write_still=True)
+        return
     if a["still"] is not None:
         sc.frame_set(a["still"])
         sc.render.image_settings.file_format = "PNG"

@@ -31,9 +31,9 @@ export interface Trick {
   after: number;
   /** Where the ball is met: this far (m) from his feet towards the net (its height and side come from the racket). */
   behind: number;
-  /** It comes down from so much higher (m) ... */
+  /** Over his head: it floats up so high (m) over the straight way to the racket and drops on it ... */
   drop: number;
-  /** ... or flies on past him in an arc this high (m), without another bounce. */
+  /** ... or rises past him in an arc this high (m), without another bounce, and he goes after it. */
   lob?: number;
 }
 
@@ -42,7 +42,7 @@ const BACK = PI - TRICK_YAW;
 
 export const TRICKS: Record<string, Trick> = {
   sp_scorpion: {
-    before: 900, after: 900, behind: 0.22, drop: 1.5,
+    before: 900, after: 900, behind: 0.22, drop: 0.8,
     turns: [[-900, 0], [-760, 0.25], [-420, 1.35], [-200, 2.2], [-40, BACK], [170, BACK + 0.12], [420, PI + 0.9], [640, PI * 2 - 0.5], [780, PI * 2]],
     keys: [
       [-900, READY],
@@ -66,7 +66,7 @@ export const TRICKS: Record<string, Trick> = {
     ],
   },
   sp_granwilly: {
-    before: 900, after: 860, behind: 0.10, drop: 0, lob: 0.45,
+    before: 900, after: 860, behind: 0.10, drop: 0, lob: 0.75,
     turns: [[-900, 0], [-780, 0.3], [-500, 1.9], [-330, BACK], [180, BACK], [430, BACK - 1.1], [620, 0.35], [720, 0]],
     keys: [
       [-900, READY],
