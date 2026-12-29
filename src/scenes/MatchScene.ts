@@ -3133,7 +3133,7 @@ export class MatchScene extends Phaser.Scene {
   /** The wind-up of a trick shot is over: the next `performHit` is the blow. */
   private wound = false;
   /** Players in the middle of a trick shot: when they meet the ball, and whether they have. */
-  private tricking: Record<string, { trick: Trick; contact: number; pace: number; struck: boolean }> = {};
+  private tricking: Record<string, { trick: Trick; contact: number; pace: number; struck: boolean; /** In his picture he stops there. */ hold?: number }> = {};
 
   /**
    * A trick shot is one movement from the turn to the ready position, so nothing may cut it in two: first its picture (there he shows the
@@ -3168,13 +3168,13 @@ export class MatchScene extends Phaser.Scene {
     for (const [id, k] of Object.entries(this.tricking)) {
       const v = this.views[id];
       const ms = (now - k.contact) / k.pace;
-      if (ms >= k.trick.after) {
+      if (k.hold === undefined && ms >= k.trick.after) {
         delete this.tricking[id];
         v.turn = null;
         this.setFacing(id, this.defaultFacing(id));
         continue;
       }
-      v.turn = netYaw(v.side) - trickTurn(k.trick, k.struck ? ms : Math.min(0, ms));
+      v.turn = netYaw(v.side) - trickTurn(k.trick, k.hold !== undefined ? Math.min(k.hold, ms) : k.struck ? ms : Math.min(0, ms));
     }
   }
 
@@ -3192,8 +3192,8 @@ export class MatchScene extends Phaser.Scene {
     if (trick) {
       const from = -560, pace = 1.3;
       v.busyUntil = this.time.now + 6000;
-      v.rig.play(this.time.now, [[150, trickSpec(trick, from), inOut], ...trickSteps(trick, from, 330, pace)]);
-      this.tricking[player.id] = { trick, contact: this.time.now + 150 - from * pace, pace, struck: true };
+      v.rig.play(this.time.now, [[150, trickSpec(trick, from), inOut], ...trickSteps(trick, from, 230, pace)]);
+      this.tricking[player.id] = { trick, contact: this.time.now + 150 - from * pace, pace, struck: true, hold: 230 };
     }
     const overhead = ['smash_x4', 'smash_x3', 'vibora', 'bandeja'].includes(baseId(shot));
     if (!trick) this.setPose(player.id, overhead ? 'smashPrep' : 'fhPrep');
