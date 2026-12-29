@@ -7,6 +7,7 @@ import { READY, solve, type Key, type Pose } from '../art/human/skeleton';
 import { jog, jogCycle, STROKES3 } from '../art/human/strokes';
 import { lookOf, racketOps } from '../art/toon/character';
 import { drawOps, rectPath, shadeHex } from '../art/toon/ops';
+import { noHonours } from '../career/honours';
 import { heroLook } from '../career/profile';
 import { HEIGHT, WIDTH } from '../config';
 import { rhythm } from '../haptics';
@@ -68,7 +69,7 @@ const lookNow = (): Appearance => heroLook(getSave().profile);
 /** In the tunnel the kit and the racket are seen from very close: until he has chosen a look of his own he comes out in Marea with the Ola (the owner's choice). */
 const lookInTunnel = (): Appearance => {
   const p = getSave().profile, w = p.wardrobe;
-  if (p.honours.kit) return heroLook(p); // a kit won with a title is his own look as well
+  if (p.honours.kit !== noHonours().kit) return heroLook(p); // a kit won with a title is his own look as well
   return heroLook({ ...p, wardrobe: { ...w, outfit: w.outfit ?? 'marea', racket: w.racket ?? 'ola' } });
 };
 

@@ -480,8 +480,8 @@ const trick = (id: string, sit: string, theirs = false) => (o: Options): void =>
   open('MatchScene', { practice: 'court', career: null });
   type Point = { holder: number; formation: [string, string] };
   const s = game.scene.getScene('MatchScene') as unknown as {
-    scene: Phaser.Scenes.ScenePlugin; practice: string; court: { sit: string | null }; point: Point;
-    clearMenu: () => void; practiceMenu: () => void; rallyTargets: (p: Point) => object; movePlayers: (t: object, ms: number) => void; performHit: (shot: unknown, way: string) => void;
+    scene: Phaser.Scenes.ScenePlugin; practice: string; court: { sit: string | null }; point: Point; menu: unknown[];
+    clearMenu: () => void; practiceMenu: () => void; rallyTargets: (p: Point) => object; movePlayers: (t: object, ms: number) => void; performHit: (shot: unknown, way: string, prefer?: undefined, o?: object) => void;
   };
   const up = (): boolean => s.scene.isActive() && s.practice === 'court';
   setTimeout(() => {
@@ -489,13 +489,17 @@ const trick = (id: string, sit: string, theirs = false) => (o: Options): void =>
     s.court.sit = sit;
     s.clearMenu();
     s.practiceMenu();
-    if (theirs) setTimeout(() => {
-      if (!up()) return;
+    if (!theirs) return;
+    // as soon as your own menu is there, the ball is theirs
+    const wait = setInterval(() => {
+      if (!up()) return clearInterval(wait);
+      if (s.menu.length === 0) return;
+      clearInterval(wait);
       s.clearMenu();
       s.point = { ...s.point, holder: 1, formation: [s.point.formation[1], s.point.formation[0]] };
       s.movePlayers(s.rallyTargets(s.point), 500);
-      setTimeout(() => { if (up()) s.performHit(SPECIALS.find((x) => x.id === id), ['parallel', 'middle', 'cross'][Math.floor(Math.random() * 3)]); }, 900);
-    }, 1500);
+      setTimeout(() => { if (up()) s.performHit(SPECIALS.find((x) => x.id === id), ['parallel', 'middle', 'cross'][Math.floor(Math.random() * 3)], undefined, { force: 'winner' }); }, 900);
+    }, 100);
   }, 900);
 };
 /** The two new special shots and the two start screens in turn (v0.315). */
