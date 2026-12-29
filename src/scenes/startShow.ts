@@ -111,6 +111,7 @@ class WallShow implements Show {
   private fly = { a: [0, 0, 0], b: [0, 0, 0], t: 0, len: 1, arc: 0, out: false };
   private next = 0;
   private want = 0;
+  private meet = 0;
   private struck = true;
   private hits = 0;
   private bounce = 9;
@@ -154,6 +155,7 @@ class WallShow implements Show {
     const xs = DRIVES[n].clip.keys.slice(1, 4).map(([, p]) => this.reach(p).x), left = lo - Math.min(...xs), right = hi - Math.max(...xs);
     const like = [-0.62, 0.6, -0.4, 0.66, -0.12][n] - r.x;
     this.want = left > right ? (left + right) / 2 : max(left, min(right, like));
+    this.meet = r.x;
     const from = this.fly.out ? this.fly.b : this.glassPoint();
     this.fly = { a: from, b: [this.want + r.x, this.HOME - 0.35, r.z], t: 0, len: 0.92, arc: n === 4 ? 0.5 : 0.24, out: false };
     this.struck = false;
@@ -242,6 +244,8 @@ class WallShow implements Show {
     const vx = m.go.x + (v - m.go.x) * (1 - exp(-s * 14));
     m.go.x = abs(vx) < 0.02 && abs(dx) < 0.01 ? 0 : vx;
     h.x += m.go.x * s;
+    // the last stretch: ball and racket meet, even if he is a few centimetres short
+    if (!f.out && this.end === 'no') f.b[0] = this.want + this.meet + (h.x - this.want) * smooth(f.t / f.len);
     const d = DRIVES[this.next];
     if (!f.out && !this.struck && f.len - f.t <= d.hit) { this.struck = true; h.actor.play(d.clip); }
     if (this.end === 'gone') { this.ball.setVisible(false); this.ballShadow.setVisible(false); }
