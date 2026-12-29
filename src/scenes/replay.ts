@@ -3,7 +3,7 @@ import type { BodyPose } from '../art/bodyDynamics';
 import type { PoseSpec } from '../art/toon/character';
 import type { Gaze } from '../art/running';
 import { project } from '../art/camera';
-import { replaySound, perfectSound, sfx } from '../audio';
+import { replaySound, sfx } from '../audio';
 import { HD_SCALE, WIDTH } from '../config';
 import { rhythm } from '../haptics';
 import { T } from '../i18n';
@@ -170,7 +170,6 @@ export class Replay<F extends string = string> {
     if (!r.hit && r.t >= r.info.hitAt) {
       r.hit = true;
       replaySound('hit');
-      if (r.info.perfect) perfectSound(0.6);
       rhythm([[0, 'heavy'], [90, 'light']]);
       const at = this.host.ballAt();
       const f = scene.add.circle(at.x, at.y, 7, 0xffe066, 0.9).setDepth(7995);

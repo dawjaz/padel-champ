@@ -30,7 +30,7 @@ import { CLIPS } from '../art/human/clips';
 import { Motion } from '../art/human/motion';
 import { celeClipOf, trailOf, type CeleClip } from '../career/wardrobe';
 import { ARENA_NET_KEY, BALL_KEY, ARENA_W, ARENA_X, cheerStripH, DOT_KEY, ensureArenaTextures, ensureCheerTexture, ensureBallTextures, ensureCoinTexture, ensureFlatTextures, GLOW_KEY, RING_KEY, SHADOW_KEY } from '../art/hdTextures';
-import { audioLeadMs, crowdOoh, crowdHush, crowdSound, crowdWave, impactSound, perfectSound, powerSmashSound, sfx, specialSound } from '../audio';
+import { audioLeadMs, crowdOoh, crowdHush, crowdSound, crowdWave, impactSound, powerSmashSound, sfx, specialSound } from '../audio';
 import { hitKind } from '../sfxKind';
 import { HEIGHT, WIDTH, HD_SCALE } from '../config';
 import playersData from '../data/players.json';
@@ -3519,8 +3519,6 @@ export class MatchScene extends Phaser.Scene {
         hitKind(baseId(step.shot), false, step.shot.flight.speed),
         baseId(step.shot).startsWith('smash_') || step.shot.id === 'rulo' ? 1 : Math.max(0.15, Math.min(1, step.shot.flight.speed / 30)),
       );
-      // the weight of a perfect hit starts with the hit itself (the flash waits for the sound, so from there it would come as a second knock)
-      if (this.perfect && attacker.id === this.heroId) perfectSound(step.kind === 'serve' ? 0.5 : 0.75);
       const power = step.kind === 'serve' ? 0.3 : Math.min(1, step.shot.flight.speed / 34 + (baseId(step.shot).startsWith('smash_') ? 0.4 : 0));
       if (isPowerfulSmash(step)) powerSmashSound();
       this.strike(lead, attacker.id, step.kind === 'serve' ? null : step.shot, landX - this.pos[attacker.id].x, () => {
