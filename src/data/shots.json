@@ -904,7 +904,7 @@
     "kind": "special",
     "stat": "power",
     "power": 1.6,
-    "cost": 6,
+    "cost": 5,
     "risk": 0.09,
     "out": "mid",
     "fit": {
@@ -958,7 +958,7 @@
     "kind": "special",
     "stat": "spin",
     "power": 1.65,
-    "cost": 6,
+    "cost": 5,
     "risk": 0.08,
     "out": "mid",
     "fit": {
@@ -1011,7 +1011,7 @@
     "kind": "special",
     "stat": "technique",
     "power": 1.55,
-    "cost": 5,
+    "cost": 4,
     "risk": 0.05,
     "out": "mid",
     "fit": {
@@ -1067,7 +1067,7 @@
     "kind": "special",
     "stat": "technique",
     "power": 1.5,
-    "cost": 5,
+    "cost": 4,
     "risk": 0.08,
     "out": "low",
     "fit": {
