@@ -13,7 +13,8 @@ import { hitFlashFx, impactPicture } from './courtFx';
 import { TrailPainter } from './trails';
 import { trailOf } from '../career/wardrobe';
 import { NearWall } from './nearWall';
-import { ballPoint, buildFlight, flightDuration, speedAt, type Flight, type FlightEvent } from '../art/ballPath';
+import { softFlash } from './softFlash';
+import { ballPoint, buildCoast, buildFlight, flightDuration, speedAt, TIME_SCALE, type Flight, type FlightEvent } from '../art/ballPath';
 import { themeIdOfCity } from '../art/hd/courtThemes';
 import { serveBallH } from '../art/serveDrop';
 import { IDENTITY, launchSpin, rotate, type Mat3, type Vec3 } from '../art/spin';
@@ -741,7 +742,23 @@ export class MinigameScene extends Phaser.Scene {
         const out = f.events.some((e) => e.kind === 'out');
         if (out) {
           this.ballShadow.setVisible(false);
-          this.tweens.add({ targets: this.ball, alpha: 0, scale: this.ball.scale * 0.5, y: this.ball.y - 30, duration: 300, onComplete: () => this.ball.setVisible(false).setAlpha(1) });
+          const coast = buildCoast(f, 0);
+          if (coast.caught) {
+            // over the back wall: it flies on over the stands and somebody in the crowd has it
+            this.tweens.addCounter({
+              from: 0,
+              to: 1,
+              duration: coast.duration * TIME_SCALE * 1000,
+              onUpdate: (tw) => {
+                const u = tw.getValue() ?? 0;
+                const p = ballPoint(coast.path, u);
+                this.placeBall(p.x, p.z, p.h);
+                this.ballShadow.setVisible(false);
+                if (u > 0.8) this.ball.setAlpha((1 - u) / 0.2);
+              },
+              onComplete: () => this.ball.setVisible(false).setAlpha(1),
+            });
+          } else this.tweens.add({ targets: this.ball, alpha: 0, scale: this.ball.scale * 0.5, y: this.ball.y - 30, duration: 300, onComplete: () => this.ball.setVisible(false).setAlpha(1) });
         }
         done();
       },
@@ -750,7 +767,7 @@ export class MinigameScene extends Phaser.Scene {
 
   /** A big call across the court for a ball sent out of it. */
   private bigCall(text: string): void {
-    this.cameras.main.flash(160, 255, 240, 170);
+    softFlash(this, 0xfff0aa);
     sfx('pointCrowd');
     const t = this.add
       .text(WIDTH / 2, this.mid(170), text, { fontFamily: DISPLAY, resolution: HD_SCALE, fontSize: '38px', color: '#ffe066' })

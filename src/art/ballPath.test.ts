@@ -820,6 +820,34 @@ describe('por tres and por cuatro leave the court only where the stands are not'
     }
   });
 
+  it('a winning ball over the back wall is seen to go over it: high and still climbing, then away over the stands, never down across the fence', () => {
+    let caught = 0;
+    for (const id of ['smash_x4', 'sp_skyrocket']) {
+      for (let i = 0; i < 80; i++) {
+        const hitterSide = (i % 2) as 0 | 1;
+        const from = { x: ((i % 7) - 3) * 1.1, z: hitterSide === 0 ? 11.5 + (i % 5) : 8.5 - (i % 5) };
+        const f = buildFlight({ from, startH: 2.1 + (i % 3) * 0.3, hitterSide, shot: shot(id), landX: ((i % 5) - 2) * 1.6, outcome: 'winner', seed: i });
+        const out = f.events.find((e) => e.kind === 'out')!;
+        if (Math.abs(out.z - (hitterSide === 0 ? 0 : 20)) > 0.05) continue;
+        expect(out.h).toBeGreaterThanOrEqual(5.3);
+        for (let k = 1; k < f.path.length; k++) {
+          const [a, b] = [f.path[k - 1], f.path[k]];
+          expect(b.t).toBeGreaterThan(a.t - 1e-9);
+          expect(Math.hypot(b.x - a.x, b.z - a.z, b.h - a.h)).toBeLessThan(1.2);
+        }
+        if (hitterSide === 1) continue;
+        const c = buildCoast(f, 1);
+        expect(c.caught).toBe(true);
+        caught++;
+        for (const p of c.path) expect(p.h).toBeGreaterThan(4.3);
+        expect(c.path[c.path.length - 1].z).toBeLessThan(-2.4);
+        expect(c.path[c.path.length - 1].z).toBeGreaterThan(-12);
+        expect(Math.max(...c.path.map((p) => p.h))).toBeLessThan(6.8);
+      }
+    }
+    expect(caught).toBeGreaterThan(40);
+  });
+
   it('after leaving the court the ball is stopped by the hoardings within a few metres', () => {
     for (const id of ['smash_x3', 'smash_x4']) {
       for (let i = 0; i < 60; i++) {
@@ -827,6 +855,7 @@ describe('por tres and por cuatro leave the court only where the stands are not'
         const from = { x: ((i % 5) - 2) * 1.2, z: hitterSide === 0 ? 12.5 : 7.5 };
         const f = buildFlight({ from, startH: 2.1, hitterSide, shot: shot(id), landX: (i % 3 - 1) * 2, outcome: 'winner', landDepth: 5, glass: true, seed: i });
         const c = buildCoast(f, shot(id).flight.spin);
+        if (c.caught) continue; // over the far wall, into the crowd (see below)
         for (const p of c.path) {
           expect(Math.abs(p.x)).toBeLessThanOrEqual(5 + OUTSIDE_LIMIT.side + 1e-6);
           expect(p.z).toBeGreaterThanOrEqual(-OUTSIDE_LIMIT.back - 1e-6);

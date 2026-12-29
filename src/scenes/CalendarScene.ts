@@ -7,6 +7,7 @@ import { activeBracket, enterEvent, entryCheck, skipWeek, tournamentActive } fro
 import { levelOf } from '../career/profile';
 import { campNow, markCampNudged, shouldNudgeCamp } from '../career/camp';
 import { eventName, eventsOfWeek, newPartners, partnerById, WEEKS } from '../career/season';
+import { positionOf } from '../career/ranking';
 import { divisionById } from '../career/tournament';
 import { getSave, updateSave } from '../save';
 import { applyLightScreen, bakedShape, drawCard, drawCoin, makeThemeButton, screenHeader, TC, themeText } from '../theme';
@@ -147,7 +148,7 @@ export class CalendarScene extends Phaser.Scene {
     drawCard(sc, WIDTH - 24, 56, { radius: 14 });
     this.dyn.push(sc);
     this.label(26, 84, T('SEASON {0}   WEEK {1}/{2}', c.season, c.week, WEEKS), 16, TC.navy, 0, true);
-    this.label(26, 106, T('RANKING {0}  TITLES {1}', c.rankPoints, c.titles), 11, TC.sub, 0);
+    this.label(26, 106, T('RANKING #{0}  TITLES {1}', positionOf(c), c.titles), 11, TC.sub, 0);
     this.label(WIDTH - 26, 84, T('LEVEL {0}', level), 13, TC.orange, 1, true);
     const partner = partnerById(c.partnerId);
     // The partner is chosen between tournaments only.

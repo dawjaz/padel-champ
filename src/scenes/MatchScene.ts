@@ -36,6 +36,7 @@ import { applyHd } from '../hd';
 import { eventStamp, touchTime } from '../touchTime';
 import { playSettings } from '../debug';
 import { keyFace } from './keyFace';
+import { softFlash } from './softFlash';
 import { DISPLAY, BODY, bakedShape, type BakedShape, makeSideSwitch, makeThemeButton, TC, themeText } from '../theme';
 import { pickStarReceiver, pickHit, pickReceive, pickServe } from '../game/ai';
 import { baseId, DIRECTIONS, shotsOfKind, SPECIALS } from '../game/catalog';
@@ -828,7 +829,7 @@ export class MatchScene extends Phaser.Scene {
       sh.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.1, p.scale * 0.4);
     }
     const b = project(this.ballFloor.x, this.ballFloor.z);
-    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(this.ballSize(b.scale) * 1.15, this.ballSize(b.scale) * 0.4).setVisible(!this.cele);
+    this.ballShadow.setPosition(b.x, b.y).setDisplaySize(this.ballSize(b.scale) * 1.15, this.ballSize(b.scale) * 0.4).setVisible(!this.cele && this.ballFloor.z > -0.4);
     if (this.activeId) {
       const p = project(this.pos[this.activeId].x, this.pos[this.activeId].z);
       this.ring.setPosition(p.x, p.y).setDisplaySize(p.scale * 1.5 + 4, p.scale * 0.6 + 4).setVisible(true);
@@ -910,8 +911,19 @@ export class MatchScene extends Phaser.Scene {
     this.ballGlow.setPosition(p.x, p.y).setDisplaySize(d * 3.4, d * 3.4);
     // A ball lying on (or just above) the floor is sorted with the players, so a player standing in front covers it.
     const low = h < 0.4;
-    this.ball.setDepth(low ? p.y + 0.5 : 5000);
-    this.ballGlow.setDepth(low ? p.y + 0.4 : 4999);
+    // a ball on its way over the far wall flies past in front of the score as well, so that everybody sees it go
+    const gone = this.overBack && z < 9 && h > 1.5;
+    this.ball.setDepth(low ? p.y + 0.5 : gone ? 9996 : 5000);
+    this.ballGlow.setDepth(low ? p.y + 0.4 : gone ? 9995 : 4999);
+    if (gone) {
+      // (the score has a camera of its own, which neither pans nor zooms: the same place on the glass of the phone, in its terms)
+      const c = this.cameras.main;
+      const k = c.zoom / this.ui.zoom;
+      const gx = WIDTH / 2 + (p.x - c.midPoint.x) * k;
+      const gy = this.L.h / 2 + (p.y - c.midPoint.y) * k;
+      this.ball.setPosition(gx, gy).setDisplaySize(d * k, d * k);
+      this.ballGlow.setPosition(gx, gy).setDisplaySize(d * 3.4 * k, d * 3.4 * k);
+    }
     if (trail) {
       this.trail.push({ x: p.x, y: p.y, d });
       if (this.trail.length > 14) this.trail.shift();
@@ -921,6 +933,9 @@ export class MatchScene extends Phaser.Scene {
     this.drawTrail();
     this.redrawOverlay();
   }
+
+  /** The ball of this shot leaves over the far back wall. */
+  private overBack = false;
 
   /** The ball's path of the last moments: a light band that narrows and fades towards its end. */
   private drawTrail(): void {
@@ -1085,7 +1100,7 @@ export class MatchScene extends Phaser.Scene {
 
   private powerSmashFx(): void {
     buzz('heavy');
-    this.cameras.main.flash(150, 255, 150, 60);
+    softFlash(this, 0xff963c);
     this.shake(220, 0.006);
     const y = this.L.banner;
     const rays = this.add.graphics().setDepth(9993);
@@ -1114,7 +1129,7 @@ export class MatchScene extends Phaser.Scene {
 
   /** A flash of light and a shock ring where the ball is when a point is won. */
   private winFlash(): void {
-    this.cameras.main.flash(170, 255, 246, 170);
+    softFlash(this, 0xfff6aa);
     const p = project(this.ballFloor.x, this.ballFloor.z);
     for (let i = 0; i < 2; i++) {
       const ring = this.add.circle(p.x, p.y, 10, 0xffffff, 0).setStrokeStyle(3, 0xffe066, 1).setDepth(7994).setScale(0.3);
@@ -3461,6 +3476,7 @@ export class MatchScene extends Phaser.Scene {
     if (plan && offer.reach) targets[runner.id] = offer.reach;
     const hangU = exit && flight.duration > 0 && from < 1 ? Math.min(1, Math.max(from + 0.05, exit.t / flight.duration)) : 1;
     const remain = duration * (hangU - from);
+    this.overBack = flight.events.some((e) => e.kind === 'out' && e.z < 0.05);
     const wallMs = duration * hangU;
     const arc = plan && exit
       ? runOutArc({ path: flight.path, flightMs: duration, from: Math.max(0, ...flight.events.filter((e) => e.kind !== 'out' && e.t < exit.t).map((e) => e.t)), contact: { ...plan.contact, h: plan.h }, hitMs: wallMs + plan.hitMs, maxX: RUN_OUT_MAX_X })
@@ -3545,11 +3561,23 @@ export class MatchScene extends Phaser.Scene {
       to: 1,
       duration: ms,
       onUpdate: (tween: Phaser.Tweens.Tween) => {
-        const p = ballPoint(asFlight.path, tween.getValue() ?? 0);
+        const u = tween.getValue() ?? 0;
+        const p = ballPoint(asFlight.path, u);
         this.setBall(p.x, p.z, p.h);
+        // somebody in the crowd has it
+        if (coast.caught && u > 0.8) {
+          this.ball.setAlpha((1 - u) / 0.2);
+          this.ballGlow.setAlpha((0.8 * (1 - u)) / 0.2);
+        }
       },
       onComplete: () => {
         this.coastRunning = false;
+        if (!coast.caught) return;
+        this.trail = [];
+        this.drawTrail();
+        this.ball.setVisible(false).setAlpha(1);
+        this.ballGlow.setVisible(false).setAlpha(0.8);
+        this.ballShadow.setVisible(false);
       },
     });
     const last = coast.path[coast.path.length - 1];
