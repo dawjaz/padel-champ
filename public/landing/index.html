@@ -7,144 +7,285 @@
 <link rel="icon" type="image/png" sizes="16x16" href="../icons/favicon-16.png" />
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
 <title>PorTres: Padel Career</title>
-<meta name="description" content="A tactical padel career game. Call every shot, find the gap, unleash specials and climb from the club courts to the big finals. Out now on Android and iPhone." />
+<meta name="description" content="A tactical padel career game. Call every shot, find the gap, unleash specials and build a career from the Club Cup to the Season Finals. Out now on Android and iPhone." />
 <meta property="og:title" content="PorTres: Padel Career" />
 <meta property="og:description" content="Call every shot. Climb the padel ranks. Out now on Android and iPhone." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://www.portresgame.com/" />
-<meta property="og:image" content="https://www.portresgame.com/og.jpg?v=1.0.2" />
+<meta property="og:image" content="https://www.portresgame.com/og.jpg?v=1.1.0" />
 <meta property="og:image:width" content="1024" />
 <meta property="og:image:height" content="537" />
 <meta name="twitter:card" content="summary_large_image" />
 <style>
-  :root { --navy:#0a0f2e; --card:#141b4a; --lime:#c6f23a; --orange:#ff5a1f; --gold:#ffc21f; --text:#e8eefc; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--navy); color:var(--text); font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  a { color:#8fc1ff; }
-  header, section, footer { max-width:960px; margin:0 auto; padding:40px 20px; }
-  .hero { display:grid; grid-template-columns:1fr; gap:28px; align-items:center; text-align:center; padding-top:56px; }
-  @media (min-width:760px){ .hero { grid-template-columns:1.1fr .9fr; text-align:left; } }
-  h1 { font-size:clamp(2.2rem,7vw,3.6rem); line-height:1.05; margin:0 0 8px; letter-spacing:-.02em; font-style:italic; }
-  h1 span { color:var(--orange); }
-  .tag { color:var(--gold); font-weight:700; font-size:1.2rem; margin:0 0 14px; }
-  h2 { font-size:1.5rem; color:var(--gold); margin:0 0 16px; }
-  video { width:100%; max-width:300px; aspect-ratio:9/16; border-radius:18px; border:2px solid #243080; background:#000; justify-self:center; }
-  .badge { display:inline-block; background:var(--lime); color:#10200a; font-weight:800; border-radius:999px; padding:6px 16px; font-size:.9rem; margin-bottom:16px; }
-  .features { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
-  @media (min-width:720px){ .features { grid-template-columns:repeat(4,1fr); } }
-  @media (max-width:420px){ .features { grid-template-columns:1fr; } }
-  .features div { background:var(--card); border-radius:14px; padding:16px 18px; }
-  .features b { color:var(--lime); display:block; margin-bottom:4px; }
-  .features span { font-size:.95rem; }
-  .shots { display:flex; gap:14px; overflow-x:auto; padding-bottom:10px; scroll-snap-type:x mandatory; }
-  .shots img { height:420px; width:auto; border-radius:14px; scroll-snap-align:start; border:1px solid #243080; }
-  button { padding:14px 22px; border:0; border-radius:12px; background:var(--orange); color:#fff; font-weight:800; font-size:1rem; cursor:pointer; }
-  .lang { max-width:960px; margin:0 auto; padding:14px 20px 0; display:flex; gap:6px; justify-content:flex-end; }
-  .lang button { padding:8px 14px; min-height:40px; border-radius:10px; background:var(--card); color:var(--text); font-size:.9rem; }
-  .lang button.on { background:var(--orange); }
-  .links { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
-  .links.left { justify-content:flex-start; }
-  .social a { border:1px solid #243080; border-radius:10px; text-decoration:none; }
-  .clips { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
-  @media (min-width:720px){ .clips { grid-template-columns:repeat(4,1fr); } }
-  .clips video { max-width:none; aspect-ratio:9/16; }
-  .links a { display:inline-block; padding:12px 14px; min-height:44px; }
-  .links a.play { background:var(--lime); color:#10200a; font-weight:800; border-radius:12px; padding:14px 24px; text-decoration:none; }
-  footer { text-align:center; font-size:.9rem; opacity:.75; border-top:1px solid #1b2460; }
+  @font-face { font-family:Anton; font-weight:400; font-display:swap; src:url(fonts/anton-latin-400-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F,U+20AC; }
+  @font-face { font-family:Anton; font-weight:400; font-display:swap; src:url(fonts/anton-latin-ext-400-normal.woff2) format("woff2"); unicode-range:U+0100-02BA,U+1E00-1E9F; }
+  @font-face { font-family:Nunito; font-weight:600; font-display:swap; src:url(fonts/nunito-latin-600-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F,U+20AC; }
+  @font-face { font-family:Nunito; font-weight:600; font-display:swap; src:url(fonts/nunito-latin-ext-600-normal.woff2) format("woff2"); unicode-range:U+0100-02BA,U+1E00-1E9F; }
+  @font-face { font-family:Nunito; font-weight:800; font-display:swap; src:url(fonts/nunito-latin-800-normal.woff2) format("woff2"); unicode-range:U+0000-00FF,U+2000-206F,U+20AC; }
+  @font-face { font-family:Nunito; font-weight:800; font-display:swap; src:url(fonts/nunito-latin-ext-800-normal.woff2) format("woff2"); unicode-range:U+0100-02BA,U+1E00-1E9F; }
+  :root { --night:#0b1238; --court:#14606b; --blue:#23409f; --orange:#ff5a1f; --gold:#ffc21f; --white:#fff; }
+  * { box-sizing:border-box; }
+  html { background:var(--night); -webkit-text-size-adjust:100%; }
+  body { margin:0; color:var(--white); font:600 1.0625rem/1.55 Nunito,system-ui,sans-serif; overflow-x:hidden; }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid var(--gold); outline-offset:3px; }
+  h2, .names b, .step h3 { font-family:Anton,Impact,sans-serif; font-weight:400; transform:skewX(-8deg); transform-origin:left; }
+  h2 { font-size:clamp(2rem,1.3rem + 3.2vw,3.75rem); line-height:1.12; margin:0 0 .35em; max-width:18ch; text-wrap:balance; }
+  p { margin:0; max-width:56ch; }
+  ul, ol { list-style:none; margin:0; padding:0; }
+  img, video { display:block; max-width:100%; }
+  .in { max-width:1160px; margin:0 auto; padding:72px 22px; }
+  .lang { position:absolute; z-index:3; top:14px; right:16px; display:flex; gap:4px; }
+  .lang button { min-width:44px; min-height:44px; border:0; border-radius:4px; background:rgba(11,18,56,.72); color:#fff; font:800 .9rem Nunito,sans-serif; cursor:pointer; }
+  .lang button.on { background:#fff; color:var(--night); }
+
+  /* Hero: the shot fills the phone; on a wide screen it stands behind a slanted edge, the shape of the logo. */
+  .hero { position:relative; min-height:100svh; display:flex; align-items:flex-end; overflow:hidden; }
+  .hero video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 40%; }
+  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,var(--night) 18%,rgba(11,18,56,.88) 34%,rgba(11,18,56,0) 52%); }
+  .hero .copy { position:relative; z-index:2; display:flex; flex-direction:column; min-height:100svh; padding:14px 22px 30px; width:100%; }
+  .hero h1 { margin:0 0 auto; }
+  .hero h1 img { width:min(45vw,200px); height:auto; }
+  .tag { font-weight:800; font-size:1.3rem; line-height:1.3; margin-bottom:8px; }
+  .stores { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; max-width:none; }
+  .stores a { flex:1 1 220px; max-width:320px; text-align:center; background:var(--gold); color:var(--night); font-weight:800; text-decoration:none; padding:14px 20px; border-radius:6px; }
+  .stores a:hover { background:#ffd35c; }
+
+  .shots { background:var(--blue); }
+  .shots .stage { margin-top:28px; display:grid; gap:18px; }
+  .shots video { width:100%; aspect-ratio:4/5; object-fit:cover; object-position:50% 52%; background:#1b2f7c; border:4px solid #fff; }
+  .names button { display:block; width:100%; text-align:left; padding:12px 14px; min-height:48px; border:0; border-left:6px solid transparent; background:none; color:#fff; font:inherit; cursor:pointer; }
+  .names b { display:block; font-size:1.55rem; line-height:1.25; }
+  .names span { display:none; }
+  .names [aria-pressed=true] { background:var(--night); border-left-color:var(--orange); }
+  .names [aria-pressed=true] span { display:block; margin-top:4px; }
+
+  .films .in { padding-right:0; max-width:none; }
+  .films ul { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x proximity; margin-top:28px; padding:4px 22px 18px 4px; }
+  .films li { flex:0 0 min(66vw,270px); scroll-snap-align:start; }
+  .film { position:relative; }
+  .film video { width:100%; aspect-ratio:9/16; background:#000; object-fit:cover; border-radius:8px; }
+  .film button { position:absolute; inset:0; width:100%; border:0; background:none; cursor:pointer; border-radius:8px; }
+  .film svg { position:absolute; left:50%; bottom:16px; width:64px; height:64px; margin-left:-32px; padding:17px; border-radius:50%; background:var(--orange); fill:#fff; }
+  .film.on button { display:none; }
+  .films li p { margin-top:10px; font-weight:800; line-height:1.3; }
+
+  /* The court: white lines between the three steps of a point. */
+  .how { background:var(--court); }
+  .steps { margin-top:28px; border-top:4px solid #fff; }
+  .step { padding:26px 0; border-bottom:4px solid #fff; display:grid; grid-template-columns:38% 1fr; gap:18px; align-items:center; }
+  .step h3 { font-size:1.7rem; line-height:1.2; margin:0 0 .3em; }
+  .step img, .duo img { width:100%; height:auto; border-radius:8px; }
+
+  .duo { display:grid; gap:26px; }
+  .duo ul { margin-top:8px; }
+  .duo li { padding:12px 0; border-top:1px solid rgba(255,255,255,.28); }
+  .duo .pics { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .locker { background:#fff; color:var(--night); }
+  .fits { display:grid; grid-template-columns:1fr 1fr; gap:4px; }
+  .fits img { width:100%; height:auto; }
+  .get { background:var(--orange); color:var(--night); }
+  .get .stores a { background:var(--night); color:#fff; }
+  .get .stores a:hover { background:#1b2766; }
+  footer .in { padding-top:44px; padding-bottom:44px; }
+  footer p { max-width:none; }
+  .row { display:flex; flex-wrap:wrap; gap:0 22px; }
+  .row a { display:inline-block; padding:11px 0; }
+
+  @media (min-width:860px) {
+    .in { padding:104px 40px; }
+    .hero { align-items:center; min-height:min(100svh,860px); }
+    .hero video { inset:0 0 0 auto; width:50%; clip-path:polygon(16% 0,100% 0,100% 100%,0 100%); }
+    .hero::after { display:none; }
+    .hero .copy { display:block; min-height:0; max-width:1160px; margin:0 auto; padding:60px 40px; }
+    .hero .copy > * { max-width:46%; }
+    .hero h1 { margin-bottom:14px; }
+    .hero h1 img { width:100%; max-width:440px; }
+    .tag { font-size:1.6rem; }
+    .stores a { flex:0 1 auto; padding:16px 26px; }
+    .shots .stage { grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:44px; align-items:center; }
+    .names b { font-size:2.1rem; }
+    .films .in { padding-left:max(40px,calc((100vw - 1080px)/2)); }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:4px solid #fff; }
+    .step { grid-template-columns:1fr; align-content:start; align-items:start; padding:26px; border-bottom:0; border-left:4px solid #fff; }
+    .step:last-child { border-right:4px solid #fff; }
+    .duo { grid-template-columns:1fr 1fr; gap:64px; align-items:center; }
+    .locker .duo { grid-template-columns:1fr; gap:36px; }
+    .fits { grid-template-columns:repeat(4,1fr); }
+  }
 </style>
 </head>
 <body>
-<nav class="lang" aria-label="Language"><button data-l="en">EN</button><button data-l="pl">PL</button><button data-l="es">ES</button></nav>
+<nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="pl">PL</button><button type="button" data-l="es">ES</button></nav>
 <header class="hero">
-  <div>
-    <span class="badge" data-i18n="badge">OUT NOW · ANDROID &amp; iPHONE</span>
-    <h1>Por<span>Tres</span><br>Padel Career</h1>
+  <video src="shots/scorpion.mp4?v=1.1.0" poster="shots/scorpion.jpg?v=1.1.0" autoplay muted loop playsinline aria-hidden="true"></video>
+  <div class="copy">
+    <h1><img src="logo.webp?v=1.1.0" width="720" height="488" alt="PorTres: Padel Career"></h1>
     <p class="tag" data-i18n="tag">Call every shot. Climb the ranks.</p>
-    <p data-i18n="intro">A tactical padel game for your phone. Pick the shot, aim at the gap, time your swing and use the glass. Build your player, win cups and work your way from the club courts to the big finals.</p>
-    <p class="links"><a class="play" href="https://play.google.com/store/apps/details?id=studio.davj.portres" rel="noopener" data-i18n="play">Get it on Google Play</a><a class="play" href="https://apps.apple.com/app/id6841467926" rel="noopener" data-i18n="appstore">Download on the App Store</a></p>
+    <p data-i18n="intro">A tactical padel game for your phone. You pick the shot, the target and the moment. Free on Android and iPhone.</p>
+    <p class="stores"><a href="https://play.google.com/store/apps/details?id=studio.davj.portres" rel="noopener" data-i18n="play">Get it on Google Play</a><a href="https://apps.apple.com/app/id6841467926" rel="noopener" data-i18n="appstore">Download on the App Store</a></p>
   </div>
-  <video src="gameplay.mp4?v=1.0.2" poster="poster.jpg?v=1.0.2" autoplay muted loop playsinline controls></video>
 </header>
 
-<section>
-  <h2 data-i18n="h_how">How it plays</h2>
-  <div class="features">
-    <div><b data-i18n="f1t">Command duels</b><span data-i18n="f1">Choose the shot and the target, then time the swing. Every rally is a small chess game.</span></div>
-    <div><b data-i18n="f2t">Use the glass</b><span data-i18n="f2">Walls are part of the court. Wait for the rebound or hit before the bounce.</span></div>
-    <div><b data-i18n="f3t">Special moves</b><span data-i18n="f3">Build up guts and unleash Sky Rocket, Venom, Corner Lock and Freeze at the right moment.</span></div>
-    <div><b data-i18n="f4t">A real career</b><span data-i18n="f4">Level up, spend skill points, collect gear, enter cups and chase the ranking.</span></div>
+<section class="shots"><div class="in">
+  <h2 data-i18n="h_shots">Six shots nobody wants to face</h2>
+  <p data-i18n="p_shots">Each one costs guts, so save them for the point that matters. Tap a name to see the shot.</p>
+  <div class="stage">
+    <video id="stage" src="shots/scorpion.mp4?v=1.1.0" poster="shots/scorpion.jpg?v=1.1.0" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <ul class="names">
+      <li><button type="button" data-shot="scorpion" aria-pressed="true"><b>Scorpion</b><span data-i18n="s_scorpion">Racket behind the head, back to the net. Left, middle or right: nobody reads it.</span></button></li>
+      <li><button type="button" data-shot="granwilly" aria-pressed="false"><b>Gran Willy</b><span data-i18n="s_granwilly">Between the legs, back to the net, however hard the ball came.</span></button></li>
+      <li><button type="button" data-shot="skyrocket" aria-pressed="false"><b>Sky Rocket</b><span data-i18n="s_skyrocket">A Por Cuatro so hard it almost always flies out of the court.</span></button></li>
+      <li><button type="button" data-shot="venom" aria-pressed="false"><b>Venom Vibora</b><span data-i18n="s_venom">A vibora with so much side spin that it dies on the side glass.</span></button></li>
+      <li><button type="button" data-shot="cornerlock" aria-pressed="false"><b>Corner Lock</b><span data-i18n="s_cornerlock">A bandeja into the back corner that stays there.</span></button></li>
+      <li><button type="button" data-shot="freeze" aria-pressed="false"><b>Freeze Drop</b><span data-i18n="s_freeze">A drop shot that stops dead behind the net.</span></button></li>
+    </ul>
   </div>
-</section>
+</div></section>
 
-<section>
-  <h2 data-i18n="h_clips">Gameplay</h2>
-  <div class="clips">
-    <video src="clips/1_sky_rocket.mp4?v=1.0.2" poster="clips/1_sky_rocket.jpg?v=1.0.2" controls muted loop playsinline preload="none"></video>
-    <video src="clips/2_use_the_glass.mp4?v=1.0.2" poster="clips/2_use_the_glass.jpg?v=1.0.2" controls muted loop playsinline preload="none"></video>
-    <video src="clips/3_time_the_smash.mp4?v=1.0.2" poster="clips/3_time_the_smash.jpg?v=1.0.2" controls muted loop playsinline preload="none"></video>
-    <video src="clips/4_corner_lock.mp4?v=1.0.2" poster="clips/4_corner_lock.jpg?v=1.0.2" controls muted loop playsinline preload="none"></video>
+<section class="films"><div class="in">
+  <h2 data-i18n="h_films">Turn the sound on</h2>
+  <p data-i18n="p_films">Short films from the game. Some of them test you.</p>
+  <ul>
+    <li><div class="film"><video src="film/update.mp4?v=1.1.0" poster="film/update.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-update" data-i18n="v_update">What is new in 1.1</p></li>
+    <li><div class="film"><video src="film/which-smash.mp4?v=1.1.0" poster="film/which-smash.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-which-smash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-which-smash" data-i18n="v_which-smash">Which smash is this?</p></li>
+    <li><div class="film"><video src="film/match-point.mp4?v=1.1.0" poster="film/match-point.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-match-point"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-match-point" data-i18n="v_match-point">Match point</p></li>
+    <li><div class="film"><video src="film/left-middle-right.mp4?v=1.1.0" poster="film/left-middle-right.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-left-middle-right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-left-middle-right" data-i18n="v_left-middle-right">Left, middle or right?</p></li>
+    <li><div class="film"><video src="film/gran-willy.mp4?v=1.1.0" poster="film/gran-willy.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-gran-willy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-gran-willy" data-i18n="v_gran-willy">Gran Willy</p></li>
+    <li><div class="film"><video src="film/ring-challenge.mp4?v=1.1.0" poster="film/ring-challenge.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-ring-challenge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-ring-challenge" data-i18n="v_ring-challenge">Catch the ring</p></li>
+    <li><div class="film"><video src="film/three-shots.mp4?v=1.1.0" poster="film/three-shots.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-three-shots"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-three-shots" data-i18n="v_three-shots">Three shots only padel players get</p></li>
+    <li><div class="film"><video src="film/scorpion.mp4?v=1.1.0" poster="film/scorpion.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-scorpion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-scorpion" data-i18n="v_scorpion">Scorpion</p></li>
+    <li><div class="film"><video src="film/pick-your-fit.mp4?v=1.1.0" poster="film/pick-your-fit.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-pick-your-fit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-pick-your-fit" data-i18n="v_pick-your-fit">Pick your fit</p></li>
+    <li><div class="film"><video src="film/celebrations.mp4?v=1.1.0" poster="film/celebrations.jpg?v=1.1.0" preload="none" playsinline></video><button type="button" aria-labelledby="f-celebrations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l14 8-14 8z"/></svg></button></div><p id="f-celebrations" data-i18n="v_celebrations">How do you celebrate?</p></li>
+  </ul>
+</div></section>
+
+<section class="how"><div class="in">
+  <h2 data-i18n="h_how">How you win a point</h2>
+  <ol class="steps">
+    <li class="step"><img src="screens/01-call-every-shot.jpg?v=1.1.0" width="608" height="1080" alt="Choosing a shot in a match" loading="lazy"><div><h3 data-i18n="h1t">Call the shot</h3><p data-i18n="h1">Over 20 real padel shots, from the bandeja to the chiquita. The ball you get decides which ones you can play.</p></div></li>
+    <li class="step"><img src="screens/02-find-the-gap.jpg?v=1.1.0" width="608" height="1080" alt="Picking the spot where the ball should land" loading="lazy"><div><h3 data-i18n="h2t">Find the gap</h3><p data-i18n="h2">The court shows where your rivals can reach. Tap the spot they cannot, straight or off the glass.</p></div></li>
+    <li class="step"><img src="screens/04-time-it-right.jpg?v=1.1.0" width="608" height="1080" alt="The timing ring closing on the ball" loading="lazy"><div><h3 data-i18n="h3t">Time the hit</h3><p data-i18n="h3">Touch when the ring closes on the ball. A clean hit is safer and stronger.</p></div></li>
+  </ol>
+</div></section>
+
+<section><div class="in duo">
+  <div>
+    <h2 data-i18n="h_career">From the Club Cup to the Season Finals</h2>
+    <ul><li data-i18n="c1">Create your player, choose your side and pick a partner from twelve.</li><li data-i18n="c2">Play 24-week seasons across 24 cities and climb the world ranking.</li><li data-i18n="c3">Level up and collect 120 pieces of gear that raise your stats.</li><li data-i18n="c4">Win a title and share your champion card with friends.</li></ul>
   </div>
-</section>
+  <div class="pics"><img src="screens/08-your-padel-career.jpg?v=1.1.0" width="608" height="1080" alt="The career screen" loading="lazy"><img src="screens/06-win-your-titles.jpg?v=1.1.0" width="608" height="1080" alt="The champion card after a title" loading="lazy"></div>
+</div></section>
 
-<section>
-  <h2 data-i18n="h_shots">Screenshots</h2>
-  <div class="shots">
-    <img src="01-tactical-padel.jpg?v=1.0.2" alt="Tactical padel match" loading="lazy">
-    <img src="02-call-every-shot.jpg?v=1.0.2" alt="Choosing a shot" loading="lazy">
-    <img src="03-find-the-gap.jpg?v=1.0.2" alt="Aiming at the gap" loading="lazy">
-    <img src="04-unleash-specials.jpg?v=1.0.2" alt="Special moves" loading="lazy">
-    <img src="05-time-it-right.jpg?v=1.0.2" alt="Timing the swing" loading="lazy">
-    <img src="06-win-the-big-points.jpg?v=1.0.2" alt="Winning the big points" loading="lazy">
-    <img src="07-build-your-player.jpg?v=1.0.2" alt="Building your player" loading="lazy">
-    <img src="08-your-padel-career.jpg?v=1.0.2" alt="Padel career" loading="lazy">
+<section class="locker"><div class="in"><div class="duo">
+  <div>
+    <h2 data-i18n="h_locker">Make the player yours</h2>
+    <p data-i18n="p_locker">Outfits, rackets, ball trails and celebrations wait in the locker room. Try them on court before you choose. Looks never change your stats, and the rarest ones are won with titles, not bought.</p>
   </div>
-</section>
+  <div class="fits"><img src="screens/fit-marea.jpg?v=1.1.0" width="420" height="642" alt="The Marea outfit" loading="lazy"><img src="screens/fit-solera.jpg?v=1.1.0" width="420" height="642" alt="The Solera outfit" loading="lazy"><img src="screens/fit-nocturno.jpg?v=1.1.0" width="420" height="642" alt="The Nocturno outfit" loading="lazy"><img src="screens/fit-debut.jpg?v=1.1.0" width="420" height="642" alt="The Debut outfit" loading="lazy"></div>
+</div></div></section>
 
-<section>
-  <h2 data-i18n="h_contact">Press and contact</h2>
-  <p><span data-i18n="contact_t">Questions, press or testing? Write to</span> <a href="mailto:portresgame@gmail.com">portresgame@gmail.com</a>.</p>
-  <p class="links left social"><a href="https://www.youtube.com/@portresgame" rel="noopener">YouTube</a><a href="https://www.instagram.com/portresgame" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@portresgame" rel="noopener">TikTok</a><a href="https://x.com/portresgame" rel="noopener">X</a></p>
-</section>
+<section class="get"><div class="in">
+  <h2 data-i18n="h_get">Your first match is a tap away</h2>
+  <p data-i18n="p_get">Single player, no account needed. Free, with ads and optional purchases. The game is in English and Spanish.</p>
+  <p class="stores"><a href="https://play.google.com/store/apps/details?id=studio.davj.portres" rel="noopener" data-i18n="play">Get it on Google Play</a><a href="https://apps.apple.com/app/id6841467926" rel="noopener" data-i18n="appstore">Download on the App Store</a></p>
+</div></section>
 
-<footer>
-  <p><span data-i18n="made">Made by</span> Dawid Jaz · DAVJ STUDIO</p>
-  <p class="links"><a href="../privacy.html" data-i18n="priv">Privacy policy</a> · <a href="../terms.html" data-i18n="terms">Terms of Service</a></p>
-</footer>
+<footer><div class="in">
+  <p><span data-i18n="contact_t">Questions or press? Write to</span> <a href="mailto:portresgame@gmail.com">portresgame@gmail.com</a></p>
+  <p class="row"><a href="https://www.youtube.com/@portresgame" rel="noopener">YouTube</a><a href="https://www.instagram.com/portresgame" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@portresgame" rel="noopener">TikTok</a><a href="https://x.com/portresgame" rel="noopener">X</a><a href="../privacy.html" data-i18n="priv">Privacy policy</a><a href="../terms.html" data-i18n="terms">Terms of Service</a></p>
+  <p><span data-i18n="made">Made by</span> Dawid Jaz, DAVJ STUDIO</p>
+</div></footer>
 <script>
+var V = '?v=1.1.0';
 var T = {
- badge:{en:'OUT NOW · ANDROID & iPHONE',pl:'JUŻ DOSTĘPNA · ANDROID i iPHONE',es:'YA DISPONIBLE · ANDROID E iPHONE'},
- appstore:{en:'Download on the App Store',pl:'Pobierz w App Store',es:'Descárgalo en el App Store'},
- play:{en:'Get it on Google Play',pl:'Pobierz w Google Play',es:'Consíguelo en Google Play'},
- tag:{en:'Call every shot. Climb the ranks.',pl:'Wybieraj każde uderzenie. Wspinaj się w rankingu.',es:'Elige cada golpe. Sube en el ranking.'},
- intro:{en:'A tactical padel game for your phone. Pick the shot, aim at the gap, time your swing and use the glass. Build your player, win cups and work your way from the club courts to the big finals.',
-        pl:'Taktyczna gra w padla na telefon. Wybierz uderzenie, wyceluj w lukę, trafiaj w timing i wykorzystuj szyby. Rozwijaj zawodnika, wygrywaj puchary i przejdź drogę od klubowych kortów do wielkich finałów.',
-        es:'Un juego táctico de pádel para tu móvil. Elige el golpe, apunta al hueco, calcula el momento y aprovecha los cristales. Mejora a tu jugador, gana copas y sube desde las pistas del club hasta las grandes finales.'},
- h_how:{en:'How it plays',pl:'Jak się gra',es:'Cómo se juega'},
- f1t:{en:'Command duels',pl:'Pojedynki komendami',es:'Duelos por órdenes'},
- f1:{en:'Choose the shot and the target, then time the swing. Every rally is a small chess game.',pl:'Wybierasz uderzenie i cel, potem łapiesz timing. Każda wymiana to mała partia szachów.',es:'Elige el golpe y el objetivo, luego calcula el momento. Cada rally es una pequeña partida de ajedrez.'},
- f2t:{en:'Use the glass',pl:'Szyby w grze',es:'Usa el cristal'},
- f2:{en:'Walls are part of the court. Wait for the rebound or hit before the bounce.',pl:'Ściany to część kortu. Poczekaj na odbicie albo uderz przed odbiciem od ziemi.',es:'Las paredes son parte de la pista. Espera el rebote o golpea antes del bote.'},
- f3t:{en:'Special moves',pl:'Zagrania specjalne',es:'Golpes especiales'},
- f3:{en:'Build up guts and unleash Sky Rocket, Venom, Corner Lock and Freeze at the right moment.',pl:'Zbieraj energię i odpal Sky Rocket, Venom, Corner Lock i Freeze w odpowiednim momencie.',es:'Acumula energía y lanza Sky Rocket, Venom, Corner Lock y Freeze en el momento justo.'},
- f4t:{en:'A real career',pl:'Prawdziwa kariera',es:'Una carrera de verdad'},
- f4:{en:'Level up, spend skill points, collect gear, enter cups and chase the ranking.',pl:'Zdobywaj poziomy, rozdawaj punkty umiejętności, zbieraj sprzęt, graj w pucharach i goń ranking.',es:'Sube de nivel, reparte puntos de habilidad, colecciona equipo, juega copas y persigue el ranking.'},
- h_clips:{en:'Gameplay',pl:'Rozgrywka',es:'Juego'},
- h_contact:{en:'Press and contact',pl:'Prasa i kontakt',es:'Prensa y contacto'},
- contact_t:{en:'Questions, press or testing? Write to',pl:'Pytania, prasa albo testy? Napisz na',es:'¿Preguntas, prensa o pruebas? Escribe a'},
- h_shots:{en:'Screenshots',pl:'Zrzuty ekranu',es:'Capturas'},
- made:{en:'Made by',pl:'Autor:',es:'Creado por'},
- priv:{en:'Privacy policy',pl:'Polityka prywatności',es:'Política de privacidad'},
- terms:{en:'Terms of Service',pl:'Regulamin',es:'Términos del servicio'}
+ "tag":{"en": "Call every shot. Climb the ranks.", "pl": "Wybieraj każde uderzenie. Wspinaj się w rankingu.", "es": "Elige cada golpe. Sube en el ranking."},
+ "intro":{"en": "A tactical padel game for your phone. You pick the shot, the target and the moment. Free on Android and iPhone.", "pl": "Taktyczna gra w padla na telefon. Ty wybierasz uderzenie, cel i moment. Za darmo na Androida i iPhone’a.", "es": "Un juego táctico de pádel para tu móvil. Tú eliges el golpe, el destino y el momento. Gratis en Android y iPhone."},
+ "play":{"en": "Get it on Google Play", "pl": "Pobierz z Google Play", "es": "Consíguelo en Google Play"},
+ "appstore":{"en": "Download on the App Store", "pl": "Pobierz z App Store", "es": "Descárgalo en el App Store"},
+ "h_shots":{"en": "Six shots nobody wants to face", "pl": "Sześć zagrań, których nikt nie chce odbierać", "es": "Seis golpes que nadie quiere recibir"},
+ "p_shots":{"en": "Each one costs guts, so save them for the point that matters. Tap a name to see the shot.", "pl": "Każde kosztuje energię, więc zostaw ją na ważny punkt. Dotknij nazwy, żeby zobaczyć zagranie.", "es": "Cada uno cuesta energía: guárdala para el punto que importa. Toca un nombre para ver el golpe."},
+ "s_skyrocket":{"en": "A Por Cuatro so hard it almost always flies out of the court.", "pl": "Por Cuatro tak mocne, że piłka prawie zawsze wylatuje z kortu.", "es": "Un Por Cuatro tan fuerte que casi siempre sale de la pista."},
+ "s_venom":{"en": "A vibora with so much side spin that it dies on the side glass.", "pl": "Vibora z taką rotacją boczną, że piłka gaśnie na bocznej szybie.", "es": "Una víbora con tanto efecto lateral que muere en el cristal lateral."},
+ "s_cornerlock":{"en": "A bandeja into the back corner that stays there.", "pl": "Bandeja w tylny narożnik, która już tam zostaje.", "es": "Una bandeja al rincón de fondo que se queda allí."},
+ "s_freeze":{"en": "A drop shot that stops dead behind the net.", "pl": "Dropszot, który staje w miejscu tuż za siatką.", "es": "Una dejada que se para en seco tras la red."},
+ "s_granwilly":{"en": "Between the legs, back to the net, however hard the ball came.", "pl": "Między nogami, tyłem do siatki, choćby piłka leciała najmocniej.", "es": "Entre las piernas, de espaldas a la red, venga como venga."},
+ "s_scorpion":{"en": "Racket behind the head, back to the net. Left, middle or right: nobody reads it.", "pl": "Rakieta za głową, tyłem do siatki. Lewo, środek czy prawo: nikt tego nie odczyta.", "es": "Pala tras la cabeza, de espaldas a la red. Izquierda, centro o derecha: nadie lo lee."},
+ "h_films":{"en": "Turn the sound on", "pl": "Włącz dźwięk", "es": "Sube el volumen"},
+ "p_films":{"en": "Short films from the game. Some of them test you.", "pl": "Krótkie filmy z gry. Niektóre sprawdzą Ciebie.", "es": "Vídeos cortos del juego. Algunos te ponen a prueba."},
+ "v_update":{"en": "What is new in 1.1", "pl": "Co nowego w 1.1", "es": "Novedades de la 1.1"},
+ "v_which-smash":{"en": "Which smash is this?", "pl": "Jaki to smecz?", "es": "¿Qué remate es este?"},
+ "v_left-middle-right":{"en": "Left, middle or right?", "pl": "Lewo, środek czy prawo?", "es": "¿Izquierda, centro o derecha?"},
+ "v_ring-challenge":{"en": "Catch the ring", "pl": "Złap pierścień", "es": "Atrapa el anillo"},
+ "v_match-point":{"en": "Match point", "pl": "Piłka meczowa", "es": "Punto de partido"},
+ "v_scorpion":{"en": "Scorpion", "pl": "Scorpion", "es": "Scorpion"},
+ "v_gran-willy":{"en": "Gran Willy", "pl": "Gran Willy", "es": "Gran Willy"},
+ "v_three-shots":{"en": "Three shots only padel players get", "pl": "Trzy uderzenia, które rozumieją tylko padliści", "es": "Tres golpes que solo entiende un padelero"},
+ "v_pick-your-fit":{"en": "Pick your fit", "pl": "Wybierz strój", "es": "Elige tu estilo"},
+ "v_celebrations":{"en": "How do you celebrate?", "pl": "Jak świętujesz?", "es": "¿Cómo lo celebras?"},
+ "h_how":{"en": "How you win a point", "pl": "Jak wygrywa się punkt", "es": "Así se gana un punto"},
+ "h1t":{"en": "Call the shot", "pl": "Wybierz uderzenie", "es": "Elige el golpe"},
+ "h1":{"en": "Over 20 real padel shots, from the bandeja to the chiquita. The ball you get decides which ones you can play.", "pl": "Ponad 20 prawdziwych uderzeń z padla, od bandeji po chiquitę. To, jaką piłkę dostaniesz, decyduje, czym możesz zagrać.", "es": "Más de 20 golpes reales de pádel, de la bandeja a la chiquita. La pelota que te llega decide cuáles puedes jugar."},
+ "h2t":{"en": "Find the gap", "pl": "Znajdź lukę", "es": "Busca el hueco"},
+ "h2":{"en": "The court shows where your rivals can reach. Tap the spot they cannot, straight or off the glass.", "pl": "Kort pokazuje, dokąd sięgają rywale. Dotknij miejsca, do którego nie zdążą, wprost albo od szyby.", "es": "La pista muestra hasta dónde llegan tus rivales. Toca donde no llegan, directo o con el cristal."},
+ "h3t":{"en": "Time the hit", "pl": "Traf w moment", "es": "Clava el momento"},
+ "h3":{"en": "Touch when the ring closes on the ball. A clean hit is safer and stronger.", "pl": "Dotknij, gdy pierścień zamknie się na piłce. Czyste uderzenie jest pewniejsze i mocniejsze.", "es": "Toca cuando el anillo se cierre sobre la pelota. Un golpe limpio es más seguro y más fuerte."},
+ "h_career":{"en": "From the Club Cup to the Season Finals", "pl": "Od Pucharu Klubu po Finały Sezonu", "es": "De la Copa del Club a las Finales de Temporada"},
+ "c1":{"en": "Create your player, choose your side and pick a partner from twelve.", "pl": "Stwórz zawodnika, wybierz stronę kortu i partnera spośród dwunastu.", "es": "Crea tu jugador, elige tu lado y escoge compañero entre doce."},
+ "c2":{"en": "Play 24-week seasons across 24 cities and climb the world ranking.", "pl": "Graj 24-tygodniowe sezony w 24 miastach i wspinaj się w rankingu światowym.", "es": "Juega temporadas de 24 semanas en 24 ciudades y sube en el ranking mundial."},
+ "c3":{"en": "Level up and collect 120 pieces of gear that raise your stats.", "pl": "Zdobywaj poziomy i zbieraj 120 elementów sprzętu, które podnoszą statystyki.", "es": "Sube de nivel y reúne 120 piezas de equipo que mejoran tus estadísticas."},
+ "c4":{"en": "Win a title and share your champion card with friends.", "pl": "Zdobądź tytuł i pokaż znajomym swoją kartę mistrza.", "es": "Gana un título y comparte tu tarjeta de campeón."},
+ "h_locker":{"en": "Make the player yours", "pl": "Zrób zawodnika po swojemu", "es": "Haz tuyo al jugador"},
+ "p_locker":{"en": "Outfits, rackets, ball trails and celebrations wait in the locker room. Try them on court before you choose. Looks never change your stats, and the rarest ones are won with titles, not bought.", "pl": "W szatni czekają stroje, rakiety, ślady piłki i celebracje. Przymierz je na korcie, zanim wybierzesz. Wygląd nigdy nie zmienia statystyk, a najcenniejsze rzeczy zdobywa się tytułami, nie pieniędzmi.", "es": "En el vestuario te esperan ropa, palas, estelas y celebraciones. Pruébalas en la pista antes de elegir. El aspecto nunca cambia tus estadísticas, y lo más especial se gana con títulos, no se compra."},
+ "h_get":{"en": "Your first match is a tap away", "pl": "Pierwszy mecz jest o jedno dotknięcie stąd", "es": "Tu primer partido está a un toque"},
+ "p_get":{"en": "Single player, no account needed. Free, with ads and optional purchases. The game is in English and Spanish.", "pl": "Dla jednego gracza, bez konta. Za darmo, z reklamami i opcjonalnymi zakupami. Gra jest po angielsku i hiszpańsku.", "es": "Un jugador, sin cuenta. Gratis, con anuncios y compras opcionales. El juego está en inglés y español."},
+ "contact_t":{"en": "Questions or press? Write to", "pl": "Pytania albo prasa? Napisz na", "es": "¿Preguntas o prensa? Escribe a"},
+ "made":{"en": "Made by", "pl": "Autor:", "es": "Creado por"},
+ "priv":{"en": "Privacy policy", "pl": "Polityka prywatności", "es": "Política de privacidad"},
+ "terms":{"en": "Terms of Service", "pl": "Regulamin", "es": "Términos del servicio"}
 };
-var LANG='en';
-function setLang(l){ LANG=l; document.documentElement.lang=l;
-  document.querySelectorAll('[data-i18n]').forEach(function(el){ var v=T[el.getAttribute('data-i18n')]; if(v) el.textContent=v[l]; });
-  document.querySelectorAll('.lang button').forEach(function(b){ b.classList.toggle('on', b.dataset.l===l); });
-  try{ localStorage.setItem('lang',l); }catch(e){} }
-document.querySelectorAll('.lang button').forEach(function(b){ b.addEventListener('click',function(){ setLang(b.dataset.l); }); });
-var q=(location.search.match(/lang=(en|pl|es)/)||[])[1], st; try{ st=localStorage.getItem('lang'); }catch(e){}
-var nav=(navigator.language||'en').slice(0,2);
-setLang(q||st||(['pl','es'].indexOf(nav)>=0?nav:'en'));
+function each(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), fn); }
+function setLang(l) {
+  document.documentElement.lang = l;
+  each('[data-i18n]', function (el) { var v = T[el.getAttribute('data-i18n')]; if (v) el.textContent = v[l]; });
+  each('.lang button', function (b) { b.classList.toggle('on', b.dataset.l === l); b.setAttribute('aria-pressed', b.dataset.l === l); });
+  try { localStorage.setItem('lang', l); } catch (e) {}
+}
+each('.lang button', function (b) { b.addEventListener('click', function () { setLang(b.dataset.l); }); });
+var q = (location.search.match(/lang=(en|pl|es)/) || [])[1], st;
+try { st = localStorage.getItem('lang'); } catch (e) {}
+var nav = (navigator.language || 'en').slice(0, 2);
+setLang(q || st || (['pl', 'es'].indexOf(nav) >= 0 ? nav : 'en'));
+
+function play(v) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+var stage = document.getElementById('stage'), hero = document.querySelector('.hero video');
+if (still) { hero.removeAttribute('autoplay'); hero.pause(); }
+
+// The silent loops run only while they are on screen.
+if (!still && 'IntersectionObserver' in window) {
+  var io = new IntersectionObserver(function (es) { es.forEach(function (e) {
+    if (e.isIntersecting) play(e.target); else e.target.pause();
+  }); }, { threshold: 0.2 });
+  io.observe(hero); io.observe(stage);
+}
+each('.names button', function (b) { b.addEventListener('click', function () {
+  each('.names button', function (o) { o.setAttribute('aria-pressed', o === b); });
+  stage.poster = 'shots/' + b.dataset.shot + '.jpg' + V;
+  stage.src = 'shots/' + b.dataset.shot + '.mp4' + V;
+  play(stage);
+}); });
+
+// Films play with sound, one at a time.
+each('.film', function (f) {
+  var v = f.querySelector('video');
+  f.querySelector('button').addEventListener('click', function () {
+    each('.film video', function (o) { if (o !== v) o.pause(); });
+    f.classList.add('on'); v.controls = true; play(v); v.focus();
+  });
+  v.addEventListener('play', function () { each('.film video', function (o) { if (o !== v) o.pause(); }); });
+  v.addEventListener('ended', function () { f.classList.remove('on'); v.controls = false; v.load(); });
+});
 </script>
 </body>
 </html>

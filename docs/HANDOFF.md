@@ -160,6 +160,12 @@ _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older:
 - Store: new screenshots and feature graphic (`node store/capture.mjs`, then `python3 store/compose.py`), texts in `store/whats-new-1.0.2.md`.
 - **26.12:** Android and iOS 1.0.2 are out (Google Play published 25.12 12:30, App Store "Ready for Distribution" 26.12). The social queue (`dawjaz/portres-social`, `main` `58456a8`) and the website (below) now show the 1.0.2 look.
 
+## Website rebuilt for 1.1.0 (30.12.2026, `main`, `public/landing/` only; the owner redeploys PorTres2 in Coolify)
+- New page: hero with the Scorpion loop, a picker of the six special shots, ten films with sound, the three steps of a point, career, locker room, store buttons. EN / PL / ES as before. No web version link and no e-mail form (owner's decision).
+- Files: `shots/` (silent loops 720x1280, recorded with `films.mjs loop-sp_*` in `portres-social/tools/reels`, opening flash cut off), `film/` (the social reels at 608x1080; `preload="none"`, so they load only on a tap and play with sound), `screens/` (store shots and outfit frames), `fonts/` (Anton, Nunito), `logo.webp`, `og.jpg`.
+- Media addresses end in `?v=1.1.0`: raise the number whenever a file is replaced.
+- Checked in headless Chrome at 390, 820 and 1200 px in the three languages: files load, no sideways scroll, films play with sound.
+
 ## Website refreshed for the 1.0.2 look (26.12.2026, `main`, `public/landing/` only; the owner redeploys the site in Coolify)
 - Screenshots: the eight store shots (`store/screenshots/play`, resized to 720 x 1280 JPEG), `03`, `05`, `06` are new in the strip. Clips (540 x 960, with sound, muted until the viewer unmutes): `1_sky_rocket`, `2_use_the_glass` (now the Contrapared clip), `3_time_the_smash` (Por Tres), `4_corner_lock`, recorded for the social queue (`portres-social/tools/README.md`). The header film `gameplay.mp4` is Sky Rocket + Rulo + Por Tres in a row, 720 x 1280, so the video box is 9:16 now (was 720/1160). `poster.jpg` is a frame of it.
 - `og:image` is a new `og.jpg` (feature graphic at 1024 x 537) with an absolute address; added `og:url`, `og:image:width/height` and `twitter:card`. Before, `og:image` was the relative `poster.jpg`, which link previews often ignore.
