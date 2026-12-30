@@ -10,11 +10,11 @@ which commit a store build was made from.
 - **One version number, three places:** `APP_VERSION` (`src/config.ts`, shown in the game), `versionName` (`android/app/build.gradle`) and
   `MARKETING_VERSION` (`ios/App/App.xcodeproj/project.pbxproj`, twice). `npm run build:app` stops when they differ (`src/version.test.ts`).
   Players see only this number; test-ads and web builds add `GAME_VERSION` in brackets.
-- **`main` = the 1.0.x line, Android and iOS** (owner, 2026-12-27): only fixes. iOS is built from the branch `ios`, so every fix goes to `main`
-  first and is then merged into `ios` and into `release/1.1`. Every build uploaded to Play gets a higher `versionCode` (1.0.2 is 3, 1.1.0
-  is 5 (4 stayed on the internal track), the next one is 6) and its own tag.
-- **1.1 is made on `release/1.1`** and merged into `main` only when 1.1 ships. Its `GAME_VERSION` counts from 0.300, so that a fix on `main`
-  (0.255 and up) never has the same number. `APP_VERSION` and the two store numbers become 1.1.0 when the release is prepared.
+- **`main` = the 1.1.x line, Android and iOS** (since 1.1.0 shipped, 2026-12-30): only fixes. iOS is built from the branch `ios`, so every fix
+  goes to `main` first and is then merged into `ios`. Every build uploaded to Play gets a higher `versionCode` (1.0.2 was 3, 1.1.0 is 5 (4 stayed
+  on the internal track), the next one is 6) and its own tag.
+- `release/1.1` is finished and merged into `main`. The next big version works the same way: its own branch, merged only when it ships, with
+  `GAME_VERSION` numbers that a fix on `main` never uses.
 - **Other new things go on their own branch** (online rankings, 1.2: `online`).
 - **Tester feedback is collected and shipped together after the test.** An urgent fix during the test goes on `main` and ships as build 2.
 - **Test ads for tests, live ads for stores' production:** `npm run build:app:testads` for the closed test and the owner's phone,
