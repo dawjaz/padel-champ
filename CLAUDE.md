@@ -35,7 +35,7 @@ Runs in the browser first; Android and iOS builds come later via Capacitor.
 - Randomness always goes through an injected `rng` function in `src/game/` so tests are deterministic.
 - Never commit signing material (keystores, certificates, `.env`). See `.gitignore`.
 - Update `docs/HANDOFF.md` at the end of every working session.
-- Release workflow (tags, `main` = the 1.0 line, branches for new features, test ads vs live ads): `docs/RELEASE.md`.
+- Release workflow (tags, `main` = the 1.1.x line, start every fix from it, branches for new features, test ads vs live ads): `docs/RELEASE.md`.
 - Sounds for animations, ceremonies and other big moments: follow the **house style** in `docs/SOUNDS.md` (owner's choice,
   2026-12-04). Same sources (FluidR3 GM instruments, the synthesis recipes of `tools/make_celebration_sounds.py`, the game's own
   crowd recordings), extend that script, never chiptune or square waves, no synthesised beep as a fallback.
