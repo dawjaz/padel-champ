@@ -926,6 +926,13 @@ export class MatchScene extends Phaser.Scene {
     const gone = this.overBack && z < 9 && h > 1.5;
     this.ball.setDepth(low ? p.y + 0.5 : gone ? 9996 : 5000);
     this.ballGlow.setDepth(low ? p.y + 0.4 : gone ? 9995 : 4999);
+    this.ribbon.setDepth(RIBBON_DEPTH);
+    // A trick shot on our side of the net is met with the back to it: the ball leaves on the far side of the player, so he covers it. (In the
+    // Scorpion it comes to him there too; in the Gran Willy it has gone past him before.)
+    if (!gone) for (const [id, k] of Object.entries(this.tricking)) {
+      const v = this.views[id];
+      if (v.side === 0 && (k.struck || !k.trick.lob)) this.ballDepth(Math.min(this.ball.depth, v.sprite.depth - 0.5));
+    }
     if (gone) {
       // (the score has a camera of its own, which neither pans nor zooms: the same place on the glass of the phone, in its terms)
       const c = this.cameras.main;

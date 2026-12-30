@@ -32,6 +32,8 @@ export interface Move {
   glow: readonly [string, string];
   /** What it leaves where it ends. */
   mark: 'fire' | 'venom' | 'lock' | 'ice' | 'dust' | 'sting';
+  /** He has his back to the net and his face to us: the ball leaves on the far side of him, so his body covers it (`into`: it comes to him there too). */
+  behind?: 'out' | 'into';
 }
 const S = STROKES3;
 const stroke = (n: 'ov' | 'fhv', low = 0): Key[] => {
@@ -65,8 +67,8 @@ export const MOVES: Record<string, Move> = {
     keys: stroke('fhv', 0.05), from: -760, to: 700, yaw: () => 0.8, x: 0.27, tall: 0.62, into: [0.66, 0.30],
     out: [[0.529, 0.32], [0.624, 0.38], [0.723, 0.615]], end: 0.85, lands: [2], court: 'drop', glow: ['#ffffff', '#6fd0ff'], mark: 'ice',
   },
-  sp_granwilly: { ...trick('sp_granwilly'), x: 0.40, tall: 0.66, into: [0.12, 0.30], out: [[0.60, 0.52], [0.76, 0.31], [0.858, 0.506]], end: 0.6, lands: [2], court: 'deep', glow: ['#ffe0a8', '#ff5d7a'], mark: 'dust' },
-  sp_scorpion: { ...trick('sp_scorpion'), x: 0.40, tall: 0.62, into: [0.56, 0.0], out: [[0.60, 0.30], [0.745, 0.362], [0.839, 0.559]], end: 0.65, lands: [2], court: 'net', glow: ['#ffd98a', '#ff3b30'], mark: 'sting' },
+  sp_granwilly: { ...trick('sp_granwilly'), x: 0.40, tall: 0.66, into: [0.12, 0.30], out: [[0.60, 0.52], [0.76, 0.31], [0.858, 0.506]], end: 0.6, lands: [2], behind: 'out', court: 'deep', glow: ['#ffe0a8', '#ff5d7a'], mark: 'dust' },
+  sp_scorpion: { ...trick('sp_scorpion'), x: 0.40, tall: 0.62, into: [0.56, 0.0], out: [[0.60, 0.30], [0.745, 0.362], [0.839, 0.559]], end: 0.65, lands: [2], behind: 'into', court: 'net', glow: ['#ffd98a', '#ff3b30'], mark: 'sting' },
 };
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -198,17 +200,23 @@ function player(g: G, w: number, h: number, a: Appearance, m: Move, ms: number, 
     });
     g.globalAlpha = 1;
   }
+  const flight = (): void => {
+    if (live && ms < 0) { const q = Math.max(0, 1 + ms / 620), from = spot(m.into); if (q > 0) ball([mix(from[0], hit[0], q), mix(from[1], hit[1], q * q)], 0.95); return; }
+    const n = Math.max(2, Math.round(26 * e)), tail: P2[] = [];
+    for (let i = live ? Math.max(0, n - 15) : 0; i <= n; i++) tail.push(wayAt(out, (i / n) * e));
+    const old = live ? Math.max(0, 1 - Math.max(0, ms - fly) / 260) : 1;
+    if (old > 0) { g.save(); g.globalAlpha = old; comet(g, tail, 7 * u * old, m.glow); g.restore(); }
+    burst(g, hit, u, live ? ms / 330 : 0.42, m.glow);
+    ball(wayAt(out, e), mix(0.95, m.end, e));
+  };
+  // (in the last moments before the contact it drops in between his legs, on the far side of the racket)
+  const under = m.behind === 'into' || (m.behind === 'out' && !(live && ms < -60));
+  if (under) flight();
   g.save();
   g.translate(X - 100 * k, Y - 334 * k); g.scale(k, k);
   drawOps(g, drawHuman(lookOf(a), joints(ms), { yaw: m.yaw(ms), mood: 'effort' }));
   g.restore();
-  if (live && ms < 0) { const q = Math.max(0, 1 + ms / 620), from = spot(m.into); if (q > 0) ball([mix(from[0], hit[0], q), mix(from[1], hit[1], q * q)], 0.95); return; }
-  const n = Math.max(2, Math.round(26 * e)), tail: P2[] = [];
-  for (let i = live ? Math.max(0, n - 15) : 0; i <= n; i++) tail.push(wayAt(out, (i / n) * e));
-  const old = live ? Math.max(0, 1 - Math.max(0, ms - fly) / 260) : 1;
-  if (old > 0) { g.save(); g.globalAlpha = old; comet(g, tail, 7 * u * old, m.glow); g.restore(); }
-  burst(g, hit, u, live ? ms / 330 : 0.42, m.glow);
-  ball(wayAt(out, e), mix(0.95, m.end, e));
+  if (!under) flight();
 }
 
 /** Paints one shot on its court as it is `ms` from the contact (0: the still picture). `live`: it is moving. `clock`: for all that goes on by itself. */
