@@ -2,8 +2,12 @@
 
 _Last updated: 2026-12-24 (v0.254 on `test/1.0.2`; before that v0.234 and older: v0.234: the Training Camp is much more visible; v0.233: volley keeps its winners; v0.232: a volley no longer flies back over the net; v0.231: the x2 ad updates the tournament totals; v0.230: contrapared costs 3 guts; v0.229: level-up announces new partners; v0.228: Bajada High Speed faster; v0.227: camp pays XP, a winning volley keeps flying; v0.226: the defender runs for a trick shot that wins; v0.225: the contrapared can be played in a match, is harder, curves and can win the point; v0.224: the rulo can win the point and leaves the defender under pressure; v0.223: the rival plays at the hero's lane a little more often (item 10, B = 6); v0.222: after the match in the Blender look (cuts and the whole result screen), the Blender list is done; v0.221: before the match in the Blender look (tunnel, VS clash), faster silent typing, the face-off rise; v0.220: the cutscenes between games in the Blender look with new sounds; v0.219: the nine title ceremony clips are in; v0.218: the start screen plays the Blender finals arena loop; v0.217: Smash Show (other session); v0.215: season-start globe clip; v0.214: pack opening clips, rarity and level-up bursts (owner's renders); v0.213: the Map fits weeks with six tournaments; v0.212: the city shows at every tournament start; v0.211: the owner's city renders; v0.210: rendered foil packs in the shop and on face-down cards; v0.209: rendered city backdrops in the tournament-start cutscene; v0.208: title ceremonies ready for rendered clips + new title type; v0.207: rendered video intro; owner wants the whole Blender list in 1.0, see project doc `claude/portres-blender-animacje.md`)_
 
+## State on 30.12.2026: 1.1 is closed, the owner watches how it does
+- 1.1.0 (game v0.319) is in both stores, the tag `v1.1.0` is on `40a393b`, the new website is live. No new work until the owner asks; 1.1.1 (iPhone heat, reward tuning, reviews) and 1.2 (online rankings, branch `online`) get their own threads.
+- Before the next iPhone build: merge `main` into `ios`. Next Android `versionCode`: 6.
+
 ## 1.1.0 is out on Android and iPhone (30.12.2026)
-- Released by the owner in the morning of 30.12. `release/1.1` is merged into `main`: from now on `main` is the 1.1.x line, and 1.1.1 starts from it. The tag `v1.1.0` belongs on `40a393b` (the commit of the Android bundle).
+- Released by the owner in the morning of 30.12. `release/1.1` is merged into `main`: from now on `main` is the 1.1.x line, and 1.1.1 starts from it. The tag `v1.1.0` is on `40a393b` (the commit of the Android bundle).
 - iPhone builds still come from `ios`: merge `main` into it before the next one.
 
 ## 1.1.0 sent to both stores (29.12.2026)

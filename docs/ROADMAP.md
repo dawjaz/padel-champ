@@ -1,5 +1,7 @@
 # Roadmap (proposal of 2026-11-21, to be confirmed by the owner)
 
+_Status 2026-12-30: A, B and D are done and in the stores (1.1.0). Next: C, online rankings (1.2). The current version path is in the Claude project, `claude/portres-sciezka-wersji.md`._
+
 Goal: a mobile padel game with character progression, gear packs, tournaments with players from all over the world and
 monetisation (packs for about $1-$2). Order of work, with the reason for the order.
 
