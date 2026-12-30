@@ -41,8 +41,8 @@
 
   /* Hero: the shot fills the phone; on a wide screen it stands behind a slanted edge, the shape of the logo. */
   .hero { position:relative; min-height:100svh; display:flex; align-items:flex-end; overflow:hidden; }
-  .hero video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 40%; }
-  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,var(--night) 18%,rgba(11,18,56,.88) 34%,rgba(11,18,56,0) 52%); }
+  .hero video { position:absolute; left:0; top:-23%; width:100%; height:100%; object-fit:cover; object-position:42% 40%; }
+  .hero::after { content:""; position:absolute; inset:0; background:linear-gradient(to top,var(--night) 24%,rgba(11,18,56,.9) 33%,rgba(11,18,56,0) 43%); }
   .hero .copy { position:relative; z-index:2; display:flex; flex-direction:column; min-height:100svh; padding:14px 22px 30px; width:100%; }
   .hero h1 { margin:0 0 auto; }
   .hero h1 img { width:min(45vw,200px); height:auto; }
@@ -92,10 +92,20 @@
   .row { display:flex; flex-wrap:wrap; gap:0 22px; }
   .row a { display:inline-block; padding:11px 0; }
 
+  /* Phones: the whole player stays between the logo and the words, also when the browser bars take a part of the height. */
+  @media (max-width:559px) {
+    .hero video { height:auto; aspect-ratio:9/16; top:clamp(-126px,calc(30svh - 325px),-60px); }
+    .hero::after { background:linear-gradient(to top,var(--night) 30%,rgba(11,18,56,.9) 37%,rgba(11,18,56,0) 46%); }
+    .hero h1 img { width:min(38vw,150px); }
+    .hero .copy { padding-bottom:22px; }
+    .hero .stores { gap:10px; margin-top:16px; flex-wrap:nowrap; }
+    .hero .stores a { flex:1 1 0; display:flex; align-items:center; justify-content:center; padding:10px; line-height:1.25; }
+    .tag { font-size:1.2rem; }
+  }
   @media (min-width:860px) {
     .in { padding:104px 40px; }
     .hero { align-items:center; min-height:min(100svh,860px); }
-    .hero video { inset:0 0 0 auto; width:50%; clip-path:polygon(16% 0,100% 0,100% 100%,0 100%); }
+    .hero video { inset:0 0 0 auto; width:50%; object-position:50% 80%; clip-path:polygon(16% 0,100% 0,100% 100%,0 100%); }
     .hero::after { display:none; }
     .hero .copy { display:block; min-height:0; max-width:1160px; margin:0 auto; padding:60px 40px; }
     .hero .copy > * { max-width:46%; }
@@ -118,7 +128,7 @@
 <body>
 <nav class="lang" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="pl">PL</button><button type="button" data-l="es">ES</button></nav>
 <header class="hero">
-  <video src="shots/scorpion.mp4?v=1.1.0" poster="shots/scorpion.jpg?v=1.1.0" autoplay muted loop playsinline aria-hidden="true"></video>
+  <video src="shots/granwilly.mp4?v=1.1.0" poster="shots/granwilly.jpg?v=1.1.0" autoplay muted loop playsinline aria-hidden="true"></video>
   <div class="copy">
     <h1><img src="logo.webp?v=1.1.0" width="720" height="488" alt="PorTres: Padel Career"></h1>
     <p class="tag" data-i18n="tag">Call every shot. Climb the ranks.</p>
