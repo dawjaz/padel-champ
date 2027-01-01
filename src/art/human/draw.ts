@@ -197,8 +197,10 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
   const zC = zOf(J.chest), trunk: Op[] = [];
   // shorts at the hips / the skirt
   const hl = sl[4], hb = sl[5], cr = p2(on(J.pelvis, J.mP, [0, -0.115, 0]));
+  let clothY = cr[1] + 3; // the lowest line of the cloth between the legs
   if (L.skirt) {
     const lo = (v: V3): P2 => { const q = p2(v); return q; }, kl = lo(add(J.hipL, sub(J.knL, J.hipL), 0.5)), krr = lo(add(J.hipR, sub(J.knR, J.hipR), 0.5)), x0 = min(kl[0], krr[0]) - 20, x1 = max(kl[0], krr[0]) + 20, yb = max(kl[1], krr[1]) + 2;
+    clothY = yb + 5;
     trunk.push(part(`M${r1(hl.l[0])} ${r1(hl.l[1] - 6)}L${r1(hl.r[0])} ${r1(hl.r[1] - 6)}C${r1(hb.r[0] + 4)} ${r1(hb.r[1])} ${r1(x1 - 2)} ${r1(yb - 16)} ${r1(x1)} ${r1(yb - 4)}C${r1((x0 + x1 * 3) / 4)} ${r1(yb + 5)} ${r1((x0 * 3 + x1) / 4)} ${r1(yb + 5)} ${r1(x0)} ${r1(yb - 4)}C${r1(x0 + 2)} ${r1(yb - 16)} ${r1(hb.l[0] - 4)} ${r1(hb.l[1])} ${r1(hl.l[0])} ${r1(hl.l[1] - 6)}Z`, L.bottom));
     for (const u of [0.28, 0.5, 0.72]) trunk.push(pth(`M${r1(hl.l[0] + (hl.r[0] - hl.l[0]) * u)} ${r1(hl.c[1])}L${r1(x0 + (x1 - x0) * u)} ${r1(yb)}`, { stroke: shadeHex(L.bottom, 0.78), sw: 2.1 }));
     trunk.push(pth(`M${r1(x0)} ${r1(yb - 4)}C${r1((x0 * 3 + x1) / 4)} ${r1(yb + 5)} ${r1((x0 + x1 * 3) / 4)} ${r1(yb + 5)} ${r1(x1)} ${r1(yb - 4)}`, { stroke: L.bottomTrim, sw: 3.2 }));
@@ -238,6 +240,8 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
   // which lie half a metre deeper than the rest in this list. Measured along the floor: the camera's tilt does not count.
   const deep = (...v: V3[]): number => v.reduce((a, q) => a + turn(q)[2], 0) / v.length, hips = min(deep(J.pelvis), deep(J.chest)), under = (...v: V3[]): number => deep(...v) * ct + 0.07 - 0.5;
   let farR = false, zRk = 0;
+  // The Gran Willy and nothing else: legs wide astride, the racket hand below the hips and between the knees.
+  const astride = J.haR[1] < J.pelvis[1] - 0.1 && hypot(J.anL[0] - J.anR[0], J.anL[2] - J.anR[2]) > 0.65 && (J.haR[0] - J.knR[0]) * (J.haR[0] - J.knL[0]) < 0;
   const zRack = (zOf(J.haR, add(J.haR, J.R, 0.33)) + dir(J.haR).z) / 2 + 0.02;
   // ---- arms: sleeve and upper arm, forearm and hand (sorted apart: a hand can be in front of a chest that hides the elbow)
   for (const s of [-1, 1]) {
@@ -314,8 +318,17 @@ export function drawHuman(L: ToonLook, J: Joints, o: DrawOpts): Op[] {
       const zA = under(el, wr), rFar = deep(add(ha3, J.R, 0.33)) < hips + 0.03;
       put(zA, lowerArm);
       if (rack.length && rFar) put(zR >= dir(ha3).z ? zA + 0.002 : zA - 0.002, [...rack, ...hand]);
-      else if (rack.length) put(zRack, [...rack, ...hand]);
+      else if (rack.length && astride) {
+        // between the legs, seen from behind: the arm is on the far side of him, so the hand stays there with it and only shows under the shorts;
+        // of the racket, what is lower than they are comes out towards the viewer
+        const y = r1(clothY);
+        put(zA + 0.002, [...rack, ...hand]);
+        put(9, [{ k: 'g', m: [1, 0, 0, 1, 0, 0], clip: `M-400 ${y}L600 ${y}L600 900L-400 900Z`, ops: [...rack, ...hand] }]);
+      } else if (rack.length) put(zRack, [...rack, ...hand]);
       else put(zA + (over || J.grip > 0.5 ? 0.02 : 0.002), hand);
+    } else if (rack.length && astride && deep(add(ha3, J.R, 0.33)) < deep(J.knR, J.knL) - 0.12) {
+      // the same seen from the front: the arm is before him, the racket has gone through and lies behind his legs
+      put(-9, rack); put(zF, [...lowerArm, ...hand]);
     } else if (rack.length) { const inFront = (zR + dir(ha3).z) / 2; zRk = abs(inFront - zC) < 0.03 ? zC + 0.031 : inFront + 0.02; put(zRk, [...rack, ...handOps]); put(zF, lowerArm); }
     else if (atRacket) {
       if (split > 0) {
