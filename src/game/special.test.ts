@@ -8,6 +8,7 @@ import { seededRng } from './rng';
 import type { PlayerDef } from './types';
 import { MOVES } from '../art/specialMoves';
 import { TRICKS, trickPose, trickTurn } from '../art/trickShots';
+import { solve } from '../art/human/skeleton';
 
 const you = playersData.you as unknown as PlayerDef[];
 const cpu = playersData.cpu as unknown as PlayerDef[];
@@ -163,5 +164,25 @@ describe('special shots', () => {
     expect(s.ry).toBeGreaterThan(0.4);
     expect(w.rh[1]).toBeLessThan(0.6);
     expect(w.fl[0] - w.fr[0]).toBeGreaterThan(1);
+  });
+
+  it('the Gran Willy: the arm is never seen to go through the body, and the racket never through the floor', () => {
+    const t = TRICKS.sp_granwilly;
+    for (const female of [false, true]) {
+      for (let ms = -400; ms <= 620; ms += 5) {
+        const J = solve(trickPose(t, ms), { female });
+        expect(J.haR[1] + J.R[1] * 0.45, `racket at ${ms}`).toBeGreaterThan(0.01);
+      }
+      for (const ms of [-20, 0, 40, 85, 150, 210]) {
+        const J = solve(trickPose(t, ms), { female });
+        // in front of him, a hand's length under the hips, between the knees
+        expect(J.haR[2], `hand in front at ${ms}`).toBeGreaterThan(J.pelvis[2]);
+        expect(J.pelvis[1] - J.haR[1], `hand under the hips at ${ms}`).toBeGreaterThan(0.22);
+        // an opponent is seen from behind: turned so that his racket shoulder is the nearer one
+        const yaw = -trickTurn(t, ms, true), depth = (v: readonly number[]): number => -v[0] * Math.sin(yaw) + v[2] * Math.cos(yaw);
+        expect(depth(J.shR), `racket arm on our side at ${ms}`).toBeGreaterThan(depth(J.shL));
+      }
+    }
+    for (const ms of [-t.before, t.after]) expect(trickTurn(t, ms, true)).toBeCloseTo(trickTurn(t, ms));
   });
 });

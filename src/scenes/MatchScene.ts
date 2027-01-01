@@ -3181,7 +3181,7 @@ export class MatchScene extends Phaser.Scene {
         this.setFacing(id, this.defaultFacing(id));
         continue;
       }
-      v.turn = netYaw(v.side) - trickTurn(k.trick, k.struck ? ms : Math.min(0, ms));
+      v.turn = netYaw(v.side) - trickTurn(k.trick, k.struck ? ms : Math.min(0, ms), v.side === 1);
     }
   }
 
@@ -3326,7 +3326,7 @@ export class MatchScene extends Phaser.Scene {
     const z = meet.z - back * trick.behind;
     const at = project(meet.x, meet.z);
     const k = (at.scale * PLAYER_HEIGHT_M) / (FIG.feet - FIG.top);
-    const face = racketOf(trickSpec(trick, 0), netYaw(v.side) - trickTurn(trick, 0), TEAMS.flat().find((p) => p.id === id)?.appearance.gender === 'female').face;
+    const face = racketOf(trickSpec(trick, 0), netYaw(v.side) - trickTurn(trick, 0, v.side === 1), TEAMS.flat().find((p) => p.id === id)?.appearance.gender === 'female').face;
     const zero = project(0, z);
     const to = { x: (at.x + (face[0] - FIG.cx) * k - zero.x) / zero.scale, z, h: Math.max(0.12, (zero.y - at.y + (FIG.feet + 2 - face[1]) * k) / zero.scale) };
     return (ms) => {
